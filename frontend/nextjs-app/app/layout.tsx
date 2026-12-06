@@ -25,6 +25,9 @@ export const metadata: Metadata = {
     template: '%s | MyAaptha'
   },
   description: 'Your people, memories, personal records and conversations in one connected workspace.',
+  manifest: '/manifest.webmanifest',
+  other: {'apple-mobile-web-app-capable':'yes'},
+  appleWebApp: {capable:true,title:'MyAaptha',statusBarStyle:'default'},
   icons: {
     icon: '/favicon.png',
     apple: '/myaaptha-logo.png'

@@ -1,0 +1,8 @@
+{
+  "status": "awaiting-apple-enrollment",
+  "testFlightUrl": null,
+  "appStoreUrl": null,
+  "bundleId": "com.myaaptha.myaapthaMobile",
+  "minimumIos": "15.0",
+  "webAppUrl": "https://35-244-31-192.sslip.io/dashboard"
+}

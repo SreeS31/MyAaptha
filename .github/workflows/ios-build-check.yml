@@ -1,0 +1,53 @@
+name: iOS unsigned build check
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, develop, 'feature/**']
+    paths: ['mobile/flutter-app/**', '.github/workflows/ios-build-check.yml']
+  pull_request:
+    branches: [main, develop]
+    paths: ['mobile/flutter-app/**', '.github/workflows/ios-build-check.yml']
+permissions:
+  contents: read
+jobs:
+  unsigned-ios:
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.4'
+          channel: stable
+          cache: true
+      - name: Resolve Flutter plugins
+        working-directory: mobile/flutter-app
+        run: flutter pub get
+      - name: Compile iPhone application without signing
+        working-directory: mobile/flutter-app
+        run: flutter build ios --release --no-codesign --no-pub --dart-define=API_BASE_URL=https://35-244-31-192.sslip.io
+      - name: Verify build identity and record unsigned status
+        working-directory: mobile/flutter-app
+        run: |
+          python3 - <<'PY'
+          import json, os, plistlib
+          from pathlib import Path
+          app=Path('build/ios/iphoneos/Runner.app')
+          with (app/'Info.plist').open('rb') as f: info=plistlib.load(f)
+          assert info['CFBundleIdentifier']=='com.myaaptha.myaapthaMobile'
+          assert (app/info['CFBundleExecutable']).is_file()
+          receipt={'sourceCommit':os.environ['GITHUB_SHA'],'bundleId':info['CFBundleIdentifier'],
+            'minimumIos':info.get('MinimumOSVersion'),'version':info['CFBundleShortVersionString'],
+            'buildNumber':info['CFBundleVersion'],'signed':False,'installableOnIphone':False,
+            'status':'Compilation check only. Apple signing, provisioning and TestFlight acceptance are still required.'}
+          Path('ios-build-check.json').write_text(json.dumps(receipt,indent=2)+'\n')
+          print(json.dumps(receipt))
+          PY
+          tar -czf ios-unsigned-build.tar.gz -C build/ios/iphoneos Runner.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-unsigned-build-check
+          retention-days: 7
+          path: |
+            mobile/flutter-app/ios-build-check.json
+            mobile/flutter-app/ios-unsigned-build.tar.gz
