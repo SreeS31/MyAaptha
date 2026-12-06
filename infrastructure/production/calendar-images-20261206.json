@@ -1,0 +1,99 @@
+{
+  "sourceCommit": "d63d43059b897807cd493c9dca0e3d454e4ca719",
+  "tag": "beta-20261206-calendar-r1",
+  "ciRun": "https://github.com/SreeS31/MyAaptha/actions/runs/47613027433",
+  "validationRun": "https://github.com/SreeS31/MyAaptha/actions/runs/47613031613",
+  "backend": "ghcr.io/srees31/myaaptha-backend@sha256:58df3fc532c398a310b7a02efdf7a855f4d6d3d04005817dc6d97e51cbc87110",
+  "frontend": "ghcr.io/srees31/myaaptha-frontend@sha256:c54f2a6549d36d3838d2adb9099c71797cfaab740999fdb875f59259318c9b50",
+  "deployed": true,
+  "requiredSchemaVersion": 90,
+  "deploymentStatus": "Healthy; personal calendar, reviewed greetings, invitations/RSVP and updated Android download deployed",
+  "betaOverlaySha256": "b06f9b16af61a2de0a99903a8192288b9be1c97af32112ccc386eb4a528d897e",
+  "antivirusSignatureAgeLimitHours": 72,
+  "validation": {
+    "newBackendCasesPassed": 11,
+    "desktopMobileCalendarCasesPassed": 6,
+    "nativeCasesPassed": 2,
+    "nativeAnalysis": "No issues found",
+    "downloadBrowserCasesPassed": 8,
+    "typescript": "Passed",
+    "productionSmoke": "CI disposable production-profile TLS PostgreSQL/Redis: V90 migration, actual calendar CRUD/isolation/conflicts, explicit invitation deduplication, RSVP and removed-member denial, ciphertext probe",
+    "documentation": "366 HTTP mappings, 110 tables, schema 90, 97-page PDF checked",
+    "hostedCalendarCasesPassed": 6,
+    "hostedDownloadCasesPassed": 8,
+    "hostedMode": "Actual deployed web bundles with intercepted synthetic private API responses; no beta test accounts created. Actual image/schema/health/anonymous denial verified independently; CI disposable production-profile tests cover real API authorization and persistence.",
+    "publicDownloadProbe": {
+      "publicPage": 200,
+      "publicManifest": 200,
+      "qr": {
+        "contentType": "image/png",
+        "pixels": [
+          296,
+          296
+        ],
+        "sha256": "4aa1258077517cc6b60bbedec073323add24e810c1d6bb514927440fd6e279c5"
+      },
+      "publicChecksum": 200
+    }
+  },
+  "android": {
+    "apkUrl": "https://github.com/SreeS31/MyAaptha/releases/download/android-beta-20261206-calendar/MyAaptha-Android-beta-20261206.apk",
+    "checksumUrl": "https://github.com/SreeS31/MyAaptha/releases/download/android-beta-20261206-calendar/MyAaptha-Android-beta-20261206.apk.sha256",
+    "sha256": "23fda14f1257db124755ac97ae486f550dab1e0f6d2dddf130e8baed48ce63db",
+    "bytes": 224544585,
+    "version": "0.1.0",
+    "versionCode": 1,
+    "minimumAndroid": "7.0",
+    "package": "com.myaaptha.myaaptha_mobile",
+    "sourceCommit": "2011dbb1c217125c07701295689ffbffff9b67ec",
+    "releaseUrl": "https://github.com/SreeS31/MyAaptha/releases/tag/android-beta-20261206-calendar",
+    "channel": "Android beta",
+    "build": "debug-signed beta",
+    "releasedOn": "2026-12-06",
+    "downloadPageUrl": "https://35-244-31-192.sslip.io/download",
+    "qrImage": "/myaaptha-android-download-qr.png"
+  },
+  "runtime": {
+    "rollout": {
+      "exitCode": 0,
+      "sourceCommit": "d63d43059b897807cd493c9dca0e3d454e4ca719",
+      "backend": "ghcr.io/srees31/myaaptha-backend@sha256:58df3fc532c398a310b7a02efdf7a855f4d6d3d04005817dc6d97e51cbc87110",
+      "frontend": "ghcr.io/srees31/myaaptha-frontend@sha256:c54f2a6549d36d3838d2adb9099c71797cfaab740999fdb875f59259318c9b50"
+    },
+    "checkedAtUtc": "2026-12-06T05:38:03.573234+00:00",
+    "backend": {
+      "image": "ghcr.io/srees31/myaaptha-backend@sha256:58df3fc532c398a310b7a02efdf7a855f4d6d3d04005817dc6d97e51cbc87110",
+      "status": "running",
+      "health": "healthy"
+    },
+    "frontend": {
+      "image": "ghcr.io/srees31/myaaptha-frontend@sha256:c54f2a6549d36d3838d2adb9099c71797cfaab740999fdb875f59259318c9b50",
+      "status": "running",
+      "health": null
+    },
+    "schema": "90",
+    "calendarTable": true,
+    "calendarEventCount": 0,
+    "unencryptedCalendarCount": 0,
+    "ownerAdmin": true,
+    "ownerMfaEnrolled": true,
+    "calendarTask": {
+      "status": "IN_PROGRESS",
+      "version": 2
+    },
+    "health": "UP",
+    "anonymousCalendarBlocked": true,
+    "anonymousOptionsBlocked": true,
+    "verifiedDatabaseBackup": "/opt/myaaptha-beta/runtime/release-backups/20261206T053536131096Z.dump"
+  },
+  "launchBoard": {
+    "calendarTask": "T-824d7d33-909b-4733-a9be-e7404fc4ca38",
+    "status": "DONE",
+    "version": 3,
+    "counts": {
+      "DONE": 64,
+      "BLOCKED": 23,
+      "READY": 5
+    }
+  }
+}

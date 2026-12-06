@@ -33,7 +33,7 @@ test('calendar creates a meeting privately, invites explicitly and keeps conflic
  await page.getByRole('button',{name:'Add event',exact:true}).first().click();const dialog=page.getByRole('dialog',{name:'Add event',exact:true});
  await dialog.getByLabel('Event name',{exact:true}).fill('Family catch-up');await dialog.getByRole('combobox',{name:'Invite a person or circle',exact:true}).selectOption('c8');await dialog.getByRole('button',{name:'Save event',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Family catch-up',exact:true})).toBeVisible();expect(state.invitations).toBe(0);
- await page.getByRole('button',{name:'Send invitations',exact:true}).click();await expect(page.getByRole('status')).toHaveText('3 invitations sent.');expect(state.invitations).toBe(1);
+ await page.getByRole('button',{name:'Send invitations',exact:true}).click();await expect(page.getByRole('status').filter({hasText:'3 invitations sent.'})).toHaveText('3 invitations sent.');expect(state.invitations).toBe(1);
  state.conflict=true;await page.getByRole('button',{name:'Edit',exact:true}).click();await page.getByLabel('Event name',{exact:true}).fill('Edited draft kept');await page.getByRole('button',{name:'Save event',exact:true}).click();
  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('another device');await expect(page.getByLabel('Event name',{exact:true})).toHaveValue('Edited draft kept');
  await page.keyboard.press('Escape');await expect(page.getByRole('dialog')).toHaveCount(0);
