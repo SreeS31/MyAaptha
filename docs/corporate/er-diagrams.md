@@ -174,6 +174,25 @@ erDiagram
         timestamp expires_at
         varchar session_id
     }
+    calendar_events {
+        varchar id
+        bigint owner_user_id
+        bigint version
+        text payload
+        timestamp updated_at
+    }
+    calendar_greetings {
+        bigint user_id
+        varchar source_key
+        date occurrence_date
+        bigint recipient_id
+    }
+    calendar_invitations {
+        varchar event_id
+        bigint user_id
+        varchar response
+        bigint notified_version
+    }
     chat_message_expiry {
         varchar kind
         bigint message_id
@@ -870,6 +889,11 @@ erDiagram
     users |o--o{ ai_action_executions : "user_id"
     users |o--o{ ai_user_preferences : "user_id"
     users |o--o{ app_settings : "user_id"
+    users |o--o{ calendar_events : "owner_user_id"
+    users |o--o{ calendar_greetings : "recipient_id"
+    users |o--o{ calendar_greetings : "user_id"
+    calendar_events |o--o{ calendar_invitations : "event_id"
+    users |o--o{ calendar_invitations : "user_id"
     users |o--o{ chat_workspace_options : "user_id"
     circles |o--o{ circle_admins : "CONSTRAINT"
     users |o--o{ circle_admins : "CONSTRAINT"
@@ -1035,6 +1059,10 @@ erDiagram
     users |o--o{ ai_action_executions : "user_id"
     users |o--o{ ai_user_preferences : "user_id"
     users |o--o{ app_settings : "user_id"
+    users |o--o{ calendar_events : "owner_user_id"
+    users |o--o{ calendar_greetings : "recipient_id"
+    users |o--o{ calendar_greetings : "user_id"
+    users |o--o{ calendar_invitations : "user_id"
     users |o--o{ chat_workspace_options : "user_id"
     circles |o--o{ circle_admins : "CONSTRAINT"
     users |o--o{ circle_admins : "CONSTRAINT"
@@ -1190,6 +1218,15 @@ erDiagram
         string id_or_composite_key
     }
     auth_tokens {
+        string id_or_composite_key
+    }
+    calendar_events {
+        string id_or_composite_key
+    }
+    calendar_greetings {
+        string id_or_composite_key
+    }
+    calendar_invitations {
         string id_or_composite_key
     }
     chat_workspace_options {

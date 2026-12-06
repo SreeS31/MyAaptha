@@ -120,6 +120,11 @@ def run(jar):
         if stored != 't':
             raise AssertionError('PostgreSQL private financial fields were not stored as ciphertext')
         print('PASS: real PostgreSQL stores financial values as ciphertext')
+        calendar_encrypted = execute(['docker', 'exec', pg, 'psql', '-U', 'myaaptha', '-d', 'myaaptha', '-At', '-c',
+            "SELECT count(*) > 0 AND bool_and(payload LIKE 'enc:v1:primary:%') FROM calendar_events"])
+        if calendar_encrypted != 't':
+            raise AssertionError('Calendar payload was not stored as ciphertext')
+        print('PASS: real PostgreSQL stores calendar details as ciphertext')
 
 
 if __name__ == '__main__':

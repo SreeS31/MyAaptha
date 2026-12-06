@@ -1,6 +1,6 @@
 # API route inventory
 
-Source snapshot: 5 December 2026. 354 extracted mappings from 55 Java controller files. No runtime/OpenAPI contract claim.
+Source snapshot: 6 December 2026. 366 extracted mappings from 56 Java controller files. No runtime/OpenAPI contract claim.
 
 | Method | Route | Controller |
 |---|---|---|
@@ -47,6 +47,18 @@ Source snapshot: 5 December 2026. 354 extracted mappings from 55 Java controller
 | POST | `/api/web-auth/refresh` | [WebSessionController](../../backend/spring-boot-app/src/main/java/com/myaaptha/domain/auth/WebSessionController.java) |
 | POST | `/api/web-auth/logout` | [WebSessionController](../../backend/spring-boot-app/src/main/java/com/myaaptha/domain/auth/WebSessionController.java) |
 | POST | `/api/web-auth/revoke` | [WebSessionController](../../backend/spring-boot-app/src/main/java/com/myaaptha/domain/auth/WebSessionController.java) |
+| GET | `/api/calendar/events` | [CalendarController](../../backend/spring-boot-app/src/main/java/com/myaaptha/domain/calendar/CalendarController.java) |
+| GET | `/api/calendar/events/{eventKey}` | [CalendarController](../../backend/spring-boot-app/src/main/java/com/myaaptha/domain/calendar/CalendarController.java) |
+| POST | `/api/calendar/events` | [CalendarController](../../backend/spring-boot-app/src/main/java/com/myaaptha/domain/calendar/CalendarController.java) |
+| PUT | `/api/calendar/events/{eventKey}` | [CalendarController](../../backend/spring-boot-app/src/main/java/com/myaaptha/domain/calendar/CalendarController.java) |
+| DELETE | `/api/calendar/events/{eventKey}` | [CalendarController](../../backend/spring-boot-app/src/main/java/com/myaaptha/domain/calendar/CalendarController.java) |
+| GET | `/api/calendar/options` | [CalendarController](../../backend/spring-boot-app/src/main/java/com/myaaptha/domain/calendar/CalendarController.java) |
+| POST | `/api/calendar/events/{eventKey}/invite` | [CalendarController](../../backend/spring-boot-app/src/main/java/com/myaaptha/domain/calendar/CalendarController.java) |
+| POST | `/api/calendar/events/{eventKey}/response` | [CalendarController](../../backend/spring-boot-app/src/main/java/com/myaaptha/domain/calendar/CalendarController.java) |
+| GET | `/api/calendar/events/{eventKey}/call-options` | [CalendarController](../../backend/spring-boot-app/src/main/java/com/myaaptha/domain/calendar/CalendarController.java) |
+| GET | `/api/calendar/suggestions` | [CalendarController](../../backend/spring-boot-app/src/main/java/com/myaaptha/domain/calendar/CalendarController.java) |
+| POST | `/api/calendar/greetings` | [CalendarController](../../backend/spring-boot-app/src/main/java/com/myaaptha/domain/calendar/CalendarController.java) |
+| GET | `/api/calendar/events/{eventKey}/export` | [CalendarController](../../backend/spring-boot-app/src/main/java/com/myaaptha/domain/calendar/CalendarController.java) |
 | GET | `/api/circles` | [CircleController](../../backend/spring-boot-app/src/main/java/com/myaaptha/domain/circle/CircleController.java) |
 | GET | `/api/circles/{id}` | [CircleController](../../backend/spring-boot-app/src/main/java/com/myaaptha/domain/circle/CircleController.java) |
 | POST | `/api/circles` | [CircleController](../../backend/spring-boot-app/src/main/java/com/myaaptha/domain/circle/CircleController.java) |

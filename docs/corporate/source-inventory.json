@@ -1,6 +1,6 @@
 {
-  "snapshot": "2026-12-05",
-  "controllers": 55,
+  "snapshot": "2026-12-06",
+  "controllers": 56,
   "endpoints": [
     {
       "method": "GET",
@@ -259,6 +259,78 @@
       "path": "/api/web-auth/revoke",
       "controller": "WebSessionController",
       "source": "backend/spring-boot-app/src/main/java/com/myaaptha/domain/auth/WebSessionController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/calendar/events",
+      "controller": "CalendarController",
+      "source": "backend/spring-boot-app/src/main/java/com/myaaptha/domain/calendar/CalendarController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/calendar/events/{eventKey}",
+      "controller": "CalendarController",
+      "source": "backend/spring-boot-app/src/main/java/com/myaaptha/domain/calendar/CalendarController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/calendar/events",
+      "controller": "CalendarController",
+      "source": "backend/spring-boot-app/src/main/java/com/myaaptha/domain/calendar/CalendarController.java"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/calendar/events/{eventKey}",
+      "controller": "CalendarController",
+      "source": "backend/spring-boot-app/src/main/java/com/myaaptha/domain/calendar/CalendarController.java"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/calendar/events/{eventKey}",
+      "controller": "CalendarController",
+      "source": "backend/spring-boot-app/src/main/java/com/myaaptha/domain/calendar/CalendarController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/calendar/options",
+      "controller": "CalendarController",
+      "source": "backend/spring-boot-app/src/main/java/com/myaaptha/domain/calendar/CalendarController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/calendar/events/{eventKey}/invite",
+      "controller": "CalendarController",
+      "source": "backend/spring-boot-app/src/main/java/com/myaaptha/domain/calendar/CalendarController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/calendar/events/{eventKey}/response",
+      "controller": "CalendarController",
+      "source": "backend/spring-boot-app/src/main/java/com/myaaptha/domain/calendar/CalendarController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/calendar/events/{eventKey}/call-options",
+      "controller": "CalendarController",
+      "source": "backend/spring-boot-app/src/main/java/com/myaaptha/domain/calendar/CalendarController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/calendar/suggestions",
+      "controller": "CalendarController",
+      "source": "backend/spring-boot-app/src/main/java/com/myaaptha/domain/calendar/CalendarController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/calendar/greetings",
+      "controller": "CalendarController",
+      "source": "backend/spring-boot-app/src/main/java/com/myaaptha/domain/calendar/CalendarController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/calendar/events/{eventKey}/export",
+      "controller": "CalendarController",
+      "source": "backend/spring-boot-app/src/main/java/com/myaaptha/domain/calendar/CalendarController.java"
     },
     {
       "method": "GET",
@@ -2134,6 +2206,7 @@
     "/advisors",
     "/ai-activity",
     "/auth",
+    "/calendar",
     "/career",
     "/circle-search",
     "/circles",
@@ -2259,7 +2332,8 @@
     "V86__launch_board.sql",
     "V87__administrator_invitations.sql",
     "V88__owner_administrator_authorization.sql",
-    "V89__household_financial_plans.sql"
+    "V89__household_financial_plans.sql",
+    "V90__personal_calendar.sql"
   ],
   "tables": {
     "users": {
@@ -6032,6 +6106,80 @@
         }
       },
       "constraints": []
+    },
+    "calendar_events": {
+      "created": "V90__personal_calendar.sql",
+      "columns": {
+        "id": {
+          "definition": "VARCHAR(36) PRIMARY KEY",
+          "migration": "V90__personal_calendar.sql"
+        },
+        "owner_user_id": {
+          "definition": "BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE",
+          "migration": "V90__personal_calendar.sql"
+        },
+        "version": {
+          "definition": "BIGINT NOT NULL DEFAULT 0",
+          "migration": "V90__personal_calendar.sql"
+        },
+        "payload": {
+          "definition": "TEXT NOT NULL",
+          "migration": "V90__personal_calendar.sql"
+        },
+        "updated_at": {
+          "definition": "TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP",
+          "migration": "V90__personal_calendar.sql"
+        }
+      },
+      "constraints": []
+    },
+    "calendar_invitations": {
+      "created": "V90__personal_calendar.sql",
+      "columns": {
+        "event_id": {
+          "definition": "VARCHAR(36) NOT NULL REFERENCES calendar_events(id) ON DELETE CASCADE",
+          "migration": "V90__personal_calendar.sql"
+        },
+        "user_id": {
+          "definition": "BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE",
+          "migration": "V90__personal_calendar.sql"
+        },
+        "response": {
+          "definition": "VARCHAR(12) NOT NULL DEFAULT 'PENDING' CHECK(response IN ('PENDING','GOING','MAYBE','DECLINED'))",
+          "migration": "V90__personal_calendar.sql"
+        },
+        "notified_version": {
+          "definition": "BIGINT NOT NULL DEFAULT -1",
+          "migration": "V90__personal_calendar.sql"
+        }
+      },
+      "constraints": [
+        "PRIMARY KEY(event_id,user_id)"
+      ]
+    },
+    "calendar_greetings": {
+      "created": "V90__personal_calendar.sql",
+      "columns": {
+        "user_id": {
+          "definition": "BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE",
+          "migration": "V90__personal_calendar.sql"
+        },
+        "source_key": {
+          "definition": "VARCHAR(100) NOT NULL",
+          "migration": "V90__personal_calendar.sql"
+        },
+        "occurrence_date": {
+          "definition": "DATE NOT NULL",
+          "migration": "V90__personal_calendar.sql"
+        },
+        "recipient_id": {
+          "definition": "BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE",
+          "migration": "V90__personal_calendar.sql"
+        }
+      },
+      "constraints": [
+        "PRIMARY KEY(user_id,source_key,occurrence_date,recipient_id)"
+      ]
     }
   },
   "foreign_keys": [
@@ -6181,6 +6329,36 @@
     ],
     [
       "app_settings",
+      "user_id",
+      "users",
+      "id"
+    ],
+    [
+      "calendar_events",
+      "owner_user_id",
+      "users",
+      "id"
+    ],
+    [
+      "calendar_greetings",
+      "recipient_id",
+      "users",
+      "id"
+    ],
+    [
+      "calendar_greetings",
+      "user_id",
+      "users",
+      "id"
+    ],
+    [
+      "calendar_invitations",
+      "event_id",
+      "calendar_events",
+      "id"
+    ],
+    [
+      "calendar_invitations",
       "user_id",
       "users",
       "id"

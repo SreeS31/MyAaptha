@@ -4,8 +4,8 @@ import re, json, html, collections, xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = Path(__file__).parent
-SNAPSHOT = '2026-12-05'
-DATE = '5 December 2026'
+SNAPSHOT = '2026-12-06'
+DATE = '6 December 2026'
 JAVA = ROOT / 'backend/spring-boot-app/src/main/java'
 MIG = ROOT / 'backend/spring-boot-app/src/main/resources/db/migration/common'
 BOOT_VERSION = ET.parse(ROOT/'backend/spring-boot-app/pom.xml').findtext(
@@ -104,7 +104,7 @@ def diagram(key,title,nodes,mermaid):
 
 chapter('01 Executive overview and document control',f'''
 **MyAaptha | Corporate project handbook**  
-Version 1.6 · Source snapshot {DATE} · Internal engineering and business handover
+Version 1.7 · Source snapshot {DATE} · Internal engineering and business handover
 
 MyAaptha combines relationship networks, private personal records, community communication and assisted organization in a shared account workspace. Browser and Flutter clients use the same Spring Boot API and PostgreSQL persistence. A separate Python service supplies deterministic ranking, duplicate detection and reviewable graph suggestions; selected backend features can also use configured external AI providers.
 
@@ -349,6 +349,8 @@ Two distinct designated Star Members must approve emergency access. Unrelated us
 **Health use case:** member uploads a report → API validates access and file policy → store report → member supplies per-report processing consent and requests analysis only if enabled/configured → show interpretation with provenance and limitations → member reviews and can remove the report through authorized controls. Analysis is assistance, not a clinical diagnosis or an established regulatory approval.
 
 **Manual health entry:** web/native support multiple named measurements and units, optional reference ranges, collection date, notes and an optional owned diary link. API validation rejects missing values, future dates, non-finite values and inverted reference bounds. Stored limits are shared: report/lab 200, metric 120, unit 40 and notes 1,000 characters. Failed client saves preserve drafts; busy controls prevent concurrent clicks. Unknown network outcomes do not have a server idempotency guarantee. Optional external analysis defaults off and uses a separate consent path. See [current health-entry contract](../launch-board/HEALTH-MANUAL-ENTRY-2026-10-18.md).
+
+**Calendar:** private relationship-date suggestions, annual occasions, reviewed direct greetings, explicit invitations/RSVP and existing voice/video meeting targets are synchronized across web/native. Saved event payloads are encrypted, edits use version checks and invitations do not override revoked membership. See [the calendar contract](../calendar-events.md). External provider delivery and physical-device calling acceptance remain separate.
 
 **Household planning:** the Finance workspace now supports private encrypted recurring income/cost plans, reviewed relationship-derived dependants, editable assumptions/scenarios/goals and deterministic 5–30-year cash projections. Web/native share version-checked APIs; schedules, calendar reports and CSV do not create or mix in actual transactions. See [the calculation/privacy contract](../household-financial-planning.md). Outputs use user assumptions rather than guaranteed returns or external model claims.
 
@@ -614,7 +616,7 @@ The [viewable launch board](../launch-board/index.html) and [dated module status
 The [18 October development report](../launch-board/DEVELOPMENT-2026-10-18.md) records separate backend, native, browser, build and operational checks. Do not sum different test scopes into one suite size. Physical Android/iOS acceptance, selected staging deployment, real delivery/OAuth, independent security review, policy approval, capacity and production promotion remain open. The latest recorded 5,000-user capacity run failed. No paid stronger-model call or production deployment was performed for this update. The [20 October acceptance audit](../launch-board/PENDING-ACCEPTANCE-2026-10-20.md) records the exact requirement, proposed team and next action for every open gate. Offline rollback preparation and Android signing evidence are in the [20 October report](../launch-board/DEVELOPMENT-2026-10-20.md). The [19 October continuation](../launch-board/DEVELOPMENT-2026-10-19.md) records the shared OAuth storage migration and its verification boundaries.
 ''')
 
-md=['# MyAaptha Corporate Project Handbook','',f'Version 1.6 · {DATE} · Internal engineering baseline','', '## Contents','']+[f'- {t}' for t,b in chapters]
+md=['# MyAaptha Corporate Project Handbook','',f'Version 1.7 · {DATE} · Internal engineering baseline','', '## Contents','']+[f'- {t}' for t,b in chapters]
 for title,body in chapters:md+=['', '# '+title,'',body]
 (OUT/'PROJECT-HANDBOOK.md').write_text('\n'.join(md)+'\n',encoding='utf-8')
 
@@ -656,7 +658,7 @@ def render(md):
 
 css='''body{margin:0;background:#eef2f7;color:#20334b;font:15px/1.65 Arial,sans-serif}nav{position:fixed;width:235px;inset:0 auto 0 0;padding:28px 18px;background:#102840;color:#fff;overflow:auto}nav strong{font-size:25px}nav a{display:block;color:#dbe8f4;text-decoration:none;font-size:12px;margin:13px 0}main{margin-left:285px;max-width:1120px;padding:36px 40px}header{padding:48px;background:linear-gradient(130deg,#102840,#216d80);color:white;border-radius:18px;margin-bottom:30px}header h1{font-size:40px;line-height:1.15;margin:18px 0}header p{color:#e2edf7}section{background:white;padding:36px;border-radius:14px;margin-bottom:26px;box-shadow:0 6px 24px #10284008}h2{font-size:25px;color:#12364f;border-bottom:2px solid #dce7ef;padding-bottom:14px}h3{font-size:19px;color:#216d80}p{margin:12px 0}a{color:#176f8a}code{font:12px Consolas,monospace;background:#f1f5f8;padding:2px 4px;overflow-wrap:anywhere}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f5f8;padding:18px;border-radius:9px;font:12px/1.5 Consolas,monospace}table{width:100%;border-collapse:collapse;font-size:12px;table-layout:auto}th{background:#e9f1f6;color:#12364f;text-align:left}td,th{padding:10px 12px;border:1px solid #dbe4ed;vertical-align:top;overflow-wrap:anywhere}figure{margin:22px 0}figure img{display:block;width:100%;height:auto;max-height:900px;object-fit:contain}figcaption{font-size:12px;color:#61748b;margin-top:7px}details{font-size:12px;color:#52657c}summary{cursor:pointer}section:target{outline:2px solid #2a7182}.table-wrap{overflow:auto}@media(max-width:850px){nav{position:static;width:auto;height:auto}nav a{display:inline-block;margin:6px}main{margin:0;padding:16px}section{padding:22px}header{padding:28px}}@media print{@page{size:A4;margin:16mm}body{background:white;font-size:10px}nav{display:none}main{margin:0;max-width:none;padding:0}header{border-radius:0;min-height:210mm;box-sizing:border-box;padding:40px;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}header h1{font-size:38px}section{padding:0;border-radius:0;box-shadow:none;break-before:page}h2{font-size:22px}h3{font-size:15px}table{font-size:8px}td,th{padding:6px}tr,figure,pre{break-inside:avoid}figure img{max-height:180mm}details{display:none}a{color:#176f8a;text-decoration:none}th{-webkit-print-color-adjust:exact;print-color-adjust:exact}.table-wrap{overflow:visible}}'''
 css+='body{overflow-wrap:anywhere}'
-nav='<nav><strong>MyAaptha</strong><p>Corporate handbook<br/>Version 1.6 · 2026-12-05</p>'+''.join(f'<a href="#chapter-{i}">{html.escape(t)}</a>' for i,(t,b) in enumerate(chapters,1))+'<a href="#api">API catalog</a><a href="#schema">Data dictionary</a><a href="#er">ER reference</a></nav>'
+nav='<nav><strong>MyAaptha</strong><p>Corporate handbook<br/>Version 1.7 · 2026-12-05</p>'+''.join(f'<a href="#chapter-{i}">{html.escape(t)}</a>' for i,(t,b) in enumerate(chapters,1))+'<a href="#api">API catalog</a><a href="#schema">Data dictionary</a><a href="#er">ER reference</a></nav>'
 body='<main><header><p>MYAAPTHA • INTERNAL DOCUMENTATION</p><h1>Corporate Project<br/>Handbook</h1><p>Architecture · Data · APIs · Workflows · Roles · Operations</p><p>Source snapshot '+DATE+'</p><p>Implementation-grounded engineering and business handover</p></header>'
 for i,(title,b) in enumerate(chapters,1):body+=f'<section id="chapter-{i}"><h2>{html.escape(title)}</h2>'+render(b)+'</section>'
 body+='<section id="api"><h2>Appendix A — API catalog</h2>'+render('\n'.join(api))+'</section>'

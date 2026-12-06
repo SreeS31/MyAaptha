@@ -6,6 +6,17 @@ import 'dart:typed_data';
 import 'package:myaaptha_mobile/features/auth/data/session_refresher.dart';
 
 class MyAapthaApi {
+  Future<Map<String,dynamic>> calendarEvent(String id) async => Map<String,dynamic>.from(await _json(_client.get('/api/calendar/events/${Uri.encodeComponent(id)}',bearerToken:_token)) as Map);
+  Future<List<Map<String,dynamic>>> calendarEvents(String from,String to) async => (await _json(_client.get('/api/calendar/events?from=$from&to=$to',bearerToken:_token)) as List).map((v)=>Map<String,dynamic>.from(v as Map)).toList();
+  Future<List<Map<String,dynamic>>> calendarSuggestions(String from,String to) async => (await _json(_client.get('/api/calendar/suggestions?from=$from&to=$to',bearerToken:_token)) as List).map((v)=>Map<String,dynamic>.from(v as Map)).toList();
+  Future<Map<String,dynamic>> calendarOptions() async => Map<String,dynamic>.from(await _json(_client.get('/api/calendar/options',bearerToken:_token)) as Map);
+  Future<Map<String,dynamic>> saveCalendarEvent(Map<String,dynamic> data,{String? id,int version=0}) async => Map<String,dynamic>.from(await _json(id==null?_client.post('/api/calendar/events',{'version':version,'data':data},bearerToken:_token):_client.put('/api/calendar/events/$id',{'version':version,'data':data},bearerToken:_token)) as Map);
+  Future<void> deleteCalendarEvent(String id,int version) async => _json(_client.delete('/api/calendar/events/$id?version=$version',bearerToken:_token));
+  Future<Map<String,dynamic>> inviteCalendarEvent(String id,int version) async => Map<String,dynamic>.from(await _json(_client.post('/api/calendar/events/$id/invite?version=$version',{},bearerToken:_token)) as Map);
+  Future<Map<String,dynamic>> respondCalendarEvent(String id,String response) async => Map<String,dynamic>.from(await _json(_client.post('/api/calendar/events/$id/response',{'response':response},bearerToken:_token)) as Map);
+  Future<Map<String,dynamic>> calendarCallOptions(String id) async => Map<String,dynamic>.from(await _json(_client.get('/api/calendar/events/$id/call-options',bearerToken:_token)) as Map);
+  Future<Map<String,dynamic>> sendCalendarGreeting(Map<String,dynamic> suggestion,int recipient,String message) async => Map<String,dynamic>.from(await _json(_client.post('/api/calendar/greetings',{'key':suggestion['key'],'date':suggestion['date'],'recipientId':recipient,'message':message},bearerToken:_token)) as Map);
+  Future<Uint8List> exportCalendarEvent(String id) async {final response=await _client.get('/api/calendar/events/$id/export',bearerToken:_token);if(!response.isSuccess)throw const MyAapthaApiException('Calendar export failed');return response.bodyBytes;}
   Future<List<Map<String,dynamic>>> householdPlans() async => (await _json(_client.get('/api/finance/plans',bearerToken:_token)) as List).map((v)=>Map<String,dynamic>.from(v as Map)).toList();
   Future<List<Map<String,dynamic>>> householdPeople() async => (await _json(_client.get('/api/finance/plans/people',bearerToken:_token)) as List).map((v)=>Map<String,dynamic>.from(v as Map)).toList();
   Future<Map<String,dynamic>> saveHouseholdPlan(Map<String,dynamic> data,{int? id,int version=0}) async => Map<String,dynamic>.from(await _json(id==null?_client.post('/api/finance/plans',{'version':version,'data':data},bearerToken:_token):_client.put('/api/finance/plans/$id',{'version':version,'data':data},bearerToken:_token)) as Map);

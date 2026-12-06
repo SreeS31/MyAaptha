@@ -1,6 +1,6 @@
 # Database DDL reference
 
-Snapshot 5 December 2026. Source-derived declaration inventory; consult migrations for final deployed types/defaults/constraints. Common migrations only; development seed data excluded. ALTER history is retained to avoid presenting original declarations as certified current catalog metadata.
+Snapshot 6 December 2026. Source-derived declaration inventory; consult migrations for final deployed types/defaults/constraints. Common migrations only; development seed data excluded. ALTER history is retained to avoid presenting original declarations as certified current catalog metadata.
 
 ## abuse_reports
 
@@ -345,6 +345,48 @@ Created by [V5__add_auth_tokens_table.sql](../../backend/spring-boot-app/src/mai
 Constraints and later ALTER history:
 
 - `V5__add_auth_tokens_table.sql: ADD CONSTRAINT fk_auth_tokens_user   FOREIGN KEY (user_id)   REFERENCES users(id)   ON DELETE CASCADE`
+
+## calendar_events
+
+Created by [V90__personal_calendar.sql](../../backend/spring-boot-app/src/main/resources/db/migration/common/V90__personal_calendar.sql).
+
+| Column | Declaration (with later additions) | Source |
+|---|---|---|
+| `id` | `VARCHAR(36) PRIMARY KEY` | V90__personal_calendar.sql |
+| `owner_user_id` | `BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE` | V90__personal_calendar.sql |
+| `version` | `BIGINT NOT NULL DEFAULT 0` | V90__personal_calendar.sql |
+| `payload` | `TEXT NOT NULL` | V90__personal_calendar.sql |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP` | V90__personal_calendar.sql |
+
+## calendar_greetings
+
+Created by [V90__personal_calendar.sql](../../backend/spring-boot-app/src/main/resources/db/migration/common/V90__personal_calendar.sql).
+
+| Column | Declaration (with later additions) | Source |
+|---|---|---|
+| `user_id` | `BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE` | V90__personal_calendar.sql |
+| `source_key` | `VARCHAR(100) NOT NULL` | V90__personal_calendar.sql |
+| `occurrence_date` | `DATE NOT NULL` | V90__personal_calendar.sql |
+| `recipient_id` | `BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE` | V90__personal_calendar.sql |
+
+Constraints and later ALTER history:
+
+- `PRIMARY KEY(user_id,source_key,occurrence_date,recipient_id)`
+
+## calendar_invitations
+
+Created by [V90__personal_calendar.sql](../../backend/spring-boot-app/src/main/resources/db/migration/common/V90__personal_calendar.sql).
+
+| Column | Declaration (with later additions) | Source |
+|---|---|---|
+| `event_id` | `VARCHAR(36) NOT NULL REFERENCES calendar_events(id) ON DELETE CASCADE` | V90__personal_calendar.sql |
+| `user_id` | `BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE` | V90__personal_calendar.sql |
+| `response` | `VARCHAR(12) NOT NULL DEFAULT 'PENDING' CHECK(response IN ('PENDING','GOING','MAYBE','DECLINED'))` | V90__personal_calendar.sql |
+| `notified_version` | `BIGINT NOT NULL DEFAULT -1` | V90__personal_calendar.sql |
+
+Constraints and later ALTER history:
+
+- `PRIMARY KEY(event_id,user_id)`
 
 ## chat_message_expiry
 

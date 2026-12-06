@@ -21,6 +21,7 @@ public final class EncryptSensitiveFields {
       "health_measurements", List.of("metric_name", "unit", "suggestion", "measured_value", "reference_min", "reference_max"),
       "financial_transactions", List.of("merchant", "description", "amount"),
       "household_financial_plans", List.of("payload"),
+      "calendar_events", List.of("payload"),
       "users", List.of("managed_notes", "managed_date_of_birth", "managed_date_of_death"));
 
   public static void main(String[] args) throws Exception {

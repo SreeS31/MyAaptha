@@ -1,0 +1,16 @@
+import {authenticatedRequest as request} from './api';
+export type CalendarData={title:string;kind:string;date:string;time:string|null;durationMinutes:number;zone:string;yearly:boolean;details:string;location:string;personId:number|null;circleId:number|null;sourceKey:string|null};
+export type CalendarEvent={id:string;version:number;ownerId:number;canEdit:boolean;response:string;data:CalendarData;dates:string[];responses:Record<string,number>};
+export type CalendarSuggestion={key:string;kind:string;name:string;date:string;personId:number|null;message:string};
+export type CalendarOptions={people:{userId:number;name:string}[];circles:{id:number;name:string;members:number}[]};
+export const calendarEvents=(from:string,to:string)=>request<CalendarEvent[]>(`/api/calendar/events?from=${from}&to=${to}`);
+export const calendarEvent=(id:string)=>request<CalendarEvent>('/api/calendar/events/'+encodeURIComponent(id));
+export const calendarSuggestions=(from:string,to:string)=>request<CalendarSuggestion[]>(`/api/calendar/suggestions?from=${from}&to=${to}`);
+export const calendarOptions=()=>request<CalendarOptions>('/api/calendar/options');
+export const saveCalendarEvent=(data:CalendarData,id?:string,version=0)=>request<CalendarEvent>('/api/calendar/events'+(id?'/'+id:''),{method:id?'PUT':'POST',body:JSON.stringify({version,data})});
+export const removeCalendarEvent=(id:string,version:number)=>request<void>(`/api/calendar/events/${id}?version=${version}`,{method:'DELETE'});
+export const inviteCalendarEvent=(id:string,version:number)=>request<{sent:number}>(`/api/calendar/events/${id}/invite?version=${version}`,{method:'POST'});
+export const respondCalendarEvent=(id:string,response:string)=>request<CalendarEvent>(`/api/calendar/events/${id}/response`,{method:'POST',body:JSON.stringify({response})});
+export const calendarCall=(id:string)=>request<{scope:'DIRECT'|'CIRCLE';targetId:number}>(`/api/calendar/events/${id}/call-options`);
+export const exportCalendarEvent=(id:string)=>request<string>(`/api/calendar/events/${id}/export`);
+export const sendCalendarGreeting=(suggestion:CalendarSuggestion,recipientId:number,message:string)=>request<{sent:boolean;alreadySent:boolean}>('/api/calendar/greetings',{method:'POST',body:JSON.stringify({key:suggestion.key,date:suggestion.date,recipientId,message})});

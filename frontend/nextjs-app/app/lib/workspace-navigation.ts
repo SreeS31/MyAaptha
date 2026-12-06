@@ -88,6 +88,10 @@ export const primaryNavigation:WorkspaceSection[] = [
         "href": "/career"
       },
       {
+        "label": "Calendar",
+        "href": "/calendar"
+      },
+      {
         "label": "Life timeline",
         "href": "/timeline"
       },

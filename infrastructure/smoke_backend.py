@@ -108,6 +108,35 @@ def run(jar, port, log_directory, dependency_checks=None):
             request(plan_path,'PUT',{'version':saved['version'],'data':plan},first['accessToken'],expected=409)
             request(plan_path+'?version='+str(updated['version']),'DELETE',token=second['accessToken'],expected=404)
             request(plan_path+'?version='+str(updated['version']),'DELETE',token=first['accessToken'],expected=204)
+            calendar_data = {'title':'Synthetic calendar meeting','kind':'MEETING','date':'2027-01-01',
+                'time':'10:00','durationMinutes':60,'zone':'UTC','yearly':False,'details':'Private calendar fixture',
+                'location':'','personId':None,'circleId':circle['id'],'sourceKey':None}
+            calendar = request('/api/calendar/events','POST',{'version':0,'data':calendar_data},first['accessToken'])
+            calendar_path = '/api/calendar/events/' + calendar['id']
+            assert request('/api/calendar/events?from=2027-01-01&to=2027-01-31',token=first['accessToken'])[0]['id'] == calendar['id']
+            assert request('/api/calendar/events?from=2027-01-01&to=2027-01-31',token=second['accessToken']) == []
+            request(calendar_path,token=second['accessToken'],expected=404)
+            request(calendar_path,'PUT',{'version':0,'data':calendar_data},second['accessToken'],expected=404)
+            second_id = request('/api/auth/me',token=second['accessToken'])['id']
+            request('/api/network/circles/'+str(circle['id'])+'/members','POST',{'userId':second_id},first['accessToken'])
+            # Circle membership alone must not reveal an event saved privately.
+            request(calendar_path,token=second['accessToken'],expected=404)
+            assert request(calendar_path+'/invite?version='+str(calendar['version']),'POST',token=first['accessToken'])['sent'] == 1
+            assert request(calendar_path+'/invite?version='+str(calendar['version']),'POST',token=first['accessToken'])['sent'] == 0
+            assert request(calendar_path,token=second['accessToken'])['response'] == 'PENDING'
+            request(calendar_path+'/response','POST',{'response':'GOING'},second['accessToken'])
+            assert request(calendar_path+'/call-options',token=second['accessToken'])['targetId'] == circle['id']
+            request(calendar_path+'/response','POST',{'response':'DECLINED'},second['accessToken'])
+            request(calendar_path+'/call-options',token=second['accessToken'],expected=403)
+            request('/api/network/circles/'+str(circle['id'])+'/members/'+str(second_id),'DELETE',token=first['accessToken'])
+            request(calendar_path,token=second['accessToken'],expected=404)
+            updated_calendar = request(calendar_path,'PUT',{'version':calendar['version'],'data':calendar_data},first['accessToken'])
+            request(calendar_path,'PUT',{'version':calendar['version'],'data':calendar_data},first['accessToken'],expected=409)
+            assert 'BEGIN:VCALENDAR' in request(calendar_path+'/export',token=first['accessToken'],json_response=False)
+            request(calendar_path+'?version='+str(updated_calendar['version']),'DELETE',token=second['accessToken'],expected=404)
+            request(calendar_path+'?version='+str(updated_calendar['version']),'DELETE',token=first['accessToken'],expected=204)
+            # Retained only inside this disposable database for the ciphertext probe.
+            request('/api/calendar/events','POST',{'version':0,'data':calendar_data},first['accessToken'])
             refreshed = request('/api/auth/refresh', 'POST', {'refreshToken': first['refreshToken']})
             request('/api/auth/me', token=refreshed['accessToken'])
             if dependency_checks:
@@ -115,6 +144,7 @@ def run(jar, port, log_directory, dependency_checks=None):
             print('PASS: migrations, production startup/schema, probes, registration/login/refresh, administration denial, cross-user circles and encrypted finance round trip/isolation')
             print('PASS: metrics denies anonymous/members; scoped scraper works without account or metadata access')
             print('PASS: production household plan create/update/forecast/delete, account isolation and version-conflict rejection')
+            print('PASS: production calendar CRUD, private visibility, export and cross-device version conflicts')
         finally:
             process.terminate()
             try: process.wait(timeout=20)

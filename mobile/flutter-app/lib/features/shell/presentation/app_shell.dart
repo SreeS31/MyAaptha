@@ -32,6 +32,7 @@ import 'moderation_queue_screen.dart';
 import 'health_analysis_card.dart';
 import 'package:myaaptha_mobile/core/widgets/info_help.dart';
 import 'timeline_screen.dart';
+import 'calendar_screen.dart';
 import 'profile_media_card.dart';
 import 'emergency_documents_screen.dart';
 import 'follow_connections_screen.dart';
@@ -97,7 +98,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
             onSignOut: signOut,
             onSelectPrimaryPage: (value) => setState(() => index = value)),
         NetworkHome(api:api),
-        WorkspaceHub(title:'My life',labels:const ['Health','Finance','Career','Timeline','Interests','Advisors'],pages:[HealthRecordsScreen(api:api),FinanceScreen(api:api),ProfileScreen(api:api,area:'Career',onDataChanged:refreshWorkspace),TimelineScreen(api:api),InterestsScreen(api:api),AdvisorsScreen(api:api,postsBuilder:(category)=>SocialFeedScreen(api:api,online:true,advisorCategory:category))]),
+        WorkspaceHub(title:'My life',labels:const ['Health','Finance','Career','Calendar','Timeline','Interests','Advisors'],pages:[HealthRecordsScreen(api:api),FinanceScreen(api:api),ProfileScreen(api:api,area:'Career',onDataChanged:refreshWorkspace),CalendarScreen(api:api),TimelineScreen(api:api),InterestsScreen(api:api),AdvisorsScreen(api:api,postsBuilder:(category)=>SocialFeedScreen(api:api,online:true,advisorCategory:category))]),
         FinanceScreen(api:api),
         ProfileScreen(api:api,area:'Career',onDataChanged:refreshWorkspace),
         InterestsScreen(api:api),
@@ -1659,7 +1660,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       await load();
       return;
     }
-    if (uri.path == '/finance') {
+    if (uri.path == '/calendar') {
+      await Navigator.push(context,MaterialPageRoute(builder:(_)=>CalendarScreen(api:widget.api,eventId:uri.queryParameters['event'])));
+    } else if (uri.path == '/finance') {
       await Navigator.push(context,MaterialPageRoute(builder:(_)=>RenewalsScreen(api:widget.api)));
     } else if (uri.path == '/feed') {
       await Navigator.push(context,
@@ -6584,6 +6587,7 @@ void openMenuComparison(BuildContext context,MyAapthaApi api,AuthTokenBundle ses
       '/messages'=>MessagesScreen(api:api),
       '/circles'=>CirclesScreen(api:api),
       '/contacts'=>AddressBookScreen(api:api),
+      '/calendar'=>CalendarScreen(api:api),
       '/timeline'=>TimelineScreen(api:api),
       '/finance'=>FinanceScreen(api:api),
       '/health'=>HealthRecordsScreen(api:api),
