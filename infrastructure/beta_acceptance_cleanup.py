@@ -26,6 +26,7 @@ SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '30s';
 DO $$ BEGIN
  IF (SELECT count(*) FROM users WHERE {exact}) <> {len(accounts)} THEN RAISE EXCEPTION 'Fixture identity mismatch'; END IF;
+ IF EXISTS (SELECT 1 FROM relationships WHERE (owner_user_id IN ({ids}) AND related_user_id NOT IN ({ids})) OR (related_user_id IN ({ids}) AND owner_user_id NOT IN ({ids}))) THEN RAISE EXCEPTION 'Non-fixture relationship participant'; END IF;
  IF EXISTS (SELECT 1 FROM circle_members m JOIN circles c ON c.id=m.circle_id WHERE c.owner_user_id IN ({ids}) AND m.user_id NOT IN ({ids})) THEN RAISE EXCEPTION 'Non-fixture circle member'; END IF;
  IF EXISTS (SELECT 1 FROM circle_posts p JOIN circles c ON c.id=p.circle_id WHERE c.owner_user_id IN ({ids}) AND p.author_user_id NOT IN ({ids})) THEN RAISE EXCEPTION 'Non-fixture circle author'; END IF;
  IF EXISTS (SELECT 1 FROM direct_messages WHERE (sender_user_id IN ({ids}) AND recipient_user_id NOT IN ({ids})) OR (recipient_user_id IN ({ids}) AND sender_user_id NOT IN ({ids}))) THEN RAISE EXCEPTION 'Non-fixture direct participant'; END IF;

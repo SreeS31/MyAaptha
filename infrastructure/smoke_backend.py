@@ -118,6 +118,7 @@ def run(jar, port, log_directory, dependency_checks=None):
             request(calendar_path,token=second['accessToken'],expected=404)
             request(calendar_path,'PUT',{'version':0,'data':calendar_data},second['accessToken'],expected=404)
             second_id = request('/api/auth/me',token=second['accessToken'])['id']
+            request('/api/network/relationships','POST',{'relatedUserId':second_id,'type':'Brother','visibilityScope':'FRIENDS'},first['accessToken'])
             request('/api/network/circles/'+str(circle['id'])+'/members','POST',{'userId':second_id},first['accessToken'])
             # Circle membership alone must not reveal an event saved privately.
             request(calendar_path,token=second['accessToken'],expected=404)

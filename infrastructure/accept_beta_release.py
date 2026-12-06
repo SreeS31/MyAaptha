@@ -115,6 +115,8 @@ def main():
         receipt['circleId'] = circle_id
         save()
         path = f'/api/network/circles/{circle_id}'
+        for target in [bid, cid]:
+            a.data('/api/network/relationships', 'POST', {'relatedUserId': target, 'type': 'Brother', 'visibilityScope': 'FRIENDS'})
         a.data(path + '/members', 'POST', {'userId': bid})
         b.request(path + '/members', 'POST', {'userId': cid}, expected=(403,))
         image = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZlS8AAAAASUVORK5CYII=')
