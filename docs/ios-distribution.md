@@ -13,7 +13,7 @@ Apple references: [Enrollment](https://developer.apple.com/help/account/membersh
 
 ## Native build preparation
 
-`.github/workflows/ios-build-check.yml` compiles the existing Flutter application on a macOS runner with no signing keys. The CocoaPods project enables only the contacts, camera, microphone, photo and notification handlers already used by the application and described in Info.plist. Build receipts identify the source, bundle and minimum iOS version.
+`.github/workflows/ios-build-check.yml` selects Xcode 26.2 (the existing background-task plugin requires the iOS 26 SDK) and compiles the existing Flutter application on a macOS runner with no signing keys. The CocoaPods project enables only the contacts, camera, microphone, photo and notification handlers already used by the application and described in Info.plist. Build receipts identify the source, bundle and minimum iOS version.
 
 The unsigned `.app` artifact is a compilation check for developers. It is **not an installable iPhone app**, is not linked from the public download page, and does not prove physical-device or TestFlight acceptance. No Apple account, certificates, profiles or provider credentials are created or used by this workflow.
 
@@ -26,3 +26,5 @@ When Apple supplies an approved public TestFlight link, verify it and update `fr
 The web manifest starts `/dashboard` in standalone mode; Apple web-app metadata uses the existing MyAaptha icon. There is no service worker or offline cache for private messages, financial data or relationship records. Users open Safari, choose Share > Add to Home Screen, enable Open as Web App if offered, then sign in with their normal MyAaptha account. [Apple's instructions](https://support.apple.com/guide/iphone/iphea86e5236/ios).
 
 Current iOS store/device/signing launch gates remain open until their actual acceptance evidence exists. Saving project setup inputs or publishing web instructions does not complete them.
+
+Unsigned native compilation passed on macOS with source `37f791e13ecec913bb7be0f3ac5f00bc42112fb8`: [build check](https://github.com/SreeS31/MyAaptha/actions/runs/47656961514). The first attempt used the runner default Xcode 16.4 and failed on the background-task plugin; selecting Xcode 26.2 resolved the SDK error. This build remains unsigned and cannot be installed on an iPhone.

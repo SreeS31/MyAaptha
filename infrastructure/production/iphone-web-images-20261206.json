@@ -1,0 +1,65 @@
+{
+  "sourceCommit": "c7a86391e169ca5f2ea07e0fcf1576ad4744a737",
+  "frontendSourceCommit": "c7a86391e169ca5f2ea07e0fcf1576ad4744a737",
+  "backendSourceCommit": "d63d43059b897807cd493c9dca0e3d454e4ca719",
+  "tag": "beta-20261206-iphone-web-r1",
+  "ciRun": "https://github.com/SreeS31/MyAaptha/actions/runs/47656556166",
+  "validationRun": "https://github.com/SreeS31/MyAaptha/actions/runs/47656581050",
+  "backend": "ghcr.io/srees31/myaaptha-backend@sha256:58df3fc532c398a310b7a02efdf7a855f4d6d3d04005817dc6d97e51cbc87110",
+  "frontend": "ghcr.io/srees31/myaaptha-frontend@sha256:62fedafeebb7848ef2aa9f684326c2c5efb914aa34ddc5a49837cd9f6a5293fe",
+  "deployed": true,
+  "requiredSchemaVersion": 90,
+  "deploymentStatus": "Healthy; iPhone Home Screen web-app access live on homepage, user/admin dashboards and shared download page. Native iOS signing/TestFlight pending owner Apple enrollment.",
+  "betaOverlaySha256": "b06f9b16af61a2de0a99903a8192288b9be1c97af32112ccc386eb4a528d897e",
+  "antivirusSignatureAgeLimitHours": 72,
+  "ios": {
+    "nativeStatus": "Awaiting owner Apple Developer enrollment, signing and TestFlight",
+    "webAppStatus": "Home Screen web application available",
+    "minimumIos": "15.0",
+    "nativeBuildSourceCommit": "37f791e13ecec913bb7be0f3ac5f00bc42112fb8",
+    "unsignedBuildCheckRun": "https://github.com/SreeS31/MyAaptha/actions/runs/47656961514",
+    "unsignedBuildCheck": "Passed on macOS with Xcode 26.2; unsigned artifact is not installable on an iPhone",
+    "launchTask": {
+      "key": "M16.5",
+      "status": "BLOCKED",
+      "version": 3,
+      "reason": "Apple enrollment/signing/TestFlight/store/device requirements remain"
+    }
+  },
+  "android": {
+    "apkUrl": "https://github.com/SreeS31/MyAaptha/releases/download/android-beta-20261206-calendar/MyAaptha-Android-beta-20261206.apk",
+    "checksumUrl": "https://github.com/SreeS31/MyAaptha/releases/download/android-beta-20261206-calendar/MyAaptha-Android-beta-20261206.apk.sha256",
+    "sha256": "23fda14f1257db124755ac97ae486f550dab1e0f6d2dddf130e8baed48ce63db",
+    "bytes": 224544585,
+    "version": "0.1.0",
+    "versionCode": 1,
+    "minimumAndroid": "7.0",
+    "package": "com.myaaptha.myaaptha_mobile",
+    "sourceCommit": "2011dbb1c217125c07701295689ffbffff9b67ec",
+    "releaseUrl": "https://github.com/SreeS31/MyAaptha/releases/tag/android-beta-20261206-calendar",
+    "channel": "Android beta",
+    "build": "debug-signed beta",
+    "releasedOn": "2026-12-06",
+    "downloadPageUrl": "https://35-244-31-192.sslip.io/download",
+    "qrImage": "/myaaptha-android-download-qr.png"
+  },
+  "validation": {
+    "desktopMobileBrowserCasesPassed": 14,
+    "iphoneWebkitCasesPassed": 7,
+    "accessibility": "WCAG AA checks passed",
+    "typescript": "Passed",
+    "publicApk": "Anonymous download verified; APK v2 signature and SHA256 verified",
+    "hostedDesktopMobileCasesPassed": 14,
+    "hostedMode": "Actual deployed web bundles; synthetic private API responses intercepted. No beta test identities created.",
+    "hostedIphoneWebkitCasesPassed": 7
+  },
+  "verifiedAtUtc": "2026-12-06T13:57:30.572759+00:00",
+  "runtimeVerification": {
+    "schema": "90",
+    "health": "UP",
+    "ownerAdmin": true,
+    "ownerMfaEnrolled": true,
+    "anonymousCalendarBlocked": true,
+    "anonymousOptionsBlocked": true
+  }
+}
