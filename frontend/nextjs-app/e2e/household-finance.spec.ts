@@ -93,3 +93,11 @@ test('a failed-save draft is visible only after verifying the same account',asyn
  page.on('dialog',d=>d.accept());state.setOwner(2);await page.reload();await expect(planner.getByRole('button',{name:'+ Add expense',exact:true})).toBeEnabled();await expect(planner.getByText('Private fees',{exact:true})).toHaveCount(0);
  state.setOwner(1);await page.reload();await expect(planner.getByText('Private fees',{exact:true})).toBeVisible();
 });
+
+
+test('clicking Dashboard immediately after adding an expense waits for its account save',async({page})=>{
+ const state=await mount(page);state.delayNextSave(1000);await addItem(page,'expense','Immediate navigation bill','765');
+ await page.getByRole('link',{name:'Dashboard',exact:true}).click();await expect(page).toHaveURL(/\/dashboard$/);
+ expect(state.saved()[0]?.data.items[0]?.name).toBe('Immediate navigation bill');
+ await page.goto('/finance');await expect(page.getByText('Immediate navigation bill',{exact:true})).toBeVisible();
+});

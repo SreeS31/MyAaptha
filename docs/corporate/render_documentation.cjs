@@ -12,7 +12,7 @@ const { pathToFileURL } = require('url');
   if(broken.length || errors.length) throw new Error(JSON.stringify({broken,errors}));
   const desktopOverflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth);
   await page.screenshot({path:path.join(__dirname,'handbook-preview.png')});
-  await page.pdf({path:path.join(__dirname,'PROJECT-HANDBOOK.pdf'),format:'A4',printBackground:true,displayHeaderFooter:true,headerTemplate:'<div></div>',footerTemplate:'<div style="font-size:8px;width:100%;padding:0 18mm;color:#52657c;display:flex;justify-content:space-between"><span>MyAaptha | Internal | 2026-12-05</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>',margin:{top:'16mm',bottom:'18mm',left:'16mm',right:'16mm'}});
+  await page.pdf({path:path.join(__dirname,'PROJECT-HANDBOOK.pdf'),format:'A4',printBackground:true,displayHeaderFooter:true,headerTemplate:'<div></div>',footerTemplate:'<div style="font-size:8px;width:100%;padding:0 18mm;color:#52657c;display:flex;justify-content:space-between"><span>MyAaptha | Internal | 2026-12-07</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>',margin:{top:'16mm',bottom:'18mm',left:'16mm',right:'16mm'}});
   await page.setViewportSize({width:390,height:844});
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   const mobileOverflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth);
