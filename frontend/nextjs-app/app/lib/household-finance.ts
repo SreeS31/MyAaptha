@@ -13,7 +13,7 @@ export const newHouseholdPlan=():HouseholdPlan=>({name:'My household plan',curre
 export const householdPlans=()=>request<SavedPlan[]>('/api/finance/plans');
 export const householdPlan=(id:number)=>request<SavedPlan>('/api/finance/plans/'+id);
 export const householdPeople=()=>request<PlanPerson[]>('/api/finance/plans/people');
-export const saveHouseholdPlan=(data:HouseholdPlan,id?:number,version=0)=>request<SavedPlan>('/api/finance/plans'+(id?'/'+id:''),{method:id?'PUT':'POST',body:JSON.stringify({version,data})});
+export const saveHouseholdPlan=(data:HouseholdPlan,id?:number,version=0,clientRequestId?:string)=>request<SavedPlan>('/api/finance/plans'+(id?'/'+id:''),{method:id?'PUT':'POST',body:JSON.stringify({version,data,...(!id&&clientRequestId?{clientRequestId}:{})})});
 export const deleteHouseholdPlan=(id:number,version:number)=>request<void>(`/api/finance/plans/${id}?version=${version}`,{method:'DELETE'});
 export const previewHouseholdPlan=(data:HouseholdPlan,years:number)=>request<Projection>(`/api/finance/plans/preview?years=${years}`,{method:'POST',body:JSON.stringify(data)});
 export const exportHouseholdPlan=(data:HouseholdPlan,years:number,period:string)=>request<string>(`/api/finance/plans/export?years=${years}&period=${period}`,{method:'POST',body:JSON.stringify(data)});

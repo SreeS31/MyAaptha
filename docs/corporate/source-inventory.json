@@ -1,5 +1,5 @@
 {
-  "snapshot": "2026-12-06",
+  "snapshot": "2026-12-07",
   "controllers": 56,
   "endpoints": [
     {
@@ -2333,7 +2333,8 @@
     "V87__administrator_invitations.sql",
     "V88__owner_administrator_authorization.sql",
     "V89__household_financial_plans.sql",
-    "V90__personal_calendar.sql"
+    "V90__personal_calendar.sql",
+    "V91__household_plan_creation_retries.sql"
   ],
   "tables": {
     "users": {
@@ -6103,6 +6104,10 @@
         "updated_at": {
           "definition": "TIMESTAMP WITH TIME ZONE NOT NULL",
           "migration": "V89__household_financial_plans.sql"
+        },
+        "client_request_id": {
+          "definition": "UUID",
+          "migration": "V91__household_plan_creation_retries.sql"
         }
       },
       "constraints": []

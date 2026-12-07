@@ -17,7 +17,8 @@ import org.springframework.web.server.ResponseStatusException;
 public class HouseholdPlanController {
  private final HouseholdPlanRepository plans;private final RelationshipRepository relationships;private final UserRepository users;private final ObjectMapper json;
  public HouseholdPlanController(HouseholdPlanRepository plans,RelationshipRepository relationships,UserRepository users,ObjectMapper json){this.plans=plans;this.relationships=relationships;this.users=users;this.json=json;}
- public record Input(@Min(0) long version,@NotNull @Valid HouseholdProjection.Plan data) {}
+ @jakarta.persistence.PersistenceContext private jakarta.persistence.EntityManager entityManager;
+ public record Input(@Min(0) long version,@NotNull @Valid HouseholdProjection.Plan data,UUID clientRequestId) {}
  public record View(Long id,long version,HouseholdProjection.Plan data,Instant updatedAt) {}
  public record Person(Long relationshipId,String name,String relationship,String birthDate,int suggestedSupportUntilAge) {}
  private Long owner(Principal principal){return Long.valueOf(principal.getName());}
@@ -37,7 +38,15 @@ public class HouseholdPlanController {
  private void store(HouseholdPlanEntity entity,HouseholdProjection.Plan data){try{entity.payload=json.writeValueAsString(data);if(entity.payload.length()>1000000)bad("Plan is too large; split it into separate plans");entity.updatedAt=Instant.now();}catch(com.fasterxml.jackson.core.JsonProcessingException e){throw new IllegalStateException(e);}}
  @GetMapping public List<View> list(Principal p){return plans.findByUserIdOrderByUpdatedAtDesc(owner(p)).stream().map(this::view).toList();}
  @GetMapping("/{id}") public View get(Principal p,@PathVariable Long id){return view(owned(owner(p),id));}
- @PostMapping @Transactional public View create(Principal p,@Valid @RequestBody Input input){validate(owner(p),input.data());var entity=new HouseholdPlanEntity();entity.userId=owner(p);store(entity,input.data());return view(plans.saveAndFlush(entity));}
+ @PostMapping @Transactional public View create(Principal p,@Valid @RequestBody Input input){
+  Long user=owner(p);validate(user,input.data());
+  if(input.clientRequestId()!=null){
+   // Serialize creation retries for this owner, including concurrent requests arriving before the first commit.
+   entityManager.find(com.myaaptha.domain.user.model.UserEntity.class,user,jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+   var prior=plans.findByUserIdAndClientRequestId(user,input.clientRequestId());if(prior.isPresent())return view(prior.get());
+  }
+  var entity=new HouseholdPlanEntity();entity.userId=user;entity.clientRequestId=input.clientRequestId();store(entity,input.data());return view(plans.saveAndFlush(entity));
+ }
  @PutMapping("/{id}") @Transactional public View update(Principal p,@PathVariable Long id,@Valid @RequestBody Input input){
   var entity=plans.lockOwned(id,owner(p)).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Plan not found"));if(entity.version!=input.version())throw new ResponseStatusException(HttpStatus.CONFLICT,"Plan changed on another device. Reload it before saving; your draft has been kept.");
   validate(owner(p),input.data());store(entity,input.data());return view(plans.saveAndFlush(entity));

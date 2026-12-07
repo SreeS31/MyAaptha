@@ -27,7 +27,7 @@ class HouseholdApi extends MyAapthaApi {
       ];
   @override
   Future<Map<String, dynamic>> saveHouseholdPlan(Map<String, dynamic> data,
-      {int? id, int version = 0}) async {
+      {int? id, int version = 0, String? clientRequestId}) async {
     if (failSave) throw StateError('Plan changed on another device');
     saved = Map.of(data);
     return {'id': 1, 'version': version + 1, 'data': data};
@@ -72,6 +72,7 @@ void main() {
     await tester.tap(find.text('Apply'));
     await tester.pumpAndSettle();
     expect(find.text('Salary'), findsOneWidget);
+    expect((api.saved!['items'] as List).single['amount'], 10000);
     api.failSave = true;
     await tester.ensureVisible(find.text('Save plan'));
     await tester.tap(find.text('Save plan'));

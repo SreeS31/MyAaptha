@@ -1,6 +1,6 @@
 # Database DDL reference
 
-Snapshot 6 December 2026. Source-derived declaration inventory; consult migrations for final deployed types/defaults/constraints. Common migrations only; development seed data excluded. ALTER history is retained to avoid presenting original declarations as certified current catalog metadata.
+Snapshot 7 December 2026. Source-derived declaration inventory; consult migrations for final deployed types/defaults/constraints. Common migrations only; development seed data excluded. ALTER history is retained to avoid presenting original declarations as certified current catalog metadata.
 
 ## abuse_reports
 
@@ -1025,6 +1025,7 @@ Created by [V89__household_financial_plans.sql](../../backend/spring-boot-app/sr
 | `version` | `BIGINT NOT NULL DEFAULT 0` | V89__household_financial_plans.sql |
 | `payload` | `TEXT NOT NULL` | V89__household_financial_plans.sql |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE NOT NULL` | V89__household_financial_plans.sql |
+| `client_request_id` | `UUID` | V91__household_plan_creation_retries.sql |
 
 ## interest_group_members
 

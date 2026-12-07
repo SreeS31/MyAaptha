@@ -3,16 +3,16 @@ import AxeBuilder from '@axe-core/playwright';
 import type {HouseholdPlan,SavedPlan} from '../app/lib/household-finance';
 
 async function mount(page:Page){
- let saved:SavedPlan[]=[];let failSave=false;let preview:HouseholdPlan|undefined;
+ let saved:SavedPlan[]=[];let failSave=false;let preview:HouseholdPlan|undefined;let owner=1;let delay=0;const keys:string[]=[];
  await page.addInitScript(()=>localStorage.setItem('myaaptha.web-session.metadata',JSON.stringify({expiresIn:3600,receivedAtEpochMs:Date.now(),expiresAtEpochMs:Date.now()+3600000})));
  await page.route('**/api/**',async route=>{
   const path=new URL(route.request().url()).pathname,method=route.request().method();let value:unknown=[];
-  if(path==='/api/auth/me')value={id:1,username:'Planner',role:'USER'};
+  if(path==='/api/auth/me')value={id:owner,username:'Planner',role:'USER'};
   else if(path==='/api/finance/plans/people')value=[{relationshipId:10,name:'Child example',relationship:'Son',birthDate:'2015-05-01',suggestedSupportUntilAge:21}];
   else if(path==='/api/finance/plans'&&method==='GET')value=saved;
   else if((path==='/api/finance/plans'&&method==='POST')||(path==='/api/finance/plans/1'&&method==='PUT')){
    if(failSave){await route.fulfill({status:409,json:{message:'Plan changed on another device. Reload it before saving; your draft has been kept.'}});return;}
-   const body=route.request().postDataJSON();value={id:1,version:saved.length?saved[0].version+1:0,data:body.data,updatedAt:'2026-12-05T00:00:00Z'};saved=[value as SavedPlan];
+   const body=route.request().postDataJSON();if(body.clientRequestId)keys.push(body.clientRequestId);if(delay){const wait=delay;delay=0;await new Promise(resolve=>setTimeout(resolve,wait));}value={id:1,version:saved.length?saved[0].version+1:0,data:body.data,updatedAt:'2026-12-05T00:00:00Z'};saved=[value as SavedPlan];
   }else if(path==='/api/finance/plans/1'&&method==='DELETE'){saved=[];await route.fulfill({status:204});return;}
   else if(path==='/api/finance/plans/preview'){
    preview=route.request().postDataJSON();const point={period:'2027',income:120000,spending:48000,net:72000,balance:72000,realBalance:72000};
@@ -20,7 +20,7 @@ async function mount(page:Page){
   }else if(path==='/api/finance/plans/export'){await route.fulfill({contentType:'text/csv',body:'Period,Currency,Income\r\n2027,INR,120000.00\r\n'});return;}
   else if(path==='/api/finance/reports')value={period:'MONTH',anchor:'2026-12',zone:'Asia/Kolkata',currency:'INR',income:0,spending:0,net:0,transfers:0,categories:{},incomeCategories:{},timeline:[],transactions:[]};
   await route.fulfill({json:value});
- });await page.goto('/finance');return {saved:()=>saved,preview:()=>preview,failSave:(v:boolean)=>{failSave=v;}};
+ });await page.goto('/finance');return {saved:()=>saved,preview:()=>preview,failSave:(v:boolean)=>{failSave=v;},setOwner:(v:number)=>{owner=v;},delayNextSave:(ms:number)=>{delay=ms;},keys:()=>keys};
 }
 async function addItem(page:Page,direction:'income'|'expense',name:string,amount:string){
  const planner=page.getByRole('region',{name:'Income, expenses & household planning'});
@@ -33,7 +33,7 @@ async function addItem(page:Page,direction:'income'|'expense',name:string,amount
 test('income and expenses persist as plans, project and export independently of actual transactions',async({page},info)=>{
  const state=await mount(page);const planner=await addItem(page,'income','Monthly salary','10000');await addItem(page,'expense','Home rent','4000');
  await planner.getByLabel('Plan starts',{exact:true}).fill('2027-01-01');await planner.getByRole('button',{name:'Save plan',exact:true}).click();
- await expect.poll(()=>state.saved()[0]?.data.items.length).toBe(2);await expect(planner.getByRole('status')).toHaveText('Household plan saved.');expect(state.saved()[0].data.items.map(i=>i.direction)).toEqual(['INCOME','EXPENSE']);
+ await expect.poll(()=>state.saved()[0]?.data.items.length).toBe(2);await expect(planner.locator('.household-save-status')).toHaveText('All changes saved to your account.');expect(state.saved()[0].data.items.map(i=>i.direction)).toEqual(['INCOME','EXPENSE']);
  await page.reload();await expect(planner.getByText('Monthly salary',{exact:true})).toBeVisible();await expect(planner.getByText('Home rent',{exact:true})).toBeVisible();
  await planner.getByRole('combobox',{name:'Projection horizon',exact:true}).selectOption('5');await planner.getByRole('button',{name:'Calculate projections',exact:true}).click();await expect(planner.getByRole('heading',{name:'5-year outlook',exact:true})).toBeVisible();expect(state.preview()?.items[0].amount).toBe(10000);
  await expect(page.getByRole('heading',{name:'Transaction activity 0'})).toBeVisible();
@@ -47,4 +47,49 @@ test('relationship suggestions are reviewed and save conflicts retain the entere
  const editor=page.getByRole('dialog',{name:'Dependant editor'});await expect(editor.getByLabel('Birth date',{exact:true})).toHaveValue('2015-05-01');await expect(editor.getByLabel('Support until age',{exact:true})).toHaveValue('21');await editor.getByLabel('School costs / month',{exact:true}).fill('2000');await editor.getByRole('button',{name:'Add to plan',exact:true}).click();
  await addItem(page,'income','Business income','20000');state.failSave(true);await planner.getByRole('button',{name:'Save plan',exact:true}).click();await expect(planner.getByRole('alert')).toContainText('Plan changed on another device');await expect(planner.getByText('Business income',{exact:true})).toBeVisible();
  state.failSave(false);await planner.getByRole('button',{name:'Save plan',exact:true}).click();await expect.poll(()=>state.saved()[0]?.data.dependants[0]?.relationshipId).toBe(10);expect(state.saved()[0].data.dependants[0].schoolMonthly).toBe(2000);
+});
+
+
+test('each completed entry autosaves without the final Save button and survives dashboard navigation',async({page})=>{
+ const state=await mount(page);const planner=await addItem(page,'expense','Electricity bill','2500');
+ await expect.poll(()=>state.saved()[0]?.data.items[0]?.name).toBe('Electricity bill');
+ await expect(planner.locator('.household-save-status')).toHaveText('All changes saved to your account.');
+ await page.goto('/dashboard');await page.goto('/finance');await expect(planner.getByText('Electricity bill',{exact:true})).toBeVisible();
+ await planner.getByRole('button',{name:'Edit Electricity bill',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Expense editor'});await dialog.getByLabel('Amount at start date',{exact:true}).fill('2700');await dialog.getByRole('button',{name:'Update entry',exact:true}).click();
+ await expect.poll(()=>state.saved()[0]?.data.items[0]?.amount).toBe(2700);
+ page.once('dialog',d=>d.accept());await planner.getByRole('button',{name:'Remove Electricity bill',exact:true}).click();await expect.poll(()=>state.saved()[0]?.data.items.length).toBe(0);
+ await page.reload();await expect(planner.getByText('Electricity bill',{exact:true})).toHaveCount(0);
+});
+
+test('failed automatic saves retain a recoverable draft through reload and retry',async({page})=>{
+ const state=await mount(page);state.failSave(true);const planner=await addItem(page,'expense','School fees','4500');
+ await expect(planner.getByRole('alert')).toContainText('Your changes are kept in this tab.');
+ expect(state.saved()).toHaveLength(0);page.on('dialog',d=>d.accept());await page.reload();
+ await expect(planner.getByText('School fees',{exact:true})).toBeVisible();await expect(planner.getByRole('alert')).toContainText('Your changes are kept in this tab.');
+ state.failSave(false);await planner.getByRole('button',{name:'Save plan',exact:true}).click();await expect.poll(()=>state.saved()[0]?.data.items[0]?.name).toBe('School fees');
+ await expect(planner.locator('.household-save-status')).toHaveText('All changes saved to your account.');
+ expect(await page.evaluate(()=>sessionStorage.getItem('myaaptha.finance.draft.1'))).toBeNull();
+});
+
+test('unfinished entry text is recovered in its editor after reload',async({page})=>{
+ await mount(page);const planner=page.getByRole('region',{name:'Income, expenses & household planning'});await planner.getByRole('button',{name:'+ Add expense',exact:true}).click();
+ const dialog=page.getByRole('dialog',{name:'Expense editor'});await dialog.getByLabel('Name',{exact:true}).fill('Draft grocery entry');await dialog.getByLabel('Amount at start date',{exact:true}).fill('1234');
+ page.on('dialog',d=>d.accept());await page.reload();await expect(dialog).toBeVisible();await expect(dialog.getByLabel('Name',{exact:true})).toHaveValue('Draft grocery entry');await expect(dialog.getByLabel('Amount at start date',{exact:true})).toHaveValue('1234');
+});
+
+
+test('edits during a delayed save are serialized and the last entry wins without duplicate creation',async({page})=>{
+ const state=await mount(page);state.delayNextSave(1500);const planner=await addItem(page,'expense','Groceries','1500');
+ await expect(planner.locator('.household-save-status')).toHaveText(/Saving to your account/);
+ await planner.getByLabel('Plan name',{exact:true}).fill('Latest household name');
+ await expect.poll(()=>state.saved()[0]?.data.name).toBe('Latest household name');
+ await expect(planner.locator('.household-save-status')).toHaveText('All changes saved to your account.');
+ expect(state.keys()).toHaveLength(1);expect(state.keys()[0]).toMatch(/^[0-9a-f-]{36}$/);
+ await page.reload();await expect(planner.getByLabel('Plan name',{exact:true})).toHaveValue('Latest household name');
+});
+
+test('a failed-save draft is visible only after verifying the same account',async({page})=>{
+ const state=await mount(page);state.failSave(true);const planner=await addItem(page,'expense','Private fees','3000');await expect(planner.getByRole('alert')).toContainText('Your changes are kept in this tab.');
+ page.on('dialog',d=>d.accept());state.setOwner(2);await page.reload();await expect(planner.getByRole('button',{name:'+ Add expense',exact:true})).toBeEnabled();await expect(planner.getByText('Private fees',{exact:true})).toHaveCount(0);
+ state.setOwner(1);await page.reload();await expect(planner.getByText('Private fees',{exact:true})).toBeVisible();
 });

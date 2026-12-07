@@ -99,7 +99,12 @@ def run(jar, port, log_directory, dependency_checks=None):
                               'amount':1000,'frequency':'MONTHLY','startDate':'2027-01-01',
                               'endDate':None,'annualGrowthPct':0}],
                     'dependants':[],'scenarios':[],'goals':[]}
-            saved = request('/api/finance/plans','POST',{'version':0,'data':plan},first['accessToken'])
+            import uuid
+            creation_key = str(uuid.uuid4())
+            saved = request('/api/finance/plans','POST',{'version':0,'data':plan,'clientRequestId':creation_key},first['accessToken'])
+            replay = request('/api/finance/plans','POST',{'version':0,'data':plan,'clientRequestId':creation_key},first['accessToken'])
+            assert replay['id'] == saved['id'] and replay['version'] == saved['version']
+            assert len(request('/api/finance/plans',token=first['accessToken'])) == 1
             plan_path = '/api/finance/plans/' + str(saved['id'])
             request(plan_path, token=second['accessToken'], expected=404)
             forecast = request('/api/finance/plans/preview?years=5','POST',plan,first['accessToken'])

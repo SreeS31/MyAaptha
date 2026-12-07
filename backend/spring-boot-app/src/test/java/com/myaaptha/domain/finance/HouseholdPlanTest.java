@@ -21,6 +21,18 @@ class HouseholdPlanTest {
  com.fasterxml.jackson.databind.node.ObjectNode data(){return json.valueToTree(HouseholdProjectionTest.plan(List.of(HouseholdProjectionTest.item("Salary","INCOME","1000","MONTHLY","2027-01-01",null,"0")),List.of()));}
  String body(JsonNode data,long version)throws Exception{return json.writeValueAsString(Map.of("data",data,"version",version));}
  long user(String token)throws Exception{return json.readTree(mvc.perform(get("/api/auth/me").header("Authorization",token)).andReturn().getResponse().getContentAsString()).get("id").asLong();}
+ @Test void automaticCreationRetriesAreOwnerScopedAndDoNotDuplicateOrOverwritePlans()throws Exception{
+  String owner=member(),other=member();String key=UUID.randomUUID().toString();var plan=data();
+  var input=json.createObjectNode().put("version",0).put("clientRequestId",key).set("data",plan);
+  var first=json.readTree(mvc.perform(post("/api/finance/plans").header("Authorization",owner).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(input))).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+  plan.put("name","Edited while first response was lost");
+  var retry=json.readTree(mvc.perform(post("/api/finance/plans").header("Authorization",owner).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(input))).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+  assertThat(retry.get("id")).isEqualTo(first.get("id"));assertThat(retry.get("version")).isEqualTo(first.get("version"));assertThat(retry.get("data").get("name")).isEqualTo(first.get("data").get("name"));
+  assertThat(db.queryForObject("SELECT count(*) FROM household_financial_plans WHERE user_id=?",Integer.class,user(owner))).isEqualTo(1);
+  mvc.perform(put("/api/finance/plans/"+first.get("id").asLong()).header("Authorization",owner).contentType(MediaType.APPLICATION_JSON).content(body(plan,first.get("version").asLong()))).andExpect(status().isOk()).andExpect(jsonPath("$.data.name").value("Edited while first response was lost"));
+  var second=json.readTree(mvc.perform(post("/api/finance/plans").header("Authorization",other).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(input))).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());assertThat(second.get("id")).isNotEqualTo(first.get("id"));
+  mvc.perform(post("/api/finance/plans").header("Authorization",owner).contentType(MediaType.APPLICATION_JSON).content("{\"version\":0,\"clientRequestId\":\"invalid\",\"data\":"+json.writeValueAsString(plan)+"}")).andExpect(status().isBadRequest());
+ }
  @Test void plansAreEncryptedPrivateVersionedAndDoNotCreateActualTransactions()throws Exception{
   String owner=member(),other=member();var data=data();var response=mvc.perform(post("/api/finance/plans").header("Authorization",owner).contentType(MediaType.APPLICATION_JSON).content(body(data,0))).andExpect(status().isOk()).andReturn();var saved=json.readTree(response.getResponse().getContentAsString());long id=saved.get("id").asLong(),version=saved.get("version").asLong();
   assertThat(db.queryForObject("SELECT payload FROM household_financial_plans WHERE id=?",String.class,id)).startsWith("enc:v1:").doesNotContain("Salary");

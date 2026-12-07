@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:async';
+import 'dart:math';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../../../core/network/myaaptha_api.dart';
@@ -53,7 +55,88 @@ class _HouseholdFinanceState extends State<HouseholdFinanceScreen> {
   Map<String, dynamic> plan = newHouseholdPlan();
   List<Map<String, dynamic>> plans = [], people = [];
   Map<String, dynamic>? selected, projection;
-  bool busy = false, loaded = false, dirty = false;
+  bool busy = false, loaded = false, dirty = false, saving = false;
+  int revision = 0;
+  Future<void>? saveOperation;
+  static String requestKey() {
+    final random = Random.secure();
+    final bytes = List.generate(16, (_) => random.nextInt(256));
+    bytes[6] = (bytes[6] & 15) | 64;
+    bytes[8] = (bytes[8] & 63) | 128;
+    final hex = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
+  }
+
+  String creationKey = requestKey();
+  Future<void> saveChanges({bool manual = false}) async {
+    if (saveOperation != null) {
+      await saveOperation;
+      return;
+    }
+    if (!loaded) return;
+    final completion = Completer<void>();
+    saveOperation = completion.future;
+    if (mounted) {
+      setState(() {
+        saving = true;
+        error = null;
+      });
+    }
+    try {
+      do {
+        final snapshot =
+            Map<String, dynamic>.from(jsonDecode(jsonEncode(plan)) as Map);
+        final atRevision = revision, current = selected;
+        final saved = await widget.api.saveHouseholdPlan(snapshot,
+            id: current?['id'] as int?,
+            version: current?['version'] as int? ?? 0,
+            clientRequestId: creationKey);
+        selected = saved;
+        plans = [saved, ...plans.where((p) => p['id'] != saved['id'])];
+        final replay =
+            current == null && !mapEqualsDeep(saved['data'], snapshot);
+        if (atRevision == revision && !replay) {
+          dirty = false;
+          notice =
+              manual ? 'Household plan saved.' : 'Changes saved automatically.';
+        }
+        if (mounted) setState(() {});
+      } while (dirty);
+      if (manual && mounted && notice != null) {
+        ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+        ScaffoldMessenger.maybeOf(context)
+            ?.showSnackBar(SnackBar(content: Text(notice!)));
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => error =
+            '$e. Changes are not saved yet. Stay on this page and retry Save plan.');
+        ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+        ScaffoldMessenger.maybeOf(context)
+            ?.showSnackBar(SnackBar(content: Text(error!)));
+      }
+    } finally {
+      saveOperation = null;
+      completion.complete();
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
+  bool mapEqualsDeep(dynamic first, dynamic second) {
+    if (first is Map && second is Map) {
+      return first.length == second.length &&
+          first.keys.every((key) =>
+              second.containsKey(key) &&
+              mapEqualsDeep(first[key], second[key]));
+    }
+    if (first is List && second is List) {
+      return first.length == second.length &&
+          List.generate(first.length, (i) => i)
+              .every((i) => mapEqualsDeep(first[i], second[i]));
+    }
+    return first == second;
+  }
+
   String? error, notice;
   int years = 30;
   String period = 'YEAR';
@@ -119,12 +202,14 @@ class _HouseholdFinanceState extends State<HouseholdFinanceScreen> {
   }
 
   void change(Map<String, dynamic> values) {
+    revision++;
     setState(() {
       plan = {...plan, ...values};
       dirty = true;
       projection = null;
       notice = null;
     });
+    unawaited(saveChanges());
   }
 
   Future<bool> confirm(String title) async =>
@@ -140,7 +225,9 @@ class _HouseholdFinanceState extends State<HouseholdFinanceScreen> {
               ])) ??
       false;
   Future<void> choose(Map<String, dynamic>? saved) async {
+    if (saving) return;
     if (dirty && !await confirm('Discard unsaved changes?')) return;
+    creationKey = requestKey();
     if (!mounted) return;
     setState(() {
       selected = saved;
@@ -533,10 +620,14 @@ class _HouseholdFinanceState extends State<HouseholdFinanceScreen> {
                 ? 'quarters'
                 : 'years'] as List);
     return PopScope(
-        canPop: !dirty,
+        canPop: !dirty && !saving,
         onPopInvokedWithResult: (didPop, result) async {
           if (didPop) return;
-          if (await confirm('Leave without saving this plan?') &&
+          await saveChanges();
+          if (!mounted) return;
+          if ((!dirty ||
+                  await confirm(
+                      'Saving failed. Leave and discard the unsaved changes?')) &&
               context.mounted) {
             setState(() => dirty = false);
             if (context.mounted) Navigator.pop(context);
@@ -596,7 +687,7 @@ class _HouseholdFinanceState extends State<HouseholdFinanceScreen> {
                           value: saved['id'] as int,
                           child: Text('${(saved['data'] as Map)['name']}'))
                   ],
-                  onChanged: busy || !loaded
+                  onChanged: busy || saving || !loaded
                       ? null
                       : (value) => choose(value == 0
                           ? null
@@ -606,29 +697,11 @@ class _HouseholdFinanceState extends State<HouseholdFinanceScreen> {
                 FilledButton(
                     onPressed: busy || !loaded
                         ? null
-                        : () => run(() async {
-                              final saved = await widget.api.saveHouseholdPlan(
-                                  plan,
-                                  id: selected?['id'] as int?,
-                                  version: selected?['version'] as int? ?? 0);
-                              if (mounted) {
-                                setState(() {
-                                  selected = saved;
-                                  plan = Map<String, dynamic>.from(
-                                      saved['data'] as Map);
-                                  plans = [
-                                    saved,
-                                    ...plans
-                                        .where((p) => p['id'] != saved['id'])
-                                  ];
-                                  dirty = false;
-                                  notice = 'Household plan saved.';
-                                });
-                              }
-                            }),
+                        : () => saveChanges(manual: true),
                     child: const Text('Save plan')),
                 OutlinedButton(
-                    onPressed: busy || !loaded ? null : () => choose(null),
+                    onPressed:
+                        busy || saving || !loaded ? null : () => choose(null),
                     child: const Text('New plan')),
                 OutlinedButton(
                     onPressed: busy || !loaded ? null : editSettings,
@@ -637,7 +710,7 @@ class _HouseholdFinanceState extends State<HouseholdFinanceScreen> {
               Padding(
                   padding: const EdgeInsets.symmetric(vertical: 10),
                   child: Text(
-                      '${plan['name']} · ${plan['currency']} · starts ${plan['startDate']}\n${dirty ? 'Unsaved changes — save to sync devices.' : 'Saved assumptions are shared with the web app.'}',
+                      '${plan['name']} · ${plan['currency']} · starts ${plan['startDate']}\n${saving ? 'Saving to your account…' : dirty ? 'Changes not saved yet — retry Save plan.' : 'Each completed entry saves automatically.'}',
                       style: const TextStyle(fontSize: 12))),
               entries('INCOME'),
               entries('EXPENSE'),
@@ -922,6 +995,7 @@ class _HouseholdFinanceState extends State<HouseholdFinanceScreen> {
                                     plans.removeWhere(
                                         (p) => p['id'] == selected!['id']);
                                     selected = null;
+                                    creationKey = requestKey();
                                     plan = newHouseholdPlan();
                                     dirty = false;
                                     projection = null;

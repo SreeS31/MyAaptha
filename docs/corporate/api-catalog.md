@@ -1,6 +1,6 @@
 # API route inventory
 
-Source snapshot: 6 December 2026. 366 extracted mappings from 56 Java controller files. No runtime/OpenAPI contract claim.
+Source snapshot: 7 December 2026. 366 extracted mappings from 56 Java controller files. No runtime/OpenAPI contract claim.
 
 | Method | Route | Controller |
 |---|---|---|

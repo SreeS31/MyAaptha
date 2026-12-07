@@ -145,6 +145,7 @@ export function clearAuthSession() {
   }
 
   window.localStorage.removeItem(AUTH_SESSION_KEY);
+
 }
 
 export function hasAuthSession() {
@@ -293,6 +294,10 @@ export async function fetchSessionProfile() {
 }
 
 export function logout() {
+  if(typeof window!=='undefined'){
+  // Finance drafts belong to the signed-in account and must not survive explicit sign-out.
+  try{for(let i=window.sessionStorage.length-1;i>=0;i--){const key=window.sessionStorage.key(i);if(key?.startsWith('myaaptha.finance.draft.'))window.sessionStorage.removeItem(key);}}catch{}
+  }
   const session = getStoredAuthSession();
   clearAuthSession();
   if (session?.expiresIn) {

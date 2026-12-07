@@ -22,6 +22,12 @@ Insights are grounded in the calculation: first-year cash flow, the largest plan
 
 ## API and privacy
 
+Completed entries and edits now save automatically to the authenticated account, including removals and plan settings. Web saves are serialized after a short typing pause; native completed-form edits save immediately. A visible status distinguishes pending/failed writes from confirmed database saves. The final Save plan button remains available for an explicit retry but is not required after each entry.
+
+Web unfinished entries and failed-save plans are kept in account-scoped session storage in the current browser tab. Returning to Finance or refreshing recovers that draft after the session identity is checked. It is not a permanent backup, is not shared across devices, and is cleared on explicit sign-out. Private browsing, storage restrictions or closing the tab may remove it; a storage failure is shown. In-flight saves never replace newer edits. Cross-device version conflicts require review rather than silent overwriting. Navigation waits for a pending save or asks before leaving an unfinished/failed draft.
+
+Migration V91 adds a nullable owner-scoped creation request UUID with a unique index. New web/native clients reuse it when retrying an initial create after a lost response. Creation retries return the original plan without overwriting it; newer local edits then use a version-checked update. Older clients remain compatible. This prevents duplicate plans on retries and keeps encryption and ownership rules intact.
+
 `/api/finance/plans` provides account-owned list/create; `/{id}` provides get/update/delete with version checks; `/people` provides only owned relationship suggestions; `/preview` calculates an unsaved plan; `/export` provides CSV. Web cookie sessions and native bearer sessions share these contracts. Save conflicts retain drafts; explicit reload/new-plan controls prevent silent overwrites. Deletes require the reviewed version.
 
 Migration V89 adds `household_financial_plans`. The complete plan payload, including amounts, names and dependant dates, uses the existing authenticated field encryption and key-rotation tooling. Ownership is derived from the authenticated principal, never from submitted IDs. Known deceased relationship records are excluded from suggestions; managed birth dates are reused only for their actual guardian. Plans do not alter relationships, contacts, actual transactions, provider credentials or administrator permissions.

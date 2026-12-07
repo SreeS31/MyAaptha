@@ -1,6 +1,6 @@
 # MyAaptha Corporate Project Handbook
 
-Version 1.7 · 6 December 2026 · Internal engineering baseline
+Version 1.8 · 7 December 2026 · Internal engineering baseline
 
 ## Contents
 
@@ -25,7 +25,7 @@ Version 1.7 · 6 December 2026 · Internal engineering baseline
 # 01 Executive overview and document control
 
 **MyAaptha | Corporate project handbook**  
-Version 1.7 · Source snapshot 6 December 2026 · Internal engineering and business handover
+Version 1.8 · Source snapshot 7 December 2026 · Internal engineering and business handover
 
 MyAaptha combines relationship networks, private personal records, community communication and assisted organization in a shared account workspace. Browser and Flutter clients use the same Spring Boot API and PostgreSQL persistence. A separate Python service supplies deterministic ranking, duplicate detection and reviewable graph suggestions; selected backend features can also use configured external AI providers.
 
@@ -286,7 +286,7 @@ Two distinct designated Star Members must approve emergency access. Unrelated us
 
 **Calendar:** private relationship-date suggestions, annual occasions, reviewed direct greetings, explicit invitations/RSVP and existing voice/video meeting targets are synchronized across web/native. Saved event payloads are encrypted, edits use version checks and invitations do not override revoked membership. See [the calendar contract](../calendar-events.md). External provider delivery and physical-device calling acceptance remain separate.
 
-**Household planning:** the Finance workspace now supports private encrypted recurring income/cost plans, reviewed relationship-derived dependants, editable assumptions/scenarios/goals and deterministic 5–30-year cash projections. Web/native share version-checked APIs; schedules, calendar reports and CSV do not create or mix in actual transactions. See [the calculation/privacy contract](../household-financial-planning.md). Outputs use user assumptions rather than guaranteed returns or external model claims.
+**Household planning:** the Finance workspace now supports private encrypted recurring income/cost plans, reviewed relationship-derived dependants, editable assumptions/scenarios/goals and deterministic 5–30-year cash projections. Completed web/native entries now save automatically with serialized writes, owner-scoped creation retry keys and explicit pending/error status. Web session drafts protect unfinished/failed edits across navigation; they are not permanent backups. Web/native share version-checked APIs; schedules, calendar reports and CSV do not create or mix in actual transactions. See [the calculation/privacy contract](../household-financial-planning.md). Outputs use user assumptions rather than guaranteed returns or external model claims.
 
 **Finance use case:** import or enter supported transaction data → inspect parsed values → persist account-owned transactions → calculate monthly summaries in the shared UTC convention → correct incorrect classification → refresh browser/native summaries. Example: a fictitious expense of 1,250 on 2026-10-01 belongs to the October UTC reporting period; currency and parsing assumptions must be explicit in import validation.
 

@@ -475,6 +475,7 @@ erDiagram
         bigint version
         text payload
         timestamp updated_at
+        uuid client_request_id
     }
     interest_group_members {
         varchar group_id
