@@ -1,0 +1,72 @@
+{
+  "sourceCommit": "b41bb1733267420050a369134b216b5109e5871f",
+  "tag": "beta-20261207-finance-autosave-r2",
+  "ciRun": "https://github.com/SreeS31/MyAaptha/actions/runs/47742122917",
+  "validationRun": "https://github.com/SreeS31/MyAaptha/actions/runs/47742128357",
+  "backend": "ghcr.io/srees31/myaaptha-backend@sha256:9b26e80b10745ccecc21b96cc8c44a18139ac19f776130b3db29447ba8232e86",
+  "frontend": "ghcr.io/srees31/myaaptha-frontend@sha256:31060d59cff6ba933e41bc709e9647da63bd1f2a7b2f0f2a225d2ccc002349d3",
+  "deployed": true,
+  "requiredSchemaVersion": 91,
+  "deploymentStatus": "Healthy; automatic finance saves, creation-retry deduplication, browser draft recovery and updated Android download deployed",
+  "betaOverlaySha256": "b06f9b16af61a2de0a99903a8192288b9be1c97af32112ccc386eb4a528d897e",
+  "antivirusSignatureAgeLimitHours": 72,
+  "validation": {
+    "targetedBackendCasesPassed": 9,
+    "desktopMobileFinanceCasesPassed": 16,
+    "nativeCasesPassed": 2,
+    "nativeAnalysis": "No issues found",
+    "typescript": "Passed",
+    "productionSmoke": "CI disposable production-profile TLS PostgreSQL/Redis: V91 migration, encrypted owner-scoped plans, create retry deduplication and version conflicts",
+    "documentation": "366 HTTP mappings, schema 91, 97-page PDF checked",
+    "hostedFinanceCasesPassed": 16,
+    "hostedDownloadCasesPassed": 8,
+    "hostedIphoneWebkitCasesPassed": 3,
+    "localIphoneWebkitCasesPassed": 3,
+    "hostedMode": "Actual deployed bundles with intercepted synthetic private API responses; no beta test identities/data created. Actual image/schema/health/account state and backup checked independently.",
+    "hostedRetest": "Three desktop cases interrupted by local network suspension/DNS; all three passed on targeted retry. Other 21 hosted cases passed."
+  },
+  "nativeIos": {
+    "sourceCommit": "149f33f8833e3fb14c8bbe6b58d52f48a25413b8",
+    "unsignedBuildRun": "https://github.com/SreeS31/MyAaptha/actions/runs/47736836026",
+    "unsignedCompilation": "Passed",
+    "signedInstallableAvailable": false
+  },
+  "android": {
+    "apkUrl": "https://github.com/SreeS31/MyAaptha/releases/download/android-beta-20261207-finance-autosave/MyAaptha-Android-beta-20261207.apk",
+    "checksumUrl": "https://github.com/SreeS31/MyAaptha/releases/download/android-beta-20261207-finance-autosave/MyAaptha-Android-beta-20261207.apk.sha256",
+    "sha256": "b670997e849399ac81981ce064d7eee5bc08ffcc24cfd01891b7f61930b340b0",
+    "bytes": 224547539,
+    "version": "0.1.0",
+    "versionCode": 1,
+    "minimumAndroid": "7.0",
+    "package": "com.myaaptha.myaaptha_mobile",
+    "sourceCommit": "149f33f8833e3fb14c8bbe6b58d52f48a25413b8",
+    "releaseUrl": "https://github.com/SreeS31/MyAaptha/releases/tag/android-beta-20261207-finance-autosave",
+    "channel": "Android beta",
+    "build": "debug-signed beta",
+    "releasedOn": "2026-12-07",
+    "downloadPageUrl": "https://35-244-31-192.sslip.io/download",
+    "qrImage": "/myaaptha-android-download-qr.png"
+  },
+  "verifiedAtUtc": "2026-12-07T13:03:58.332854+00:00",
+  "verifiedDatabaseBackup": "/opt/myaaptha-beta/runtime/release-backups/20261207T033429155648Z.dump",
+  "runtimeVerification": {
+    "schema": "91",
+    "financeRetryColumn": true,
+    "health": "UP",
+    "ownerAdmin": true,
+    "ownerMfaEnrolled": true,
+    "anonymousCalendarBlocked": true,
+    "anonymousOptionsBlocked": true
+  },
+  "recovery": {
+    "earlierUnsavedEntriesRestored": false,
+    "reason": "No saved plan/save request found for the earlier form session; original browser draft no longer available. No old backup restored over live data.",
+    "laterSavedPlanConfirmed": true
+  },
+  "launchTask": {
+    "key": "T-95bc1580-2bcf-406a-96ff-f8196b52a8d5",
+    "status": "DONE",
+    "version": 5
+  }
+}
