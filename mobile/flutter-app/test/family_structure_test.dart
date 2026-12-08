@@ -10,6 +10,19 @@ Relationship row(int id, String type, {int? anchor, int? co}) => Relationship(
     relativeToUserId: anchor,
     coParentUserId: co);
 void main() {
+  test('siblings do not inherit a mother from a multi-partner parent', () {
+    final family = FamilyStructure([
+      row(2, 'Father', co: 3),
+      row(3, 'Mother'),
+      row(4, 'Wife', anchor: 2),
+      row(5, 'Brother'),
+      row(6, 'Son', anchor: 2, co: 4)
+    ]);
+    expect(family.parents[-1], {2, 3});
+    expect(family.parents.containsKey(5), isFalse);
+    expect(family.parents[6], {2, 4});
+  });
+
   test('recent people in different collapsed branches remain visible together',
       () {
     final graph = FamilyStructure([

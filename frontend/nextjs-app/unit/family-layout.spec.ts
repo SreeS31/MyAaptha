@@ -47,3 +47,17 @@ test('multiple recent additions in separate branches remain visible together',()
  const rows=[row(2,'Father'),row(3,'Father',2),row(4,'Father',3),row(5,'Wife',4),row(6,'Wife',4),row(7,'Daughter',4,5),row(8,'Wife'),row(9,'Mother',8),row(10,'Father',8),row(11,'Son',3)];const nodes=people(rows),top=familyTopology(nodes,rows,1),expanded=new Set([1,2]);
  const shown=familyVisible(top,1,expanded,false,11,[7,9,10,11]);for(const id of [7,9,10,11])expect(shown.has(id)).toBe(true);expect(familyVisible(top,1,expanded,false,1).has(9)).toBe(false);expect(top.parents.get(7)).toEqual(new Set([4,5]));
 });
+
+
+test('overlapping parent-family buses get distinct lanes with space above child cards',()=>{
+ const rows=[row(2,'Wife'),row(3,'Wife'),row(4,'Son',undefined,2),row(5,'Daughter',undefined,3),row(6,'Son')],nodes=people(rows),top=familyTopology(nodes,rows,1),layout=layoutFamily(nodes,top,new Set(nodes.map(p=>p.id)),1);
+ const routes=layout.groups.map(g=>{const level=layout.levels.get(layout.find(g.children[0]))||0,lane=layout.groupLanes.get(g.key+'|'+level)!;const xs=g.children.map(id=>layout.positions.get(id)!.x+layout.nodeWidth/2),source=g.parents.reduce((n,id)=>n+layout.positions.get(id)!.x+layout.nodeWidth/2,0)/g.parents.length;return {lane,left:Math.min(source,...xs)-70,right:Math.max(source,...xs)+70,y:layout.positions.get(g.children[0])!.y};});
+ for(let i=0;i<routes.length;i++)for(let j=i+1;j<routes.length;j++){const a=routes[i],b=routes[j];if(a.y===b.y&&a.left<=b.right&&b.left<=a.right)expect(a.lane).not.toBe(b.lane);}
+ for(const g of layout.groups){const y=layout.positions.get(g.children[0])!.y,lane=layout.groupLanes.get(g.key+'|'+(layout.levels.get(layout.find(g.children[0]))||0))!;expect(y-40-lane*28).toBeGreaterThan(Math.max(...g.parents.map(id=>layout.positions.get(id)!.y+layout.nodeHeight))+40);}
+});
+
+
+test('a sibling label never chooses a mother when a recorded parent has multiple partners',()=>{
+ const rows=[row(2,'Father',undefined,3),row(3,'Mother'),row(4,'Wife',2),row(5,'Brother'),row(6,'Son',2,4)],top=familyTopology(people(rows),rows,1);
+ expect(top.parents.get(1)).toEqual(new Set([2,3]));expect(top.parents.has(5)).toBe(false);expect(top.parents.get(6)).toEqual(new Set([2,4]));expect(top.groups.find(g=>g.key==='2:3')?.children).toEqual([1]);
+});

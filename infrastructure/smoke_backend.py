@@ -113,6 +113,29 @@ def run(jar, port, log_directory, dependency_checks=None):
             request(plan_path,'PUT',{'version':saved['version'],'data':plan},first['accessToken'],expected=409)
             request(plan_path+'?version='+str(updated['version']),'DELETE',token=second['accessToken'],expected=404)
             request(plan_path+'?version='+str(updated['version']),'DELETE',token=first['accessToken'],expected=204)
+            def family_person(name, kind, anchor=None, co=None):
+                body={'fullName':name,'type':kind,'visibilityScope':'RELATIVES','identityType':'MANAGED','managedCategory':'OTHER'}
+                if anchor is not None: body['relativeToUserId']=anchor
+                if co is not None: body['coParentUserId']=co
+                elif kind in ('Father','Mother','Son','Daughter'): body['otherParentUnknown']=True
+                return request('/api/network/relationships/add-person','POST',body,first['accessToken'])
+            dad=family_person('Fixture father','Father')
+            grand=family_person('Fixture grandfather','Father',dad['person']['id'])
+            wife_a=family_person('Fixture first grandmother','Wife',grand['person']['id'])
+            wife_b=family_person('Fixture second grandmother','Wife',grand['person']['id'])
+            uncle=family_person('Fixture half sibling','Son',grand['person']['id'],wife_a['person']['id'])
+            dad_path='/api/network/relationships/'+str(dad['id'])
+            change={'contactName':'Fixture father edited','type':'Father','visibilityScope':'RELATIVES',
+                    'parentage':{'relationshipId':grand['id'],'coParentUserId':wife_b['person']['id'],
+                                 'otherParentUnknown':False,'expectedCoParentUserId':None}}
+            request(dad_path,'PUT',change,first['accessToken'])
+            family_rows={r['id']:r for r in request('/api/network/relationships',token=first['accessToken'])}
+            assert family_rows[grand['id']]['coParentUserId']==wife_b['person']['id']
+            assert family_rows[uncle['id']]['coParentUserId']==wife_a['person']['id']
+            change['contactName']='Stale edit must roll back'
+            request(dad_path,'PUT',change,first['accessToken'],expected=409)
+            family_rows={r['id']:r for r in request('/api/network/relationships',token=first['accessToken'])}
+            assert family_rows[dad['id']]['person']['displayName']=='Fixture father edited'
             calendar_data = {'title':'Synthetic calendar meeting','kind':'MEETING','date':'2027-01-01',
                 'time':'10:00','durationMinutes':60,'zone':'UTC','yearly':False,'details':'Private calendar fixture',
                 'location':'','personId':None,'circleId':circle['id'],'sourceKey':None}

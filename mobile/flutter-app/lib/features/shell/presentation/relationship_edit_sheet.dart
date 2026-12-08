@@ -24,6 +24,149 @@ class _RelationshipEditSheetState extends State<RelationshipEditSheet> {
   bool deceased = false, busy = false, loading = false;
   List<Person> options = [];
   List<Relationship> people = [];
+  int? ownParentEdgeId;
+  String ownOtherParent = 'unknown';
+  List<Person> ownOptions = [];
+  bool ownLoading = false;
+  String? ownError;
+  int ownVersion = 0;
+  List<Relationship> get ownCandidates {
+    final parents = people
+        .where((r) =>
+            r.relativeToUserId == widget.relationship.person.id &&
+            isFamilyParent(r.type))
+        .toList();
+    final fathers =
+        parents.where((r) => r.type.toLowerCase() == 'father').toList();
+    return fathers.isNotEmpty ? fathers : parents;
+  }
+
+  Relationship? get ownEdge {
+    for (final r in ownCandidates) {
+      if (r.id == ownParentEdgeId) return r;
+    }
+    return null;
+  }
+
+  String ownInitialOtherParent(Relationship edge) {
+    final other = people
+        .where((r) =>
+            r.relativeToUserId == widget.relationship.person.id &&
+            isFamilyParent(r.type) &&
+            r.person.id != edge.person.id)
+        .toList();
+    return (edge.coParentUserId ??
+                (other.length == 1 ? other.single.person.id : null))
+            ?.toString() ??
+        'unknown';
+  }
+
+  Future<void> loadOwnParentOptions() async {
+    final revision = ++ownVersion, edge = ownEdge;
+    if (edge == null) {
+      setState(() {
+        ownLoading = false;
+        ownOptions = [];
+        ownError = null;
+      });
+      return;
+    }
+    setState(() {
+      ownLoading = true;
+      ownError = null;
+      ownOptions = [];
+      ownOtherParent = ownInitialOtherParent(edge);
+    });
+    try {
+      final values = await widget.api
+          .relationshipParentOptions(parentUserId: edge.person.id);
+      if (mounted && revision == ownVersion) {
+        setState(() => ownOptions = values);
+      }
+    } catch (e) {
+      if (mounted && revision == ownVersion) setState(() => ownError = '$e');
+    } finally {
+      if (mounted && revision == ownVersion) setState(() => ownLoading = false);
+    }
+  }
+
+  Widget ownParentFields() {
+    if (ownCandidates.isEmpty) {
+      return const ['brother', 'sister', 'sibling']
+              .contains(widget.relationship.type.toLowerCase())
+          ? const Text(
+              'To record this person parents, choose their parent in Relationship to, select Son or Daughter, then choose the other parent.',
+              style: TextStyle(fontSize: 12))
+          : const SizedBox.shrink();
+    }
+    final edge = ownEdge, name = widget.relationship.person.displayName;
+    final label = edge?.type.toLowerCase() == 'father'
+        ? 'Mother'
+        : edge?.type.toLowerCase() == 'mother'
+            ? 'Father'
+            : 'Other parent';
+    return Card(
+        child: Padding(
+            padding: const EdgeInsets.all(12),
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Parents of $name',
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 10),
+              if (ownCandidates.length > 1)
+                DropdownButtonFormField<int>(
+                    initialValue: ownParentEdgeId,
+                    isExpanded: true,
+                    decoration:
+                        const InputDecoration(labelText: 'Recorded parent'),
+                    items: [
+                      for (final r in ownCandidates)
+                        DropdownMenuItem(
+                            value: r.id, child: Text(r.person.displayName))
+                    ],
+                    onChanged: (v) {
+                      setState(() => ownParentEdgeId = v);
+                      loadOwnParentOptions();
+                    })
+              else
+                Text('${edge?.type}: ${edge?.person.displayName}'),
+              if (ownLoading) const LinearProgressIndicator(),
+              if (ownError != null) ...[
+                Text('Parent choices could not be loaded: $ownError'),
+                TextButton(
+                    onPressed: loadOwnParentOptions,
+                    child: const Text('Retry parent choices'))
+              ],
+              if (edge != null &&
+                  !ownLoading &&
+                  ownError == null &&
+                  ownOptions.length > 1)
+                Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: DropdownButtonFormField<String>(
+                        key: ValueKey('own-parent-$ownParentEdgeId'),
+                        initialValue: ownOtherParent,
+                        isExpanded: true,
+                        decoration:
+                            InputDecoration(labelText: '$label of $name'),
+                        items: [
+                          const DropdownMenuItem(
+                              value: 'unknown',
+                              child: Text('Parent not specified')),
+                          for (final p in ownOptions)
+                            DropdownMenuItem(
+                                value: '${p.id}', child: Text(p.displayName))
+                        ],
+                        onChanged: (v) => setState(() => ownOtherParent = v!)))
+              else if (edge != null && !ownLoading && ownError == null)
+                Text(
+                    '$label: ${ownOptions.where((p) => p.id.toString() == ownOtherParent).map((p) => p.displayName).firstOrNull ?? 'Parent not specified'}'),
+              const SizedBox(height: 8),
+              const Text('Other children keep their own parent assignments.',
+                  style: TextStyle(fontSize: 12)),
+            ])));
+  }
+
   @override
   void initState() {
     super.initState();
@@ -46,7 +189,15 @@ class _RelationshipEditSheetState extends State<RelationshipEditSheet> {
         r.deceased ?? ((death?.isNotEmpty ?? false) || category == 'MEMORIAL');
     _parents();
     widget.api.relationships().then((rows) {
-      if (mounted) setState(() => people = rows);
+      if (mounted) {
+        setState(() {
+          people = rows;
+          if (ownCandidates.length == 1) {
+            ownParentEdgeId = ownCandidates.first.id;
+          }
+        });
+        loadOwnParentOptions();
+      }
     }).catchError((Object e) {
       if (mounted) setState(() => error = e.toString());
     });
@@ -116,6 +267,15 @@ class _RelationshipEditSheetState extends State<RelationshipEditSheet> {
             visibility == 'COLLEAGUES' ? company.text.trim() : null,
         'relativeToUserId': anchor,
         'changeRelativeTo': true,
+        if (ownEdge != null &&
+            ownOtherParent != ownInitialOtherParent(ownEdge!))
+          'parentage': {
+            'relationshipId': ownEdge!.id,
+            'expectedCoParentUserId': ownEdge!.coParentUserId,
+            'otherParentUnknown': ownOtherParent == 'unknown',
+            if (ownOtherParent != 'unknown')
+              'coParentUserId': int.parse(ownOtherParent),
+          },
         if (widget.relationship.canEditManagedProfile)
           'managedCategory': category,
         if (options.length > 1 && otherParent == 'unknown')
@@ -275,6 +435,7 @@ class _RelationshipEditSheetState extends State<RelationshipEditSheet> {
                                               onChanged: (v) => setState(
                                                   () => otherParent = v)),
                                         const SizedBox(height: 10),
+                                        ownParentFields(),
                                         RelationshipPersonalFields(
                                             gender: gender,
                                             dateOfBirth: birth?.isEmpty == true
@@ -414,7 +575,12 @@ class _RelationshipEditSheetState extends State<RelationshipEditSheet> {
                         const SizedBox(width: 12),
                         Expanded(
                             child: FilledButton(
-                                onPressed: busy || !choiceReady ? null : _save,
+                                onPressed: busy ||
+                                        !choiceReady ||
+                                        ownLoading ||
+                                        ownError != null
+                                    ? null
+                                    : _save,
                                 child: Text(busy ? 'Saving…' : 'Save changes')))
                       ]))
                 ]))));

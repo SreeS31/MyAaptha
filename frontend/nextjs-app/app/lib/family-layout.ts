@@ -24,7 +24,9 @@ export function familyTopology(people:FamilyPerson[],rows:NetworkRelationship[],
  // Only a uniquely recorded parent pair is shared with a direct sibling. An
  // explicit one-parent or two-parent record for that sibling always wins.
  for(const [child,roles] of parentRoles)if(roles.length===2&&roles.includes('father')&&roles.includes('mother'))confirmedPairs.add(child);
- for(const sibling of siblings){const source=parents.get(sibling.anchor);if(!parents.has(sibling.person)&&source?.size===2&&confirmedPairs.has(sibling.anchor)){for(const p of source)parentLink(p,sibling.person);inferred.add(sibling.person);}}
+ // Count recorded co-parent pairs as well as spouses before inferring sibling parents.
+ for(const set of parents.values())if(set.size===2){const [a,b]=Array.from(set);add(partners,a,b);add(partners,b,a);}
+ for(const sibling of siblings){const source=parents.get(sibling.anchor);if(!parents.has(sibling.person)&&source?.size===2&&confirmedPairs.has(sibling.anchor)&&!Array.from(source).some(p=>(partners.get(p)?.size||0)>1)){for(const p of source)parentLink(p,sibling.person);inferred.add(sibling.person);}}
  const groups=new Map<string,ParentGroup>();
  for(const [child,set] of parents){const ids=Array.from(set).sort((a,b)=>a-b);for(const p of ids)add(children,p,child);const key=pairKey(ids),group=groups.get(key)||{key,parents:ids,children:[],inferredChildren:new Set<number>()};group.children.push(child);if(inferred.has(child))group.inferredChildren.add(child);groups.set(key,group);
   // Sharing a child is a parent pair, not evidence of a marriage.
@@ -82,9 +84,20 @@ export function layoutFamily(people:FamilyPerson[],topology:FamilyTopology,visib
  const roots=Array.from(households.keys()).filter(id=>!ownedBy.has(id)).sort((a,b)=>(levels.get(a)||0)-(levels.get(b)||0)||a-b),houseCenters=new Map<number,number>();let cursor=48;
  const stack:{id:number;left:number}[]=[];for(const id of roots){stack.push({id,left:cursor});cursor+=widths.get(id)!+branchGap;}
  while(stack.length){const {id,left}=stack.pop()!;houseCenters.set(id,left+widths.get(id)!/2);const children=childHouseholds.get(id)||[],total=children.reduce((n,c)=>n+widths.get(c)!,0)+Math.max(0,children.length-1)*branchGap;let start=left+(widths.get(id)!-total)/2;for(const c of children){stack.push({id:c,left:start});start+=widths.get(c)!+branchGap;}}
- const minLevel=Math.min(0,...levels.values()),maxLevel=Math.max(0,...levels.values()),maxPartners=Math.max(0,...Array.from(topology.partners.values()).map(list=>list.size)),levelHeight=nodeHeight+Math.max(112,maxPartners*16+80),positions=new Map<number,{x:number;y:number}>();
- for(const [house,members] of households){let left=houseCenters.get(house)!-(members.length*nodeWidth+(members.length-1)*partnerGap)/2;for(const id of members){positions.set(id,{x:left,y:48+((levels.get(house)||0)-minLevel)*levelHeight});left+=nodeWidth+partnerGap;}}
+ const minLevel=Math.min(0,...levels.values()),maxLevel=Math.max(0,...levels.values()),maxPartners=Math.max(0,...Array.from(topology.partners.values()).map(list=>list.size)),initialLevelHeight=nodeHeight+Math.max(112,maxPartners*16+80),positions=new Map<number,{x:number;y:number}>();
+ for(const [house,members] of households){let left=houseCenters.get(house)!-(members.length*nodeWidth+(members.length-1)*partnerGap)/2;for(const id of members){positions.set(id,{x:left,y:48+((levels.get(house)||0)-minLevel)*initialLevelHeight});left+=nodeWidth+partnerGap;}}
  const width=Math.max(600,cursor),shift=(width-cursor)/2;for(const point of positions.values())point.x+=shift;
  const groups=topology.groups.map(group=>({...group,parents:group.parents.filter(id=>positions.has(id)),children:group.children.filter(id=>positions.has(id))})).filter(group=>group.parents.length&&group.children.length);
- return {positions,nodeWidth,nodeHeight,width,height:Math.max(300,96+(maxLevel-minLevel)*levelHeight+nodeHeight+80),groups,households,levels,find,issues:processed.size!==households.size};
+ // Give overlapping horizontal child buses separate lanes. Disjoint families reuse lanes.
+ const groupLanes=new Map<string,number>(),byLevel=new Map<number,{key:string;left:number;right:number}[]>();
+ for(const group of groups){const source=group.parents.reduce((n,id)=>n+positions.get(id)!.x+nodeWidth/2,0)/group.parents.length;
+  const targets=new Map<number,number[]>();for(const id of group.children){const level=levels.get(find(id))||0,list=targets.get(level)||[];list.push(positions.get(id)!.x+nodeWidth/2);targets.set(level,list);}
+  for(const [level,xs] of targets){const list=byLevel.get(level)||[];list.push({key:group.key,left:Math.min(source,...xs)-70,right:Math.max(source,...xs)+70});byLevel.set(level,list);}
+ }
+ let maxLanes=1;
+ for(const [level,list] of byLevel){const ends:number[]=[];for(const entry of list.sort((a,b)=>a.left-b.left||a.right-b.right||a.key.localeCompare(b.key))){let lane=ends.findIndex(right=>right+24<entry.left);if(lane<0)lane=ends.length;ends[lane]=entry.right;groupLanes.set(entry.key+'|'+level,lane);}maxLanes=Math.max(maxLanes,ends.length);}
+ const maxPairs=Math.max(0,...Array.from(households.values()).map(ids=>ids.reduce((n,id)=>n+Array.from(topology.partners.get(id)||[]).filter(p=>ids.includes(p)).length,0)/2));
+ const levelHeight=nodeHeight+Math.max(180,maxPairs*20+maxLanes*28+70);
+ for(const [house,members] of households)for(const id of members)positions.get(id)!.y=48+((levels.get(house)||0)-minLevel)*levelHeight;
+ return {positions,nodeWidth,nodeHeight,width,height:Math.max(300,96+(maxLevel-minLevel)*levelHeight+nodeHeight+80),groups,groupLanes,households,levels,find,issues:processed.size!==households.size};
 }

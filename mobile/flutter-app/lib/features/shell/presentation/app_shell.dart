@@ -2416,7 +2416,7 @@ class _FamilyTreeView extends StatefulWidget {
   static const nodeWidth = 132.0;
   static const nodeHeight = 98.0;
   static const horizontalGap = 30.0;
-  static const verticalGap = 112.0;
+  static const verticalGap = 180.0;
 
   @override
   State<_FamilyTreeView> createState() => _FamilyTreeViewState();
@@ -2698,7 +2698,6 @@ class _TreeConnectorPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final family=FamilyStructure(relationships,selfId:selfId);
     final line=Paint()..color=const Color(0xFF59697D)..strokeWidth=2..style=PaintingStyle.stroke;
-    final fill=Paint()..color=const Color(0xFF59697D);
     final ports=<String,Offset>{};
     for(final entry in family.partners.entries){for(final partner in entry.value){
       if(entry.key>=partner)continue;
@@ -2710,29 +2709,44 @@ class _TreeConnectorPainter extends CustomPainter {
       canvas.drawPath(Path()..moveTo(ax,a.dy+_FamilyTreeView.nodeHeight)..lineTo(ax,lane)..lineTo(bx,lane)..lineTo(bx,b.dy+_FamilyTreeView.nodeHeight),line);
       _label(canvas,'♥',Offset((ax+bx)/2,lane-8),color:const Color(0xFFB4233C));
     }}
+    final palette=[const Color(0xFF246B91),const Color(0xFF8050A0),const Color(0xFF15785D),const Color(0xFF9A5F1D)];
+    final colors=<String,Color>{},names=<int,String>{-1:'You',for(final row in relationships)row.person.id:row.person.displayName};
+    final routes=<double,List<(String,double,double)>>{};
     for(final entry in family.groups.entries){
-      final group=entry.value,parents=group.parents.where(positions.containsKey).toList(),children=group.children.where(positions.containsKey).toList();
-      if(parents.isEmpty||children.isEmpty)continue;
-      final source=ports[entry.key]??Offset(parents.map((id)=>positions[id]!.dx+_FamilyTreeView.nodeWidth/2).reduce((a,b)=>a+b)/parents.length,parents.map((id)=>positions[id]!.dy+_FamilyTreeView.nodeHeight).reduce(math.max)+20);
-      if(!ports.containsKey(entry.key)){for(final id in parents){final p=positions[id]!;canvas.drawPath(Path()..moveTo(p.dx+_FamilyTreeView.nodeWidth/2,p.dy+_FamilyTreeView.nodeHeight)..lineTo(p.dx+_FamilyTreeView.nodeWidth/2,source.dy)..lineTo(source.dx,source.dy),line);}}
+      final group=entry.value,parents=group.parents.where(positions.containsKey).toList(),children=group.children.where(positions.containsKey).toList();if(parents.isEmpty||children.isEmpty)continue;
+      final multiple=parents.any((id)=>(family.partners[id]?.length??0)>1);
+      if(parents.length==2&&multiple){final used=colors.entries.where((e)=>family.groups[e.key]!.parents.any(parents.contains)).map((e)=>e.value).toSet();colors[entry.key]=palette.firstWhere((c)=>!used.contains(c),orElse:()=>palette[colors.length%palette.length]);}
+      final source=ports[entry.key]??Offset(parents.map((id)=>positions[id]!.dx+_FamilyTreeView.nodeWidth/2).reduce((a,b)=>a+b)/parents.length,parents.map((id)=>positions[id]!.dy+_FamilyTreeView.nodeHeight).reduce(math.max)+30);
+      final rows=<double,List<double>>{};for(final child in children){(rows[positions[child]!.dy]??=[]).add(positions[child]!.dx+_FamilyTreeView.nodeWidth/2);}
+      for(final row in rows.entries){(routes[row.key]??=[]).add((entry.key,math.min(source.dx,row.value.reduce(math.min))-55,math.max(source.dx,row.value.reduce(math.max))+55));}
+    }
+    final lanes=<String,int>{};
+    for(final row in routes.entries){final ends=<double>[];row.value.sort((a,b)=>a.$2.compareTo(b.$2));for(final route in row.value){var lane=ends.indexWhere((right)=>right+20<route.$2);if(lane<0){lane=ends.length;ends.add(route.$3);}else{ends[lane]=route.$3;}lanes['${route.$1}|${row.key}']=lane;}}
+    for(final entry in family.groups.entries){
+      final group=entry.value,parents=group.parents.where(positions.containsKey).toList(),children=group.children.where(positions.containsKey).toList();if(parents.isEmpty||children.isEmpty)continue;
+      final source=ports[entry.key]??Offset(parents.map((id)=>positions[id]!.dx+_FamilyTreeView.nodeWidth/2).reduce((a,b)=>a+b)/parents.length,parents.map((id)=>positions[id]!.dy+_FamilyTreeView.nodeHeight).reduce(math.max)+30);
+      final unknown=parents.length==1&&(family.partners[parents.first]?.length??0)>1,color=colors[entry.key]??const Color(0xFF59697D);
+      final branch=Paint()..color=color..strokeWidth=2..style=PaintingStyle.stroke,halo=Paint()..color=Colors.white..strokeWidth=6..style=PaintingStyle.stroke;
+      if(!ports.containsKey(entry.key)){for(final id in parents){final p=positions[id]!;final path=Path()..moveTo(p.dx+_FamilyTreeView.nodeWidth/2,p.dy+_FamilyTreeView.nodeHeight)..lineTo(p.dx+_FamilyTreeView.nodeWidth/2,source.dy)..lineTo(source.dx,source.dy);canvas.drawPath(path,halo);canvas.drawPath(path,branch);}}
       final rows=<double,List<int>>{};for(final child in children){(rows[positions[child]!.dy]??=[]).add(child);}
       for(final row in rows.entries){
-        final bus=math.max(source.dy+8,row.key-18),xs=row.value.map((id)=>positions[id]!.dx+_FamilyTreeView.nodeWidth/2).toList();
-        canvas.drawPath(Path()..moveTo(source.dx,source.dy)..lineTo(source.dx,bus)..moveTo(math.min(source.dx,xs.reduce(math.min)),bus)..lineTo(math.max(source.dx,xs.reduce(math.max)),bus),line);
-        for(final x in xs){canvas.drawLine(Offset(x,bus),Offset(x,row.key-5),line);canvas.drawPath(Path()..moveTo(x,row.key-2)..lineTo(x-4,row.key-9)..lineTo(x+4,row.key-9)..close(),fill);}
+        final lane=lanes['${entry.key}|${row.key}']??0,bus=math.max(source.dy+18,row.key-34-lane*26),xs=row.value.map((id)=>positions[id]!.dx+_FamilyTreeView.nodeWidth/2).toList();
+        final path=Path()..moveTo(source.dx,source.dy)..lineTo(source.dx,bus)..moveTo(math.min(source.dx,xs.reduce(math.min)),bus)..lineTo(math.max(source.dx,xs.reduce(math.max)),bus);canvas.drawPath(path,halo);canvas.drawPath(path,branch);
+        if(unknown||colors.containsKey(entry.key)){final other=parents.firstWhere((id)=>(family.partners[id]?.length??0)<=1,orElse:()=>parents.last);var label=unknown?'Other parent not specified':'With ${names[other]??'other parent'}';if(label.length>36)label='${label.substring(0,33)}...';_label(canvas,label,Offset((xs.reduce(math.min)+xs.reduce(math.max))/2,bus-12),color:color,fontSize:11);}
+        for(final x in xs){final drop=Path()..moveTo(x,bus)..lineTo(x,row.key-1);canvas.drawPath(drop,halo);canvas.drawPath(drop,branch);canvas.drawCircle(Offset(x,bus),2.5,Paint()..color=color);canvas.drawPath(Path()..moveTo(x,row.key-1)..lineTo(x-4,row.key-8)..lineTo(x+4,row.key-8)..close(),Paint()..color=color);}
       }
     }
   }
 
   void _label(Canvas canvas, String text, Offset center,
-      {Color color = const Color(0xFF256F7B)}) {
+      {Color color = const Color(0xFF256F7B), double fontSize = 14}) {
     final displayText =
         text.codeUnits.contains(226) ? String.fromCharCode(0x2665) : text;
     final painter = TextPainter(
         text: TextSpan(
             text: displayText,
             style: TextStyle(
-                color: color, fontSize: 14, fontWeight: FontWeight.w500)),
+                color: color, fontSize: fontSize, backgroundColor: Colors.white, fontWeight: FontWeight.w500)),
         textDirection: TextDirection.ltr)
       ..layout();
     painter.paint(canvas,

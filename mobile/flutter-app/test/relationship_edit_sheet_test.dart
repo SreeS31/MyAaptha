@@ -14,11 +14,13 @@ class EditApi extends MyAapthaApi {
             expiresIn: 900));
   final requests = <Map<String, dynamic>>[];
   bool fail = false;
+  final familyRows = <Relationship>[];
+  final partners = <int, List<Person>>{};
   @override
-  Future<List<Relationship>> relationships() async => [];
+  Future<List<Relationship>> relationships() async => familyRows;
   @override
   Future<List<Person>> relationshipParentOptions({int? parentUserId}) async =>
-      [];
+      partners[parentUserId] ?? [];
   @override
   Future<Relationship> updateRelationship(
       Relationship row, String type, String visibility,
@@ -72,6 +74,82 @@ Future<void> enter(WidgetTester tester, String label, String text) async {
 }
 
 void main() {
+  testWidgets(
+      'an explicitly recorded mother is shown without inventing a new parent assignment',
+      (tester) async {
+    final api = EditApi();
+    final father =
+        Person(id: 10, displayName: 'Grandfather', accountStatus: 'MANAGED');
+    final mother = Person(
+        id: 11,
+        displayName: 'Recorded grandmother',
+        accountStatus: 'MANAGED',
+        gender: 'FEMALE');
+    api.familyRows.addAll([
+      Relationship(
+          id: 10,
+          type: 'Father',
+          relativeToUserId: 2,
+          person: father,
+          visibilityScope: 'RELATIVES'),
+      Relationship(
+          id: 11,
+          type: 'Mother',
+          relativeToUserId: 2,
+          person: mother,
+          visibilityScope: 'RELATIVES')
+    ]);
+    api.partners[10] = [mother];
+    await open(tester, api);
+    await tester.ensureVisible(find.text('Mother: Recorded grandmother'));
+    expect(find.text('Mother: Recorded grandmother'), findsOneWidget);
+    await tester.tap(find.text('Save changes'));
+    await tester.pumpAndSettle();
+    expect(api.requests.single.containsKey('parentage'), isFalse);
+  });
+
+  testWidgets(
+      'an existing person can choose their own mother from their father two partners',
+      (tester) async {
+    final api = EditApi();
+    final first = Person(
+        id: 11,
+        displayName: 'First grandmother',
+        accountStatus: 'MANAGED',
+        gender: 'FEMALE');
+    final second = Person(
+        id: 12,
+        displayName: 'Second grandmother',
+        accountStatus: 'MANAGED',
+        gender: 'FEMALE');
+    api.familyRows.add(Relationship(
+        id: 10,
+        type: 'Father',
+        relativeToUserId: 2,
+        person: Person(
+            id: 10, displayName: 'Grandfather', accountStatus: 'MANAGED'),
+        visibilityScope: 'RELATIVES'));
+    api.partners[10] = [first, second];
+    await open(tester, api);
+    final mother = find.widgetWithText(
+        DropdownButtonFormField<String>, 'Mother of Mother original');
+    await tester.ensureVisible(mother);
+    await tester.tap(mother);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Second grandmother').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save changes'));
+    await tester.pumpAndSettle();
+    expect(api.requests.single['parentage'], {
+      'relationshipId': 10,
+      'expectedCoParentUserId': null,
+      'otherParentUnknown': false,
+      'coParentUserId': 12
+    });
+    expect(api.requests.single['coParentUserId'], isNull);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
       'all contact fields and notes save; memorial checkbox and date clearing work',
       (tester) async {

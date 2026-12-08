@@ -56,10 +56,17 @@ class FamilyStructure {
         confirmed.add(entry.key);
       }
     }
+    for (final recorded in parents.values) {
+      if (recorded.length == 2) {
+        final ids = recorded.toList();
+        pair(ids[0], ids[1]);
+      }
+    }
     for (final (anchor, person) in siblings) {
       if (!parents.containsKey(person) &&
           confirmed.contains(anchor) &&
-          parents[anchor]?.length == 2) {
+          parents[anchor]?.length == 2 &&
+          !parents[anchor]!.any((id) => (partners[id]?.length ?? 0) > 1)) {
         parents[person] = {...parents[anchor]!};
       }
     }

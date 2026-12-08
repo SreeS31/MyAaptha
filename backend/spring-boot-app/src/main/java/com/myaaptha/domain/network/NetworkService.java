@@ -109,6 +109,7 @@ public class NetworkService {
   }
 
   public NetworkRelationshipDto addRelationship(Long currentUserId, AddRelationshipRequest request) {
+    userRepository.lockForTreeEdit(currentUserId);
     if (request.relatedUserId() == null || currentUserId.equals(request.relatedUserId())) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose another user");
     }
@@ -138,6 +139,7 @@ public class NetworkService {
   }
 
   public NetworkRelationshipDto addPerson(Long currentUserId, AddPersonRequest request) {
+    userRepository.lockForTreeEdit(currentUserId);
     String fullName = requireText(request.fullName(), "Full name");
     String type = normalizeRelationshipType(request.type());
     String identityType = request.identityType() == null || request.identityType().isBlank()
@@ -227,7 +229,33 @@ public class NetworkService {
     return relationshipDto(relationship, person);
   }
 
+  private void updatePersonParentage(Long owner,RelationshipEntity edited,UpdateRelationshipRequest.ParentageEdit input){
+    if(input.relationshipId().equals(edited.getId()))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Use this relationship's other-parent field to edit its parent pair");
+    var edge=relationshipRepository.findById(input.relationshipId()).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Parent relationship not found"));
+    if(!owner.equals(edge.getOwnerUserId()))throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Parent relationship not found");
+    boolean childEdge=FamilyParentagePolicy.child(edge.getType()),parentEdge=FamilyParentagePolicy.parent(edge.getType());
+    long child=childEdge?edge.getRelatedUserId():FamilyParentagePolicy.anchor(owner,edge);
+    if((!childEdge&&!parentEdge)||child!=edited.getRelatedUserId())throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Choose a parent relationship of the person being edited");
+    if(!java.util.Objects.equals(edge.getCoParentUserId(),input.expectedCoParentUserId()))throw new ResponseStatusException(HttpStatus.CONFLICT,"This person's parent links changed. Reopen the editor to review the latest parents");
+    Long chosen=resolveOtherParent(owner,edge.getRelatedUserId(),edge.getType(),edge.getRelativeToUserId(),input.coParentUserId(),input.otherParentUnknown(),edge);
+    long primary=childEdge?FamilyParentagePolicy.anchor(owner,edge):edge.getRelatedUserId();
+    // A separate recorded parent must not silently survive as a third parent or be deleted by this edit.
+    for(var other:relationshipRepository.findByOwnerUserId(owner)){
+      if(other.getId().equals(edge.getId()))continue;
+      boolean c=FamilyParentagePolicy.child(other.getType()),p=FamilyParentagePolicy.parent(other.getType());if(!c&&!p)continue;
+      long otherChild=c?other.getRelatedUserId():FamilyParentagePolicy.anchor(owner,other);if(otherChild!=child)continue;
+      long otherPrimary=c?FamilyParentagePolicy.anchor(owner,other):other.getRelatedUserId();
+      if(otherPrimary!=primary&&!java.util.Objects.equals(chosen,otherPrimary))throw new ResponseStatusException(HttpStatus.CONFLICT,"This person has another separately recorded parent. Review that parent relationship before replacing it");
+      if(otherPrimary==primary){
+        if(other.getCoParentUserId()!=null&&!java.util.Objects.equals(other.getCoParentUserId(),input.expectedCoParentUserId())&&!other.getCoParentUserId().equals(chosen))throw new ResponseStatusException(HttpStatus.CONFLICT,"This person's parent pair changed in another relationship. Review those links first");
+        other.setCoParentUserId(chosen);relationshipRepository.save(other);
+      }else if(other.getCoParentUserId()!=null&&!other.getCoParentUserId().equals(primary)&&!other.getCoParentUserId().equals(chosen))throw new ResponseStatusException(HttpStatus.CONFLICT,"This person has a different parent pair in another relationship. Review those links first");
+    }
+    edge.setCoParentUserId(chosen);relationshipRepository.save(edge);
+  }
+
   public void removeRelationship(Long currentUserId, Long relationshipId) {
+    userRepository.lockForTreeEdit(currentUserId);
     RelationshipEntity entity = relationshipRepository.findById(relationshipId)
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Relationship not found"));
     if (!currentUserId.equals(entity.getOwnerUserId())) {
@@ -240,6 +268,7 @@ public class NetworkService {
   }
 
   public NetworkRelationshipDto updateRelationship(Long currentUserId, Long relationshipId, UpdateRelationshipRequest request) {
+    userRepository.lockForTreeEdit(currentUserId);
     RelationshipEntity relationship = relationshipRepository.findById(relationshipId)
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Relationship not found"));
     if (!currentUserId.equals(relationship.getOwnerUserId())) {
@@ -286,6 +315,7 @@ public class NetworkService {
       userRepository.save(person);
     }
     applyVisibility(currentUserId, relationship, request.visibilityScope(), request.visibilityCompany());
+    if(request.parentage()!=null)updatePersonParentage(currentUserId,relationship,request.parentage());
     relationship = relationshipRepository.save(relationship);
     return relationshipDto(relationship, person);
   }

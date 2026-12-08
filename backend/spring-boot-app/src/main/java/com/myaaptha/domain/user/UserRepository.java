@@ -11,6 +11,9 @@ import org.springframework.data.repository.query.Param;
 
 @Repository
 public interface UserRepository extends JpaRepository<UserEntity, Long> {
+  @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+  @Query("select u from UserEntity u where u.id=:id")
+  Optional<UserEntity> lockForTreeEdit(@Param("id") Long id);
   @Query("""
       select u from UserEntity u left join AppSettingsEntity s on s.userId=u.id
       left join UserProfileEntity p on p.userId=u.id

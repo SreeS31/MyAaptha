@@ -496,7 +496,7 @@ export async function downloadRelationshipImportTemplate() {
   URL.revokeObjectURL(url);
 }
 
-export async function updateMyRelationship(id: number, payload: { contactName: string; contactPhone?: string; contactEmail?: string; type: string; visibilityScope: VisibilityScope; visibilityCompany?: string; milestoneDate?:string; dateOfBirth?:string; dateOfDeath?:string; coParentUserId?:number; otherParentUnknown?:boolean; gender?:string; deceased?:boolean; notes?:string; managedCategory?:string; relativeToUserId?:number|null; changeRelativeTo?:boolean }) {
+export async function updateMyRelationship(id: number, payload: { contactName: string; contactPhone?: string; contactEmail?: string; type: string; visibilityScope: VisibilityScope; visibilityCompany?: string; milestoneDate?:string; dateOfBirth?:string; dateOfDeath?:string; coParentUserId?:number; otherParentUnknown?:boolean; gender?:string; deceased?:boolean; notes?:string; managedCategory?:string; relativeToUserId?:number|null; changeRelativeTo?:boolean; parentage?:{relationshipId:number;coParentUserId?:number;otherParentUnknown:boolean;expectedCoParentUserId:number|null} }) {
   return authenticatedRequest<NetworkRelationship>(`/api/network/relationships/${id}`, {
     method: 'PUT', body: JSON.stringify(payload),
   });
