@@ -2,6 +2,8 @@ import importlib.util
 from pathlib import Path
 import sqlite3
 import subprocess
+import tempfile
+import json
 import unittest
 from unittest.mock import patch
 import uuid
@@ -55,6 +57,15 @@ class RemoteWorkConnectorTest(unittest.TestCase):
   with self.assertRaises(ValueError):connector.validate_context({**self.state,'workspace':str(connector.ROOT.parent)})
  def test_credential_redirect_is_refused(self):
   self.assertIsNone(connector.NoRedirect().redirect_request(None,None,302,'',{},'https://other.test'))
+ def test_reply_outbox_keeps_failed_upload_then_retries_without_credentials_in_file(self):
+  with tempfile.TemporaryDirectory() as directory:
+   folder=Path(directory);path=folder/(self.id+'.json');path.write_text(json.dumps({'id':self.id,'text':'Verified the requested update.'}),encoding='utf-8')
+   def unavailable(*_):raise OSError('synthetic offline')
+   with self.assertRaises(OSError):connector.flush_replies(self.state,folder,unavailable)
+   self.assertTrue(path.exists());self.assertNotIn(self.state['token'],path.read_text())
+   posted=[]
+   connector.flush_replies(self.state,folder,lambda *args:posted.append(args))
+   self.assertEqual(len(posted),1);self.assertFalse(path.exists())
  @unittest.skipUnless(connector.os.name=='nt','Windows user-bound DPAPI')
  def test_windows_credential_protection_round_trip(self):
   value=b'{"token":"synthetic-test-only"}';encrypted=connector.protect(value)

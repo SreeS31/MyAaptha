@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PRIVATE = ROOT / '.tools/private'
 STATE = PRIVATE / 'work-connector.dpapi'
 CONTEXT = PRIVATE / 'work-chat-context.json'
+OUTBOX = PRIVATE / 'work-replies'
 BASE = 'https://35-244-31-192.sslip.io'
 
 
@@ -147,6 +148,27 @@ def once(state, journal, transport=request, dispatch=deliver):
     return status
 
 
+def flush_replies(state, folder=OUTBOX, transport=request):
+    if not folder.exists(): return
+    if folder == OUTBOX and not folder.resolve().is_relative_to(ROOT):
+        raise RuntimeError('Reply outbox must stay inside the checkout')
+    for path in sorted(folder.glob('*.json')):
+        if path.is_symlink() or not path.is_file(): raise ValueError('Reply outbox requires regular files')
+        if path.stat().st_size > 131072: raise ValueError('Reply outbox entry is too large')
+        original = path.read_bytes(); value = json.loads(original)
+        key = str(uuid.UUID(value['id'])); text = value['text']
+        if path.stem != key or not isinstance(text,str) or not text.strip() or len(text.encode('utf-16-le'))//2 > 16000:
+            raise ValueError('Invalid reply outbox entry')
+        try:
+            transport(state['base'], f'/api/work-connector/messages/{key}/reply', {'text':text}, state['token'])
+        except urllib.error.HTTPError as error:
+            if error.code not in (400,409): raise
+            path.replace(path.with_suffix('.needs-review'))
+            print('A reply could not be matched to its request; retained locally for review.',flush=True)
+            continue
+        if path.exists() and path.read_bytes() == original: path.unlink()
+
+
 def ensure_daemon(state):
     result = subprocess.run([state['codex'], 'app-server', 'daemon', 'start'], cwd=ROOT,
                             capture_output=True, text=True, encoding='utf-8', errors='replace',
@@ -175,14 +197,17 @@ def main():
         save_state(context)
         print('Paired to the locally selected Codex session. Start the connector using start-work-connector.ps1.')
     elif args.command == 'reply':
-        state = load_state(); key = str(uuid.UUID(args.id))
+        key = str(uuid.UUID(args.id))
         path = args.file.resolve()
         if not path.is_relative_to(ROOT) or not path.is_file() or path.stat().st_size > 64000:
             raise ValueError('Use a UTF-8 reply file within this checkout, at most 16000 characters')
         text = path.read_text(encoding='utf-8-sig')
-        if not text.strip() or len(text) > 16000: raise ValueError('Reply must contain 1 to 16000 characters')
-        request(state['base'], f'/api/work-connector/messages/{key}/reply', {'text': text}, state['token'])
-        print('Reply saved to owner Work chat.')
+        if not text.strip() or len(text.encode('utf-16-le'))//2 > 16000: raise ValueError('Reply must contain 1 to 16000 UTF-16 characters')
+        OUTBOX.mkdir(parents=True,exist_ok=True)
+        temporary = OUTBOX / (key + '.' + uuid.uuid4().hex + '.tmp')
+        temporary.write_text(json.dumps({'id':key,'text':text},ensure_ascii=False),encoding='utf-8')
+        temporary.replace(OUTBOX / (key + '.json'))
+        print('Reply queued for the local connector. The webpage confirms receipt after upload.')
     else:
         state = validate_context(load_state())
         ensure_daemon(state)
@@ -190,6 +215,7 @@ def main():
             journal.execute('CREATE TABLE IF NOT EXISTS delivery(id TEXT PRIMARY KEY,state TEXT NOT NULL)'); journal.commit()
             while True:
                 try:
+                    flush_replies(state)
                     if once(state, journal) == 'NEEDS_ATTENTION':
                         raise RuntimeError('Codex delivery needs review. Check the linked session before restarting the connector.')
                 except urllib.error.HTTPError as error:
