@@ -1,0 +1,107 @@
+{
+  "sourceCommit": "35c446ffa663e67d36f6c63a65e774ae1b0adf64",
+  "tag": "beta-20261209-work-chat-r2",
+  "ciRun": "https://github.com/SreeS31/MyAaptha/actions/runs/48222815932",
+  "validationRun": "https://github.com/SreeS31/MyAaptha/actions/runs/48222821879",
+  "backend": "ghcr.io/srees31/myaaptha-backend@sha256:8e30433e2c34d25f7faab8de8cf0b8d13046a2207a81dda1532a4609e6e8ed57",
+  "frontend": "ghcr.io/srees31/myaaptha-frontend@sha256:9b8d8352bd13f789f214d75644899264b93cdde64e636759b619d81de219fc06",
+  "deployed": true,
+  "requiredSchemaVersion": 92,
+  "deploymentStatus": "Guarded rollout complete; database backup restored into an isolated database and user, relationship, finance and work-chat counts verified; HTTPS healthy",
+  "betaOverlaySha256": "b06f9b16af61a2de0a99903a8192288b9be1c97af32112ccc386eb4a528d897e",
+  "antivirusSignatureAgeLimitHours": 72,
+  "validation": {
+    "targetedBackendCasesPassed": 5,
+    "desktopMobileWorkChatCasesPassed": 8,
+    "connectorWindowsCasesPassed": 10,
+    "typescript": "Passed",
+    "productionSmoke": "Disposable production-profile database: V92 migration, member rejection and unpaired worker rejection, alongside existing family/finance/calendar checks",
+    "documentation": "docs/remote-work-chat.md",
+    "hostedWorkChatDesktopMobileCasesPassed": 8,
+    "hostedWorkChatIphoneCasesPassed": 4,
+    "earlierHostedFamilyAndWorkChatCasesPassed": 17,
+    "touchHoverCasesSkipped": 1,
+    "actualLiveDataWritesInBrowserTests": false,
+    "localConnectorCi": "https://github.com/SreeS31/MyAaptha/actions/runs/48223805696"
+  },
+  "manualActivationRequired": true,
+  "liveRemoteDeliveryVerified": false,
+  "activationStatus": "Owner must pair the development computer; no owner credentials or MFA codes are collected in chat.",
+  "nativeIos": {
+    "sourceCommit": "0d4555e9a21a81869aa0929be270d6896c40fa83",
+    "unsignedBuildRun": "https://github.com/SreeS31/MyAaptha/actions/runs/48105551633",
+    "unsignedCompilation": "Passed",
+    "signedInstallableAvailable": false
+  },
+  "android": {
+    "apkUrl": "https://github.com/SreeS31/MyAaptha/releases/download/android-beta-20261208-parent-families/MyAaptha-Android-beta-20261208.apk",
+    "checksumUrl": "https://github.com/SreeS31/MyAaptha/releases/download/android-beta-20261208-parent-families/MyAaptha-Android-beta-20261208.apk.sha256",
+    "sha256": "e50fa6aff68a64fd563419a0c42320833994add3f83e178cd516519618368359",
+    "bytes": 224557401,
+    "version": "0.1.0",
+    "versionCode": 1,
+    "minimumAndroid": "7.0",
+    "package": "com.myaaptha.myaaptha_mobile",
+    "sourceCommit": "0d4555e9a21a81869aa0929be270d6896c40fa83",
+    "releaseUrl": "https://github.com/SreeS31/MyAaptha/releases/tag/android-beta-20261208-parent-families",
+    "channel": "Android beta",
+    "build": "debug-signed beta",
+    "releasedOn": "2026-12-09",
+    "downloadPageUrl": "https://35-244-31-192.sslip.io/download",
+    "qrImage": "/myaaptha-android-download-qr.png"
+  },
+  "deployedAtUtc": "2026-12-09T03:54:34.886314+00:00",
+  "runtime": {
+    "rollout": {
+      "exitCode": 0,
+      "sourceCommit": "35c446ffa663e67d36f6c63a65e774ae1b0adf64",
+      "backend": "ghcr.io/srees31/myaaptha-backend@sha256:8e30433e2c34d25f7faab8de8cf0b8d13046a2207a81dda1532a4609e6e8ed57",
+      "frontend": "ghcr.io/srees31/myaaptha-frontend@sha256:9b8d8352bd13f789f214d75644899264b93cdde64e636759b619d81de219fc06"
+    },
+    "checkedAtUtc": "2026-12-09T03:54:34.886314+00:00",
+    "backend": {
+      "image": "ghcr.io/srees31/myaaptha-backend@sha256:8e30433e2c34d25f7faab8de8cf0b8d13046a2207a81dda1532a4609e6e8ed57",
+      "status": "running",
+      "health": "healthy"
+    },
+    "frontend": {
+      "image": "ghcr.io/srees31/myaaptha-frontend@sha256:9b8d8352bd13f789f214d75644899264b93cdde64e636759b619d81de219fc06",
+      "status": "running",
+      "health": null
+    },
+    "workMessages": 0,
+    "activeWorkConnectors": 0,
+    "schema": "92",
+    "financeRetryColumn": true,
+    "ownerRelationships": 30,
+    "ownerPlans": 1,
+    "ownerTransactions": 0,
+    "calendarTable": true,
+    "calendarEventCount": 0,
+    "unencryptedCalendarCount": 0,
+    "ownerAdmin": true,
+    "ownerMfaEnrolled": true,
+    "calendarTask": {
+      "status": "DONE",
+      "version": 3
+    },
+    "health": "UP",
+    "anonymousCalendarBlocked": true,
+    "anonymousOptionsBlocked": true,
+    "anonymousParentOptionsBlocked": true,
+    "anonymousRelationshipsBlocked": true,
+    "anonymousWorkChatBlocked": true,
+    "verifiedDatabaseBackup": "/opt/myaaptha-beta/runtime/release-backups/20261209T035129139276Z.dump"
+  },
+  "localConnector": {
+    "sourceCommit": "2d633c34e7e7904d11ec8cafac0f1162214cb84d",
+    "scriptSha256": "958facbd9078eb800349b1e64db917eb47a969a131147f69b8b7ee5db4c72646",
+    "codexVersion": "0.169.0-alpha.11.1",
+    "daemonStarted": true,
+    "existingCodexSignInVerified": true,
+    "linkedThreadMetadataVerified": true,
+    "replyOutbox": "Credential-free local spool; paired background connector uploads replies",
+    "ownerPaired": false,
+    "liveTaskDeliveryVerified": false
+  }
+}
