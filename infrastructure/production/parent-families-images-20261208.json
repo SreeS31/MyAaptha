@@ -1,0 +1,110 @@
+{
+  "sourceCommit": "87a6752116817eb1461dec6c7388dfae2532fb92",
+  "tag": "beta-20261208-parent-families-r1",
+  "ciRun": "https://github.com/SreeS31/MyAaptha/actions/runs/48213062888",
+  "validationRun": "https://github.com/SreeS31/MyAaptha/actions/runs/48213084142",
+  "backend": "ghcr.io/srees31/myaaptha-backend@sha256:f79ccaf9caa7c2b779a3985990158a40306387d3f77d58dd6fb9a12da9db189c",
+  "frontend": "ghcr.io/srees31/myaaptha-frontend@sha256:99996014b0b475e3d96a70f6d509fd9bd9a8ada9c0ad11d85c20dbd4acc5ddb7",
+  "deployed": true,
+  "requiredSchemaVersion": 91,
+  "deploymentStatus": "Guarded rollout complete; fresh backup restored into an isolated database and verified; HTTPS API healthy",
+  "betaOverlaySha256": "b06f9b16af61a2de0a99903a8192288b9be1c97af32112ccc386eb4a528d897e",
+  "antivirusSignatureAgeLimitHours": 72,
+  "validation": {
+    "targetedBackendCasesPassed": 17,
+    "desktopMobileParentageCasesPassed": 6,
+    "layoutAndPerspectiveCasesPassed": 15,
+    "nativeCasesPassed": 19,
+    "nativeAnalysis": "No issues found",
+    "typescript": "Passed",
+    "productionSmoke": "CI disposable production-profile TLS PostgreSQL/Redis: owner-scoped parentage edit, half-sibling isolation and stale-edit rejection; existing finance and calendar checks",
+    "documentation": "Family parentage API and review workflow updated; schema remains 91",
+    "iphoneSafariCasesPassed": 3,
+    "hostedRelationshipCasesPassed": 21,
+    "hostedTouchHoverCasesSkipped": 1,
+    "hostedIphoneSafariCasesPassed": 3,
+    "hostedDownloadCasesPassed": 14,
+    "hostedTestData": "Synthetic private API responses intercepted in browser; no GCP test accounts or family writes"
+  },
+  "nativeIos": {
+    "sourceCommit": "0d4555e9a21a81869aa0929be270d6896c40fa83",
+    "unsignedBuildRun": "https://github.com/SreeS31/MyAaptha/actions/runs/48105551633",
+    "unsignedCompilation": "Passed",
+    "signedInstallableAvailable": false
+  },
+  "android": {
+    "apkUrl": "https://github.com/SreeS31/MyAaptha/releases/download/android-beta-20261208-parent-families/MyAaptha-Android-beta-20261208.apk",
+    "checksumUrl": "https://github.com/SreeS31/MyAaptha/releases/download/android-beta-20261208-parent-families/MyAaptha-Android-beta-20261208.apk.sha256",
+    "sha256": "e50fa6aff68a64fd563419a0c42320833994add3f83e178cd516519618368359",
+    "bytes": 224557401,
+    "version": "0.1.0",
+    "versionCode": 1,
+    "minimumAndroid": "7.0",
+    "package": "com.myaaptha.myaaptha_mobile",
+    "sourceCommit": "0d4555e9a21a81869aa0929be270d6896c40fa83",
+    "releaseUrl": "https://github.com/SreeS31/MyAaptha/releases/tag/android-beta-20261208-parent-families",
+    "channel": "Android beta",
+    "build": "debug-signed beta",
+    "releasedOn": "2026-12-09",
+    "downloadPageUrl": "https://35-244-31-192.sslip.io/download",
+    "qrImage": "/myaaptha-android-download-qr.png"
+  },
+  "deployedAtUtc": "2026-12-09T02:38:29.980888+00:00",
+  "runtime": {
+    "rollout": {
+      "exitCode": 0,
+      "sourceCommit": "87a6752116817eb1461dec6c7388dfae2532fb92",
+      "backend": "ghcr.io/srees31/myaaptha-backend@sha256:f79ccaf9caa7c2b779a3985990158a40306387d3f77d58dd6fb9a12da9db189c",
+      "frontend": "ghcr.io/srees31/myaaptha-frontend@sha256:99996014b0b475e3d96a70f6d509fd9bd9a8ada9c0ad11d85c20dbd4acc5ddb7"
+    },
+    "checkedAtUtc": "2026-12-09T02:38:29.980888+00:00",
+    "backend": {
+      "image": "ghcr.io/srees31/myaaptha-backend@sha256:f79ccaf9caa7c2b779a3985990158a40306387d3f77d58dd6fb9a12da9db189c",
+      "status": "running",
+      "health": "healthy"
+    },
+    "frontend": {
+      "image": "ghcr.io/srees31/myaaptha-frontend@sha256:99996014b0b475e3d96a70f6d509fd9bd9a8ada9c0ad11d85c20dbd4acc5ddb7",
+      "status": "running",
+      "health": null
+    },
+    "schema": "91",
+    "financeRetryColumn": true,
+    "ownerRelationships": 30,
+    "ownerPlans": 1,
+    "ownerTransactions": 0,
+    "calendarTable": true,
+    "calendarEventCount": 0,
+    "unencryptedCalendarCount": 0,
+    "ownerAdmin": true,
+    "ownerMfaEnrolled": true,
+    "calendarTask": {
+      "status": "DONE",
+      "version": 3
+    },
+    "health": "UP",
+    "anonymousCalendarBlocked": true,
+    "anonymousOptionsBlocked": true,
+    "anonymousParentOptionsBlocked": true,
+    "anonymousRelationshipsBlocked": true,
+    "verifiedDatabaseBackup": "/opt/myaaptha-beta/runtime/release-backups/20261209T023646179983Z.dump"
+  },
+  "androidPublication": {
+    "releaseId": 474595886,
+    "tag": "android-beta-20261208-parent-families",
+    "releaseUrl": "https://github.com/SreeS31/MyAaptha/releases/tag/android-beta-20261208-parent-families",
+    "assetId": 853323472,
+    "apkUrl": "https://github.com/SreeS31/MyAaptha/releases/download/android-beta-20261208-parent-families/MyAaptha-Android-beta-20261208.apk",
+    "checksumUrl": "https://github.com/SreeS31/MyAaptha/releases/download/android-beta-20261208-parent-families/MyAaptha-Android-beta-20261208.apk.sha256",
+    "sha256": "e50fa6aff68a64fd563419a0c42320833994add3f83e178cd516519618368359",
+    "bytes": 224557401,
+    "version": "0.1.0",
+    "versionCode": 1,
+    "minimumAndroid": "7.0",
+    "package": "com.myaaptha.myaaptha_mobile",
+    "build": "debug-signed beta",
+    "sourceCommit": "0d4555e9a21a81869aa0929be270d6896c40fa83",
+    "publishedAtUtc": "2026-12-09T02:38:58.056852+00:00",
+    "publicDownloadVerified": true
+  }
+}
