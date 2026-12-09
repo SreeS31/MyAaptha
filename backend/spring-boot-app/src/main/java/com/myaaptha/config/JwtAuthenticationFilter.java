@@ -95,6 +95,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
       return true;
     }
 
+    // These endpoints authenticate only the narrowly scoped connector credential in their controller.
+    if ("POST".equalsIgnoreCase(request.getMethod()) && (path.equals("/api/work-connector/pair") || path.equals("/api/work-connector/poll") || path.matches("/api/work-connector/messages/[0-9a-fA-F-]{36}/(receipt|reply)"))) return true;
+
     if (PUBLIC_AUTH_PATHS.contains(path)) {
       return true;
     }

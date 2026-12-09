@@ -68,6 +68,9 @@ def run(jar, port, log_directory, dependency_checks=None):
                 session = request('/api/auth/login', 'POST', {'identifier': name, 'password': password})
                 return session
             first, second = member(), member()
+            request('/api/admin/work-chat',token=first['accessToken'],expected=403)
+            request('/api/work-connector/poll','POST',{},expected=401)
+            request('/api/work-connector/pair','POST',{'code':'A'*43},expected=401)
             request('/actuator/prometheus', expected=401)
             request('/actuator/prometheus', token=first['accessToken'], expected=403)
             request('/actuator/info', token=first['accessToken'], expected=403)

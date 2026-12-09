@@ -56,6 +56,8 @@ public class SecurityConfig {
         .requestMatchers("/api/auth/security-policy","/api/auth/phone/start","/api/auth/reset-password","/api/web-auth/login","/api/web-auth/refresh","/api/web-auth/logout","/api/web-auth/revoke","/api/auth/health", "/api/auth/login", "/api/auth/refresh", "/api/auth/logout", "/api/auth/revoke").permitAll()
         .requestMatchers(HttpMethod.GET, "/api/contact-organizer/oauth/callback/**").permitAll()
         .requestMatchers(HttpMethod.POST, "/api/users").permitAll()
+        .requestMatchers(HttpMethod.POST,"/api/work-connector/pair","/api/work-connector/poll","/api/work-connector/messages/*/receipt","/api/work-connector/messages/*/reply").permitAll()
+        .requestMatchers("/api/admin/work-chat","/api/admin/work-chat/**").hasRole("ADMIN")
         .requestMatchers("/api/admin/upload-levels", "/api/admin/upload-levels/**").hasRole("ADMIN")
           .requestMatchers("/api/admin/security/**", "/api/admin/project-inputs", "/api/admin/project-inputs/**").hasRole("ADMIN")
           .requestMatchers("/api/ai/help/admin/**", "/api/admin/launch-board", "/api/admin/launch-board/**", "/api/admin/access", "/api/admin/access/**").hasRole("ADMIN")
