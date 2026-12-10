@@ -731,6 +731,9 @@ export async function fetchAiExecutions(){return authenticatedRequest<AiActionEx
 export async function securityPolicy(){return request<{phoneVerificationRequired:boolean}>('/api/auth/security-policy',{skipAuth:true});}
 export async function requestPhoneCode(phoneNumber:string,captchaToken:string){return request<void>('/api/auth/phone/start',{method:'POST',body:JSON.stringify({phoneNumber,captchaToken}),skipAuth:true});}
 export async function resetPassword(phoneNumber:string,verificationCode:string,password:string){return request<void>('/api/auth/reset-password',{method:'POST',body:JSON.stringify({phoneNumber,verificationCode,password}),skipAuth:true});}
+export const emailInvitationPolicy=()=>request<{configured:boolean;codeLifetimeMinutes:number}>('/api/auth/email-invitation/policy',{skipAuth:true});
+export const startEmailInvitation=(email:string)=>request<void>('/api/auth/email-invitation/start',{method:'POST',body:JSON.stringify({email}),skipAuth:true});
+export const claimEmailInvitation=(email:string,code:string,username:string,password:string)=>request<void>('/api/auth/email-invitation/claim',{method:'POST',body:JSON.stringify({email,code,username,password}),skipAuth:true});
 
 export type ApplicationSettings = {
   discoverable:boolean; shareConnections:boolean; shareInterests:boolean; intelligentSearch:boolean;

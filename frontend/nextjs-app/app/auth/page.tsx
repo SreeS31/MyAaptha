@@ -117,6 +117,7 @@ function AuthForm() {
             />
           </label>
           <label><span>Authenticator code (administrators)</span><input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={otpCode} onChange={e=>setOtpCode(e.target.value)}/></label>
+          <Link href="/activate-invitation">Added to a relationship tree? Activate with email</Link>
           <Link href="/recover-account">Forgot password or need to verify your account?</Link>
           <button className="btn btn-primary" type="submit" disabled={isSubmitting}>
             {isSubmitting ? 'Signing in...' : 'Continue'}

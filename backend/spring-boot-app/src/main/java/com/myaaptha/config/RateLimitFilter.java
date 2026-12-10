@@ -27,6 +27,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
   protected void doFilterInternal(HttpServletRequest request,HttpServletResponse response,FilterChain chain)throws IOException,ServletException {
     String path=request.getRequestURI();
     boolean auth=path.startsWith("/api/web-auth/")||java.util.Set.of("/api/auth/phone/start","/api/auth/reset-password","/api/auth/login","/api/auth/refresh","/api/auth/logout","/api/auth/revoke").contains(path)||("POST".equals(request.getMethod())&&path.equals("/api/users"));
+    auth=auth||path.startsWith("/api/auth/email-invitation/");
     int limit=auth?authLimit:apiLimit;String ip=request.getRemoteAddr();
     var principal=org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
     String subject=!auth&&principal!=null&&principal.isAuthenticated()?"user:"+principal.getName():"ip:"+ip;

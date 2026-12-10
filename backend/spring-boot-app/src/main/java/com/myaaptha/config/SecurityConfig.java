@@ -50,6 +50,8 @@ public class SecurityConfig {
         .httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).preload(true).maxAgeInSeconds(63072000)))
       .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
       .authorizeHttpRequests(auth -> auth
+        .requestMatchers(HttpMethod.GET,"/api/auth/email-invitation/policy").permitAll()
+        .requestMatchers(HttpMethod.POST,"/api/auth/email-invitation/start","/api/auth/email-invitation/claim").permitAll()
         .requestMatchers("/actuator/health", "/actuator/health/liveness", "/actuator/health/readiness").permitAll()
         .requestMatchers(HttpMethod.GET,"/actuator/prometheus").hasAnyRole("ADMIN","METRICS")
         .requestMatchers("/actuator","/actuator/**").hasRole("ADMIN")

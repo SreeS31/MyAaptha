@@ -23,7 +23,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
   String user=account(false),admin=account(true);
   mvc.perform(get("/api/admin/project-inputs").header("Authorization",user)).andExpect(status().isForbidden());
   mvc.perform(post("/api/admin/project-inputs/meta").header("Authorization",user).contentType(MediaType.APPLICATION_JSON).content("{\"values\":{},\"version\":0}")).andExpect(status().isForbidden());
-  var initial=mvc.perform(get("/api/admin/project-inputs").header("Authorization",admin)).andExpect(status().isOk()).andReturn();assertThat(json.readTree(initial.getResponse().getContentAsString()).size()).isEqualTo(6);
+  var initial=mvc.perform(get("/api/admin/project-inputs").header("Authorization",admin)).andExpect(status().isOk()).andReturn();assertThat(json.readTree(initial.getResponse().getContentAsString()).size()).isEqualTo(7);
   db.update("DELETE FROM project_input_tasks WHERE task_key='meta'");
   for(var values:List.of(Map.of("credentials","actual-secret-value"),Map.of("unexpected","value"),Map.of("appId","secret-not-id")))mvc.perform(post("/api/admin/project-inputs/meta").header("Authorization",admin).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("values",values,"version",0)))).andExpect(status().isBadRequest());
   var values=Map.of("status","App created","appId","1234567890","accountType","Creator","credentials","projects/test-project/secrets/meta/versions/latest");

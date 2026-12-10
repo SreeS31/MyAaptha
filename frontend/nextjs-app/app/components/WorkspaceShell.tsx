@@ -105,7 +105,7 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
   const [ownerAccess,setOwnerAccess]=useState(false);
   const [openGroups,setOpenGroups]=useState<Record<string,boolean>>({});
   useEffect(()=>{let active=true;if(hasAuthSession())void fetchSessionProfile().then(async user=>{if(!active)return;setIsAdmin(user.role==='ADMIN');try{const value=await authenticatedRequest<{invited:boolean;owner?:boolean}>('/api/account/admin-enrollment');if(active){setAdminInvitation(user.role!=='ADMIN'&&value.invited===true);setOwnerAccess(value.owner===true);}}catch{if(active){setAdminInvitation(false);setOwnerAccess(false);}}}).catch(()=>{if(active){setIsAdmin(false);setAdminInvitation(false);setOwnerAccess(false);}});return()=>{active=false;};},[pathname]);
-  const isPublic = ['/', '/auth', '/recover-account', '/verify-phone', '/download'].includes(pathname);
+  const isPublic = ['/', '/auth', '/activate-invitation', '/recover-account', '/verify-phone', '/download'].includes(pathname);
 
   useEffect(() => {
     setExpanded(window.localStorage.getItem('myaaptha.sidebar.expanded') !== 'false');

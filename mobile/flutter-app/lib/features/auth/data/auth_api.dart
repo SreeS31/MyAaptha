@@ -14,6 +14,20 @@ class AuthApi {
       : _apiClient = apiClient ?? ApiClient(baseUrl: AppConfig.apiBaseUrl);
 
   final ApiClient _apiClient;
+  Future<bool> emailInvitationConfigured() async {
+    final response=await _apiClient.get('/api/auth/email-invitation/policy');
+    if(!response.isSuccess)throw AuthApiException(_message(response,'Could not check email activation'));
+    final data=response.decodeJson();
+    return data is Map && data['configured']==true;
+  }
+  Future<void> startEmailInvitation(String email) async {
+    final response=await _apiClient.post('/api/auth/email-invitation/start',{'email':email.trim()});
+    if(!response.isSuccess)throw AuthApiException(_message(response,'Could not send email code'));
+  }
+  Future<void> claimEmailInvitation(String email,String code,String username,String password) async {
+    final response=await _apiClient.post('/api/auth/email-invitation/claim',{'email':email.trim(),'code':code.trim(),'username':username.trim(),'password':password});
+    if(!response.isSuccess)throw AuthApiException(_message(response,'Could not activate invitation'));
+  }
   Future<PhoneVerificationPolicy> securityPolicy() async {
     final response=await _apiClient.get('/api/auth/security-policy');
     if(!response.isSuccess)throw AuthApiException(_message(response,'Could not load account security policy'));

@@ -3,6 +3,7 @@ import 'package:myaaptha_mobile/features/auth/data/session_store.dart';
 import 'package:myaaptha_mobile/features/auth/models/auth_models.dart';
 import 'package:flutter/material.dart';
 import 'account_recovery_screen.dart';
+import 'email_invitation_screen.dart';
 
 enum AuthMode { signIn, signUp }
 
@@ -402,6 +403,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 else const Text('Phone verification is not configured. Registration is temporarily unavailable.'),
                 TextFormField(controller:_verificationController,keyboardType:TextInputType.number,maxLength:10,autofillHints:const [AutofillHints.oneTimeCode],decoration:const InputDecoration(labelText:'SMS verification code'),validator:(value)=>!isSignUp||_policy?.required!=true?null:value==null||!RegExp(r'^\d{4,10}$').hasMatch(value.trim())?'Enter the SMS code':null),
               ],
+              if(!isSignUp)TextButton(onPressed:_loading?null:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>EmailInvitationScreen(api:_authApi))),child:const Text('Added to a tree? Activate with email')),
               if(!isSignUp)TextButton(onPressed:_loading?null:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>AccountRecoveryScreen(api:_authApi))),child:const Text('Forgot password?')),
               if (!isSignUp) TextFormField(
                 controller: _otpController,
