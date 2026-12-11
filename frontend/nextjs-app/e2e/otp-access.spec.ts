@@ -4,6 +4,7 @@ async function mock(page:Page){
  await page.route('**/api/**',async route=>{const path=new URL(route.request().url()).pathname;
   if(route.request().method()==='POST')requests.push({path,body:route.request().postDataJSON()});
   if(path==='/api/auth/otp/policy')return route.fulfill({json:{enabled:true,email:true,sms:true,smsPurposes:['REGISTER','LOGIN','RECOVER','VERIFY'],expiryMinutes:10}});
+  if(path==='/api/auth/security-policy')return route.fulfill({json:{phoneVerificationRequired:false,verifiedAccessEnabled:true}});
   if(path.endsWith('/start'))return route.fulfill({json:{challengeId:'11111111-1111-1111-1111-111111111111'}});
   if(path==='/api/web-auth/otp-login')return route.fulfill({json:{expiresIn:900}});
   if(path.endsWith('/register'))return route.fulfill({json:{userId:88}});
@@ -31,4 +32,7 @@ test('SMS password recovery keeps its purpose and uses country-code number',asyn
 test('contact verification never allows entering somebody else recipient',async({page})=>{
  const requests=await mock(page);await page.addInitScript(()=>localStorage.setItem('myaaptha.web-session.metadata',JSON.stringify({expiresIn:3600,receivedAtEpochMs:Date.now(),expiresAtEpochMs:Date.now()+3600000})));
  await page.goto('/verify-contact');await expect(page.getByRole('button',{name:'Send verification code'})).toBeEnabled();await expect(page.getByLabel('Email address',{exact:true})).toHaveCount(0);await page.getByRole('button',{name:'Send verification code'}).click();await page.getByLabel('Verification code',{exact:true}).fill('123456');await page.getByRole('button',{name:'Verify and continue'}).click();await expect(page.getByRole('status')).toContainText('Contact verified');expect(requests.find(r=>r.path.includes('contact-verification/start'))?.body).toEqual({channel:'EMAIL'});
+});
+test('existing forgot-password URL offers the new verification flow',async({page})=>{
+ await mock(page);await page.goto('/recover-account');await expect(page.getByRole('heading',{name:'Reset password'})).toBeVisible();await expect(page.getByLabel('Send code by')).toBeVisible();await expect(page.getByRole('button',{name:'Send verification code'})).toBeEnabled();
 });

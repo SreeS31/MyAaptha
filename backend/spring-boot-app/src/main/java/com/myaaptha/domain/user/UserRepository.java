@@ -11,6 +11,12 @@ import org.springframework.data.repository.query.Param;
 
 @Repository
 public interface UserRepository extends JpaRepository<UserEntity, Long> {
+  @Query("select u.id from UserEntity u where u.email=:email")
+  Optional<Long> loginIdByEmail(@Param("email") String email);
+  @Query("select u.id from UserEntity u where u.phoneNumber=:phone")
+  Optional<Long> loginIdByPhone(@Param("phone") String phone);
+  @Query("select u.id from UserEntity u where lower(u.username)=lower(:username)")
+  Optional<Long> loginIdByUsername(@Param("username") String username);
   @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
   @Query("select u from UserEntity u where u.id=:id")
   Optional<UserEntity> lockForTreeEdit(@Param("id") Long id);

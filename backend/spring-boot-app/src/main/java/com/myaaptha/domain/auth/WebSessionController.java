@@ -22,7 +22,7 @@ public class WebSessionController {
     return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(java.util.Map.of("expiresIn",tokens.getExpiresIn()));
   }
   @org.springframework.beans.factory.annotation.Autowired private OtpAccess otpAccess;
-  @PostMapping("/otp-login") public ResponseEntity<?> otpLogin(@Valid @RequestBody OtpAccessController.Complete input,HttpServletResponse response){
+  @PostMapping("/otp-login") @org.springframework.transaction.annotation.Transactional public ResponseEntity<?> otpLogin(@Valid @RequestBody OtpAccessController.Complete input,HttpServletResponse response){
     return session(auth.verifiedMemberSession(otpAccess.login(input.challengeId(),input.code())),response);
   }
   private AuthRefreshRequest refreshRequest(HttpServletRequest request){var body=new AuthRefreshRequest();body.setRefreshToken(cookieValue(request,secure?REFRESH:REFRESH.replace("__Host-","")));if(body.getRefreshToken()==null)throw new IllegalArgumentException("Session missing");return body;}

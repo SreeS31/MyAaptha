@@ -64,10 +64,11 @@ public class AuthService {
     }
 
     String normalizedIdentifier = identifier.trim();
-    UserEntity user = (verification.required()?java.util.Optional.<UserEntity>empty():userRepository.findByEmail(normalizedIdentifier.toLowerCase()))
-      .or(() -> userRepository.findByPhoneNumber(normalizePhoneNumber(normalizedIdentifier)))
-      .or(() -> userRepository.findByUsernameIgnoreCase(normalizedIdentifier))
+    Long loginId = (verification.required()?java.util.Optional.<Long>empty():userRepository.loginIdByEmail(normalizedIdentifier.toLowerCase(java.util.Locale.ROOT)))
+      .or(() -> userRepository.loginIdByPhone(normalizePhoneNumber(normalizedIdentifier)))
+      .or(() -> userRepository.loginIdByUsername(normalizedIdentifier))
       .orElseThrow(() -> new IllegalArgumentException("Invalid username, email, phone number, or password"));
+    UserEntity user=userRepository.lockForTreeEdit(loginId).orElseThrow(()->new IllegalArgumentException("Account unavailable"));
 
     if (!"ACTIVE".equals(user.getAccountStatus())) {
       throw new IllegalArgumentException("This profile cannot sign in");
@@ -86,6 +87,9 @@ public class AuthService {
     Claims claims = jwtTokenService.parseAndValidate(request.getRefreshToken(), "refresh");
     Long userId = Long.parseLong(claims.getSubject());
 
+    // Lock account before its session row, matching reset's lock order.
+    UserEntity user = userRepository.lockForTreeEdit(userId)
+      .orElseThrow(() -> new IllegalArgumentException("User not found"));
     AuthTokenEntity storedToken = authTokenRepository.findByToken(tokenFingerprint(request.getRefreshToken()))
       .orElseThrow(() -> new IllegalArgumentException("Refresh token not recognized"));
 
@@ -97,9 +101,6 @@ public class AuthService {
     if (!"refresh".equals(storedToken.getTokenType()) || !userId.equals(storedToken.getUserId())) {
       throw new IllegalArgumentException("Invalid refresh token context");
     }
-
-    UserEntity user = userRepository.findById(userId)
-      .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
     if(verification.required()&&!user.isPhoneVerified())throw new IllegalArgumentException("Verified account required");
     if(!"ACTIVE".equals(user.getAccountStatus()))throw new IllegalArgumentException("This profile cannot sign in");
@@ -141,7 +142,7 @@ public class AuthService {
   }
 
   public AuthTokenResponse verifiedMemberSession(Long userId) {
-    UserEntity user=userRepository.findById(userId).orElseThrow(()->new IllegalArgumentException("Account unavailable"));
+    UserEntity user=userRepository.lockForTreeEdit(userId).orElseThrow(()->new IllegalArgumentException("Account unavailable"));
     if(!"ACTIVE".equals(user.getAccountStatus())||!"USER".equals(user.getRole())||!"ACCOUNT".equals(user.getIdentityType()))
       throw new IllegalArgumentException("Use normal sign-in for this account");
     if(verification.required()&&!user.isPhoneVerified())throw new IllegalArgumentException("Phone verification is required by account policy");

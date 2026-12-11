@@ -18,7 +18,7 @@ existing HttpOnly cookie session; native sign-in uses secure token storage.
   Verify email / mobile**. This sends to their current account contact only.
 - The email-verification migration trusts only existing `EMAIL_VERIFIED` claims;
   it does not mark every historical email or phone as verified.
-- Changing a saved email/phone through user administration clears that contact's
+- Changing a saved email/phone through profile editing or user administration clears that contact's
   verification flag. Verification does not prove ownership of another contact.
 - Password reset revokes all existing refresh sessions (and therefore their
   associated access sessions). A changed password/contact invalidates old codes.

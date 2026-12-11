@@ -74,8 +74,9 @@ public class UserService {
     return toDto(userRepository.save(entity));
   }
 
+  @org.springframework.transaction.annotation.Transactional
   public UserDto updateUser(Long id, CreateUserRequest request) {
-    UserEntity entity = userRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("User not found"));
+    UserEntity entity = userRepository.lockForTreeEdit(id).orElseThrow(() -> new IllegalArgumentException("User not found"));
     String username = requireValue(request.getUsername(), "Username");
     String email = optionalEmail(request.getEmail());
     String phoneNumber = normalizePhoneNumber(request.getPhoneNumber());

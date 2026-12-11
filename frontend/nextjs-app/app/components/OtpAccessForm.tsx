@@ -4,8 +4,8 @@ import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {otpPolicy,startAccessCode,finishAccessCode,type OtpPurpose} from '../lib/api';
 import CountryPhoneInput from './CountryPhoneInput';
-export default function OtpAccessForm({own=false}:{own?:boolean}){
- const router=useRouter();const [purpose,setPurpose]=useState<OtpPurpose>(own?'VERIFY':'LOGIN'),[channel,setChannel]=useState<'EMAIL'|'SMS'>('EMAIL');
+export default function OtpAccessForm({own=false,initialPurpose='LOGIN'}:{own?:boolean;initialPurpose?:OtpPurpose}){
+ const router=useRouter();const [purpose,setPurpose]=useState<OtpPurpose>(own?'VERIFY':initialPurpose),[channel,setChannel]=useState<'EMAIL'|'SMS'>('EMAIL');
  const [policy,setPolicy]=useState<Awaited<ReturnType<typeof otpPolicy>>|null>(null),[destination,setDestination]=useState(''),[challenge,setChallenge]=useState(''),[code,setCode]=useState(''),[username,setUsername]=useState(''),[password,setPassword]=useState(''),[name,setName]=useState(''),[busy,setBusy]=useState(false),[done,setDone]=useState(false),[message,setMessage]=useState('');
  useEffect(()=>{if(!own){const p=new URLSearchParams(window.location.search).get('purpose');if(p==='REGISTER'||p==='RECOVER')setPurpose(p);}void otpPolicy().then(value=>{setPolicy(value);if(!value.email&&value.sms)setChannel('SMS');}).catch(()=>setMessage('Could not check verification availability. Refresh to try again.'));},[own]);
  function reset(){setChallenge('');setCode('');setPassword('');setDone(false);setMessage('');}

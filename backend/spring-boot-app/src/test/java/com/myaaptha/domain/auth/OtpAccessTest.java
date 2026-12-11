@@ -76,4 +76,10 @@ class OtpAccessTest {
   @Test void verifiedModeBlocksUnverifiedLegacyRegistration()throws Exception{
     post("/api/users",Map.of("username","unverified_bypass","phoneNumber","+15555551001","password","Secret12345")).andExpect(status().isBadRequest());
   }
+  @Test void editingProfileEmailRequiresVerificationAgainAndInvalidatesOutstandingCodes()throws Exception{
+    var user=person("ACTIVE",true);String token=passwordLogin(user);String old=start("EMAIL","LOGIN",user.getEmail());var oldCode=complete(old,user.getEmail());String replacement=address();
+    mvc.perform(put("/api/profile/me").header("Authorization","Bearer "+token).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("firstName","Existing name","email",replacement.toUpperCase(Locale.ROOT),"photos",List.of())))).andExpect(status().isOk());
+    var saved=users.findById(user.getId()).orElseThrow();assertThat(saved.getEmail()).isEqualTo(replacement);assertThat(saved.isEmailVerified()).isFalse();assertThat(saved.isPhoneVerified()).isTrue();
+    post("/api/auth/otp/login",oldCode).andExpect(status().isBadRequest());start("EMAIL","RECOVER",replacement);assertThat(codes).doesNotContainKey(replacement);
+  }
 }

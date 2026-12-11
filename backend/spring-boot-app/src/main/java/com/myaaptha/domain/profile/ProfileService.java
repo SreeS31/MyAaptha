@@ -16,7 +16,13 @@ public class ProfileService {
   public ProfileService(UserProfileRepository profiles, UserRepository users,ProfileMediaStorage storage){this.profiles=profiles;this.users=users;this.storage=storage;}
   @Transactional(readOnly=true) public UserProfileDto get(Long userId){return dto(user(userId),profiles.findById(userId).orElseGet(()->blank(userId)));}
   public UserProfileDto save(Long userId,UserProfileDto d){
-    UserEntity u=user(userId); u.setFirstName(clean(d.firstName()));u.setSurname(clean(d.surname()));u.setEmail(clean(d.email()));u.setLocation(clean(d.location()));users.save(u);
+    UserEntity u=users.lockForTreeEdit(userId).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"User not found"));
+    String email=clean(d.email());if(email!=null){email=email.toLowerCase(java.util.Locale.ROOT);if(email.length()>254||!email.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+"))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Enter a valid email address");}
+    if(!java.util.Objects.equals(email,u.getEmail())){
+      if(email!=null&&users.existsByEmail(email))throw new ResponseStatusException(HttpStatus.CONFLICT,"Email is already in use");
+      u.setEmailVerified(false);
+    }
+    u.setFirstName(clean(d.firstName()));u.setSurname(clean(d.surname()));u.setEmail(email);u.setLocation(clean(d.location()));users.save(u);
     UserProfileEntity p=profiles.findById(userId).orElseGet(()->blank(userId));
     p.setDateOfBirth(clean(d.dateOfBirth()));p.setGender(clean(d.gender()));p.setBio(clean(d.bio()));p.setAddressLine1(clean(d.addressLine1()));p.setAddressLine2(clean(d.addressLine2()));p.setCity(clean(d.city()));p.setState(clean(d.state()));p.setPostalCode(clean(d.postalCode()));p.setCountry(clean(d.country()));
     p.setAlternatePhone(clean(d.alternatePhone()));p.setWebsite(clean(d.website()));p.setWhatsapp(clean(d.whatsapp()));p.setLinkedin(clean(d.linkedin()));p.setFacebook(clean(d.facebook()));p.setInstagram(clean(d.instagram()));p.setXHandle(clean(d.xHandle()));
