@@ -16,6 +16,7 @@ import com.myaaptha.domain.user.model.UserEntity;
 public class UserService {
   @org.springframework.beans.factory.annotation.Value("${MYAAPTHA_VERIFIED_ACCESS_ENABLED:false}")
   private boolean verifiedAccessEnabled;
+  @org.springframework.beans.factory.annotation.Autowired private com.myaaptha.domain.auth.AuthTokenRepository sessions;
   private final UserRepository userRepository;
   private final PasswordEncoder passwordEncoder;
   private final com.myaaptha.domain.auth.PhoneVerificationService verification;
@@ -92,6 +93,7 @@ public class UserService {
     }
 
     entity.setUsername(username);
+    if(!java.util.Objects.equals(email,entity.getEmail())||!java.util.Objects.equals(phoneNumber,entity.getPhoneNumber()))sessions.deleteByUserIdAndTokenType(id,"refresh");
     if(!java.util.Objects.equals(email,entity.getEmail()))entity.setEmailVerified(false);
     if(!java.util.Objects.equals(phoneNumber,entity.getPhoneNumber()))entity.setPhoneVerified(false);
     entity.setEmail(email);

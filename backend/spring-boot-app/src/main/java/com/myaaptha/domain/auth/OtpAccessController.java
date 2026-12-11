@@ -23,7 +23,10 @@ public class OtpAccessController {
   @PostMapping("/api/auth/otp/register") public ResponseEntity<?> register(@Valid @RequestBody Complete input){return response(Map.of("userId",access.register(input.challengeId(),input.code(),input.username(),input.password(),input.name())));}
   @PostMapping("/api/auth/otp/login") @org.springframework.transaction.annotation.Transactional public ResponseEntity<?> login(@Valid @RequestBody Complete input){return response(auth.verifiedMemberSession(access.login(input.challengeId(),input.code())));}
   @PostMapping("/api/auth/otp/recover") public ResponseEntity<?> recover(@Valid @RequestBody Complete input){access.recover(input.challengeId(),input.code(),input.password());return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();}
-  @PostMapping("/api/account/contact-verification/start") public ResponseEntity<?> ownStart(Principal principal,@Valid @RequestBody Channel input,HttpServletRequest request){return response(Map.of("challengeId",access.startOwn(Long.valueOf(principal.getName()),input.channel(),request.getRemoteAddr()),"expiryMinutes","SMS".equals(input.channel())?5:10));}
+  @PostMapping("/api/account/contact-verification/start") public ResponseEntity<?> ownStart(Principal principal,@Valid @RequestBody Channel input,HttpServletRequest request){
+    String session=principal instanceof org.springframework.security.core.Authentication a&&a.getDetails() instanceof String sid?sid:null;
+    return response(Map.of("challengeId",access.startOwn(Long.valueOf(principal.getName()),input.channel(),request.getRemoteAddr(),session),"expiryMinutes","SMS".equals(input.channel())?5:10));
+  }
   @PostMapping("/api/account/contact-verification/complete") public ResponseEntity<?> ownComplete(Principal principal,@Valid @RequestBody Complete input){access.verifyOwn(Long.valueOf(principal.getName()),input.challengeId(),input.code());return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();}
   private ResponseEntity<?> response(Object value){return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(value);}
 }

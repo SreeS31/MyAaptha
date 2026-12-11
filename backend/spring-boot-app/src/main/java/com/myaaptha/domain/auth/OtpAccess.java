@@ -88,8 +88,10 @@ public class OtpAccess {
     }
     return id;
   }
-  public String startOwn(Long principal,String channel,String ip){
-    var user=users.findById(principal).orElseThrow(this::invalid);
+  @Transactional public String startOwn(Long principal,String channel,String ip,String sessionId){
+    var user=users.lockForTreeEdit(principal).orElseThrow(this::invalid);
+    if(sessionId==null||!sessions.activeSession(sessionId,principal,user.getRole(),java.time.Instant.now()))
+      throw error(HttpStatus.UNAUTHORIZED,"Sign in again before verifying a changed contact.");
     return start(channel,"VERIFY","EMAIL".equals(channel)?user.getEmail():user.getPhoneNumber(),ip,principal);
   }
   private Challenge check(String id,String code,String purpose,Long principal){

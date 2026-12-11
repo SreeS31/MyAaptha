@@ -19,7 +19,7 @@ existing HttpOnly cookie session; native sign-in uses secure token storage.
 - The email-verification migration trusts only existing `EMAIL_VERIFIED` claims;
   it does not mark every historical email or phone as verified.
 - Changing a saved email/phone through profile editing or user administration clears that contact's
-  verification flag. Verification does not prove ownership of another contact.
+  verification flag and revokes existing sessions. Sign in with the current password before verifying the changed contact. In-flight requests must still have an active session before a new contact code can be issued. Verification does not prove ownership of another contact.
 - Password reset revokes all existing refresh sessions (and therefore their
   associated access sessions). A changed password/contact invalidates old codes.
 

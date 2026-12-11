@@ -13,6 +13,7 @@ import com.myaaptha.domain.user.model.UserEntity;
 public class ProfileService {
   private final UserProfileRepository profiles; private final UserRepository users;
   private final ProfileMediaStorage storage;
+  @org.springframework.beans.factory.annotation.Autowired private com.myaaptha.domain.auth.AuthTokenRepository sessions;
   public ProfileService(UserProfileRepository profiles, UserRepository users,ProfileMediaStorage storage){this.profiles=profiles;this.users=users;this.storage=storage;}
   @Transactional(readOnly=true) public UserProfileDto get(Long userId){return dto(user(userId),profiles.findById(userId).orElseGet(()->blank(userId)));}
   public UserProfileDto save(Long userId,UserProfileDto d){
@@ -21,6 +22,7 @@ public class ProfileService {
     if(!java.util.Objects.equals(email,u.getEmail())){
       if(email!=null&&users.existsByEmail(email))throw new ResponseStatusException(HttpStatus.CONFLICT,"Email is already in use");
       u.setEmailVerified(false);
+      sessions.deleteByUserIdAndTokenType(userId,"refresh");
     }
     u.setFirstName(clean(d.firstName()));u.setSurname(clean(d.surname()));u.setEmail(email);u.setLocation(clean(d.location()));users.save(u);
     UserProfileEntity p=profiles.findById(userId).orElseGet(()->blank(userId));

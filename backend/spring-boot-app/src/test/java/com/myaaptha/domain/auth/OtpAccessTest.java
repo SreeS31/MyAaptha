@@ -23,6 +23,7 @@ import org.springframework.test.web.servlet.*;
 @SpringBootTest(properties="MYAAPTHA_VERIFIED_ACCESS_ENABLED=true") @AutoConfigureMockMvc
 class OtpAccessTest {
   @Autowired MockMvc mvc;@Autowired ObjectMapper json;@Autowired UserRepository users;@Autowired PasswordEncoder encoder;@Autowired EphemeralState state;
+  @Autowired OtpAccess access;
   @MockitoBean InvitationEmailSender email;@MockitoBean Msg91Otp sms;
   Map<String,String> codes=new ConcurrentHashMap<>();String ip;
   @BeforeEach void setup(){ip="otp-"+UUID.randomUUID();when(email.configured()).thenReturn(true);when(sms.configured()).thenReturn(true);when(sms.configured(anyString())).thenReturn(true);when(sms.purposes()).thenReturn(List.of("REGISTER","LOGIN","RECOVER","VERIFY"));
@@ -80,6 +81,8 @@ class OtpAccessTest {
     var user=person("ACTIVE",true);String token=passwordLogin(user);String old=start("EMAIL","LOGIN",user.getEmail());var oldCode=complete(old,user.getEmail());String replacement=address();
     mvc.perform(put("/api/profile/me").header("Authorization","Bearer "+token).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("firstName","Existing name","email",replacement.toUpperCase(Locale.ROOT),"photos",List.of())))).andExpect(status().isOk());
     var saved=users.findById(user.getId()).orElseThrow();assertThat(saved.getEmail()).isEqualTo(replacement);assertThat(saved.isEmailVerified()).isFalse();assertThat(saved.isPhoneVerified()).isTrue();
+    mvc.perform(get("/api/auth/me").header("Authorization","Bearer "+token)).andExpect(status().isUnauthorized());
+    assertThatThrownBy(()->access.startOwn(user.getId(),"EMAIL",ip,"revoked-session")).isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
     post("/api/auth/otp/login",oldCode).andExpect(status().isBadRequest());start("EMAIL","RECOVER",replacement);assertThat(codes).doesNotContainKey(replacement);
   }
 }
