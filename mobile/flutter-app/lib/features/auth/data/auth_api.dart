@@ -4,8 +4,9 @@ import 'package:myaaptha_mobile/features/auth/models/auth_models.dart';
 import 'package:flutter/foundation.dart';
 
 class PhoneVerificationPolicy {
-  const PhoneVerificationPolicy({required this.required,required this.configured,this.verificationUri});
+  const PhoneVerificationPolicy({required this.required,required this.configured,this.verificationUri,this.verifiedAccessEnabled=false});
   final bool required,configured;
+  final bool verifiedAccessEnabled;
   final Uri? verificationUri;
 }
 
@@ -14,6 +15,22 @@ class AuthApi {
       : _apiClient = apiClient ?? ApiClient(baseUrl: AppConfig.apiBaseUrl);
 
   final ApiClient _apiClient;
+  Future<Map<String,dynamic>> otpPolicy() async {
+    final response=await _apiClient.get('/api/auth/otp/policy');
+    if(!response.isSuccess)throw AuthApiException(_message(response,'Could not load verification options'));
+    return Map<String,dynamic>.from(response.decodeJson() as Map);
+  }
+  Future<String> startOtp(String channel,String purpose,String destination) async {
+    final response=await _apiClient.post(purpose=='VERIFY'?'/api/account/contact-verification/start':'/api/auth/otp/start',{'channel':channel,if(purpose!='VERIFY')'purpose':purpose,if(purpose!='VERIFY')'destination':destination.trim()});
+    if(!response.isSuccess)throw AuthApiException(_message(response,'Could not send code'));
+    return (response.decodeJson() as Map)['challengeId'] as String;
+  }
+  Future<AuthTokenBundle?> finishOtp(String purpose,Map<String,dynamic> body) async {
+    final path=purpose=='VERIFY'?'/api/account/contact-verification/complete':'/api/auth/otp/${purpose=='REGISTER'?'register':purpose=='RECOVER'?'recover':'login'}';
+    final response=await _apiClient.post(path,body);
+    if(!response.isSuccess)throw AuthApiException(_message(response,'Verification failed'));
+    return purpose=='LOGIN'?AuthTokenBundle.fromJson(Map<String,dynamic>.from(response.decodeJson() as Map)):null;
+  }
   Future<bool> emailInvitationConfigured() async {
     final response=await _apiClient.get('/api/auth/email-invitation/policy');
     if(!response.isSuccess)throw AuthApiException(_message(response,'Could not check email activation'));
@@ -42,7 +59,7 @@ class AuthApi {
       final api=Uri.parse(_apiClient.baseUrl);
       if(!kReleaseMode&&{'localhost','127.0.0.1'}.contains(uri.host)&&api.host=='10.0.2.2')uri=uri.replace(host:api.host);
     }
-    return PhoneVerificationPolicy(required:data['phoneVerificationRequired'] as bool,configured:configured,verificationUri:uri);
+    return PhoneVerificationPolicy(required:data['phoneVerificationRequired'] as bool,configured:configured,verificationUri:uri,verifiedAccessEnabled:data['verifiedAccessEnabled']==true);
   }
   Future<void> resetPassword(String phone,String code,String password) async {
     final response=await _apiClient.post('/api/auth/reset-password',{'phoneNumber':phone.trim(),'verificationCode':code.trim(),'password':password});

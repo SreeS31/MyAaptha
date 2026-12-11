@@ -14,6 +14,8 @@ import com.myaaptha.domain.user.model.UserEntity;
 
 @Service
 public class UserService {
+  @org.springframework.beans.factory.annotation.Value("${MYAAPTHA_VERIFIED_ACCESS_ENABLED:false}")
+  private boolean verifiedAccessEnabled;
   private final UserRepository userRepository;
   private final PasswordEncoder passwordEncoder;
   private final com.myaaptha.domain.auth.PhoneVerificationService verification;
@@ -32,6 +34,7 @@ public class UserService {
   }
 
   public UserDto createUser(CreateUserRequest request) {
+    if(verifiedAccessEnabled)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Use verified SMS or email registration.");
     String username = requireValue(request.getUsername(), "Username");
     String email = optionalEmail(request.getEmail());
     String phoneNumber = normalizePhoneNumber(request.getPhoneNumber());
@@ -83,11 +86,13 @@ public class UserService {
     if (email != null && !email.equals(entity.getEmail()) && userRepository.existsByEmail(email)) {
       throw new ResponseStatusException(HttpStatus.CONFLICT, "Email is already in use");
     }
-    if (!entity.getPhoneNumber().equals(phoneNumber) && userRepository.existsByPhoneNumber(phoneNumber)) {
+    if (!java.util.Objects.equals(entity.getPhoneNumber(),phoneNumber) && userRepository.existsByPhoneNumber(phoneNumber)) {
       throw new ResponseStatusException(HttpStatus.CONFLICT, "This mobile number already belongs to an existing user. Search for them and add only the relationship.");
     }
 
     entity.setUsername(username);
+    if(!java.util.Objects.equals(email,entity.getEmail()))entity.setEmailVerified(false);
+    if(!java.util.Objects.equals(phoneNumber,entity.getPhoneNumber()))entity.setPhoneVerified(false);
     entity.setEmail(email);
     entity.setPhoneNumber(phoneNumber);
     entity.setFirstName(optionalText(request.getFirstName()));

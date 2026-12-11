@@ -21,6 +21,10 @@ public class WebSessionController {
     cookie(response,REFRESH,tokens.getRefreshToken(),"/",Duration.ofDays(refreshDays));
     return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(java.util.Map.of("expiresIn",tokens.getExpiresIn()));
   }
+  @org.springframework.beans.factory.annotation.Autowired private OtpAccess otpAccess;
+  @PostMapping("/otp-login") public ResponseEntity<?> otpLogin(@Valid @RequestBody OtpAccessController.Complete input,HttpServletResponse response){
+    return session(auth.verifiedMemberSession(otpAccess.login(input.challengeId(),input.code())),response);
+  }
   private AuthRefreshRequest refreshRequest(HttpServletRequest request){var body=new AuthRefreshRequest();body.setRefreshToken(cookieValue(request,secure?REFRESH:REFRESH.replace("__Host-","")));if(body.getRefreshToken()==null)throw new IllegalArgumentException("Session missing");return body;}
   private void clear(HttpServletResponse response){cookie(response,ACCESS,"","/",Duration.ZERO);cookie(response,REFRESH,"","/",Duration.ZERO);}
   private void cookie(HttpServletResponse response,String name,String value,String path,Duration age){response.addHeader(HttpHeaders.SET_COOKIE,ResponseCookie.from(secure?name:name.replace("__Host-",""),value).httpOnly(true).secure(secure).sameSite("Strict").path(path).maxAge(age).build().toString());}

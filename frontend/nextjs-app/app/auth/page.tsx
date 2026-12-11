@@ -19,7 +19,8 @@ function AuthForm() {
   const [otpCode,setOtpCode]=useState('');
   const [verificationCode,setVerificationCode]=useState('');
   const [verificationRequired,setVerificationRequired]=useState(true);
-  useEffect(()=>{void securityPolicy().then(value=>setVerificationRequired(value.phoneVerificationRequired)).catch(()=>{});},[]);
+  const [otpEnabled,setOtpEnabled]=useState(false);
+  useEffect(()=>{void securityPolicy().then(value=>{setVerificationRequired(value.phoneVerificationRequired);setOtpEnabled(value.verifiedAccessEnabled===true);}).catch(()=>{});},[]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [status, setStatus] = useState('Sign in with your MyAaptha account.');
   const [mode, setMode] = useState<'signin' | 'register'>('signin');
@@ -117,13 +118,14 @@ function AuthForm() {
             />
           </label>
           <label><span>Authenticator code (administrators)</span><input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={otpCode} onChange={e=>setOtpCode(e.target.value)}/></label>
-          <Link href="/activate-invitation">Added to a relationship tree? Activate with email</Link>
-          <Link href="/recover-account">Forgot password or need to verify your account?</Link>
+          {otpEnabled&&<Link href="/verify-access">Sign in with SMS or email</Link>}
+          {!otpEnabled&&<Link href="/activate-invitation">Added to a relationship tree? Activate with email</Link>}
+          <Link href={otpEnabled?'/verify-access?purpose=RECOVER':'/recover-account'}>Forgot password or need to verify your account?</Link>
           <button className="btn btn-primary" type="submit" disabled={isSubmitting}>
             {isSubmitting ? 'Signing in...' : 'Continue'}
           </button>
           </fieldset>
-        </form> : <form aria-busy={!ready||isSubmitting} onSubmit={handleRegistration} className="registration-form">
+        </form> : otpEnabled?<p><Link href="/verify-access?purpose=REGISTER">Create your account with SMS or email verification</Link></p>:<form aria-busy={!ready||isSubmitting} onSubmit={handleRegistration} className="registration-form">
           <fieldset disabled={!ready||isSubmitting} style={{display:'contents'}}>
           <div className="registration-row"><label><span>First name</span><input required value={profile.firstName} onChange={e => setProfile({...profile, firstName:e.target.value})} /></label><label><span>Surname</span><input required value={profile.surname} onChange={e => setProfile({...profile, surname:e.target.value})} /></label></div>
           <label><span>Username</span><input required value={profile.username} onChange={e => setProfile({...profile, username:e.target.value})} /></label>

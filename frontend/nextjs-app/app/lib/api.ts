@@ -728,7 +728,15 @@ export async function decideAiApproval(id:string,decision:'APPROVED'|'REJECTED',
 export type AiActionExecution={id:string;approvalId:string;status:'RUNNING'|'SUCCEEDED'|'FAILED';failureCode?:string|null;resultReference?:string|null;startedAt:string;completedAt?:string|null};
 export async function fetchAiExecutions(){return authenticatedRequest<AiActionExecution[]>('/api/ai/executions');}
 
-export async function securityPolicy(){return request<{phoneVerificationRequired:boolean}>('/api/auth/security-policy',{skipAuth:true});}
+export async function securityPolicy(){return request<{phoneVerificationRequired:boolean;verifiedAccessEnabled?:boolean}>('/api/auth/security-policy',{skipAuth:true});}
+export type OtpPurpose='REGISTER'|'LOGIN'|'RECOVER'|'VERIFY';
+export const otpPolicy=()=>request<{enabled:boolean;email:boolean;sms:boolean;expiryMinutes:number;smsPurposes:OtpPurpose[];smsExpiryMinutes:number}>('/api/auth/otp/policy',{skipAuth:true});
+export const startAccessCode=(channel:'SMS'|'EMAIL',purpose:OtpPurpose,destination:string)=>purpose==='VERIFY'?authenticatedRequest<{challengeId:string}>('/api/account/contact-verification/start',{method:'POST',body:JSON.stringify({channel})}):request<{challengeId:string}>('/api/auth/otp/start',{method:'POST',body:JSON.stringify({channel,purpose,destination}),skipAuth:true});
+export async function finishAccessCode(purpose:OtpPurpose,body:{challengeId:string;code:string;username?:string;password?:string;name?:string}){
+  if(purpose==='VERIFY')return authenticatedRequest<void>('/api/account/contact-verification/complete',{method:'POST',body:JSON.stringify(body)});
+  if(purpose==='LOGIN'){const session=await request<AuthSession>('/api/web-auth/otp-login',{method:'POST',body:JSON.stringify(body),skipAuth:true});setStoredAuthSession(session);return;}
+  return request<unknown>('/api/auth/otp/'+(purpose==='REGISTER'?'register':'recover'),{method:'POST',body:JSON.stringify(body),skipAuth:true});
+}
 export async function requestPhoneCode(phoneNumber:string,captchaToken:string){return request<void>('/api/auth/phone/start',{method:'POST',body:JSON.stringify({phoneNumber,captchaToken}),skipAuth:true});}
 export async function resetPassword(phoneNumber:string,verificationCode:string,password:string){return request<void>('/api/auth/reset-password',{method:'POST',body:JSON.stringify({phoneNumber,verificationCode,password}),skipAuth:true});}
 export const emailInvitationPolicy=()=>request<{configured:boolean;codeLifetimeMinutes:number}>('/api/auth/email-invitation/policy',{skipAuth:true});

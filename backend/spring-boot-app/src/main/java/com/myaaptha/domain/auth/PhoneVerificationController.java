@@ -13,8 +13,9 @@ import org.springframework.web.server.ResponseStatusException;
 public class PhoneVerificationController {
  private final PhoneVerificationService verification;private final UserRepository users;private final AuthTokenRepository tokens;private final PasswordEncoder encoder;
  public PhoneVerificationController(PhoneVerificationService verification,UserRepository users,AuthTokenRepository tokens,PasswordEncoder encoder){this.verification=verification;this.users=users;this.tokens=tokens;this.encoder=encoder;}
- public record SecurityPolicy(boolean phoneVerificationRequired,boolean phoneVerificationConfigured,String phoneVerificationUrl){}
- @GetMapping("/security-policy") public SecurityPolicy policy(){return new SecurityPolicy(verification.required(),verification.configured(),verification.verificationUrl());}
+ @org.springframework.beans.factory.annotation.Value("${MYAAPTHA_VERIFIED_ACCESS_ENABLED:false}") private boolean verifiedAccessEnabled;
+ public record SecurityPolicy(boolean phoneVerificationRequired,boolean phoneVerificationConfigured,String phoneVerificationUrl,boolean verifiedAccessEnabled){}
+ @GetMapping("/security-policy") public SecurityPolicy policy(){return new SecurityPolicy(verification.required(),verification.configured(),verification.verificationUrl(),verifiedAccessEnabled);}
  @PostMapping("/phone/start") public ResponseEntity<Void> start(@Valid @RequestBody Start body,HttpServletRequest request){verification.start(body.phoneNumber(),body.captchaToken(),request.getRemoteAddr());return ResponseEntity.accepted().build();}
  @PostMapping("/reset-password") @Transactional public ResponseEntity<Void> reset(@Valid @RequestBody Reset body){
    if(!body.password().matches(".*[A-Za-z].*")||!body.password().matches(".*[0-9].*"))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Use letters and numbers in your password");

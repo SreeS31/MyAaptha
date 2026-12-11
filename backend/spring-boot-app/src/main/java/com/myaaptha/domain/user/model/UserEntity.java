@@ -61,6 +61,9 @@ public class UserEntity {
   @Column(name="phone_verified",nullable=false) private boolean phoneVerified;
   public boolean isPhoneVerified(){return phoneVerified;}
   public void setPhoneVerified(boolean value){phoneVerified=value;}
+  @Column(name="email_verified",nullable=false) private boolean emailVerified;
+  public boolean isEmailVerified(){return emailVerified;}
+  public void setEmailVerified(boolean value){emailVerified=value;}
 
   public Long getId() {
     return id;

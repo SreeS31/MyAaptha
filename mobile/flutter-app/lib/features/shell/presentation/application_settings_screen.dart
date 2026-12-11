@@ -3,6 +3,11 @@ import 'package:myaaptha_mobile/core/widgets/support_contact_card.dart';
 import 'package:flutter/material.dart';
 import 'package:myaaptha_mobile/core/network/myaaptha_api.dart';
 import 'upload_settings_screen.dart';
+import 'package:myaaptha_mobile/features/auth/data/auth_api.dart';
+import 'package:myaaptha_mobile/features/auth/presentation/otp_access_screen.dart';
+import 'package:myaaptha_mobile/core/config/app_config.dart';
+import 'package:myaaptha_mobile/core/network/api_client.dart';
+import 'package:myaaptha_mobile/features/auth/data/session_refresher.dart';
 
 class ApplicationSettingsScreen extends StatefulWidget {
   const ApplicationSettingsScreen({super.key, required this.api});
@@ -54,6 +59,7 @@ class _ApplicationSettingsScreenState extends State<ApplicationSettingsScreen> {
     appBar:AppBar(title:const Text('Your settings')),
     body:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:850),child:ListView(padding:const EdgeInsets.fromLTRB(16,8,16,32),children:[
       Container(padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:Theme.of(context).colorScheme.primaryContainer,borderRadius:BorderRadius.circular(22)),child:InfoHelpLabel(title:'Personal settings',message:'Choose how you connect, what reaches you, and how your workspace feels.',style:Theme.of(context).textTheme.headlineSmall)),
+      ListTile(leading:const Icon(Icons.verified_user_outlined),title:const Text('Verify email or mobile'),subtitle:const Text('Enable code sign-in and password recovery'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>OtpAccessScreen(own:true,api:AuthApi(apiClient:ApiClient(baseUrl:AppConfig.apiBaseUrl,accessTokenProvider:()=>SessionRefresher.shared.accessToken(widget.api.session))))))),
       if(error!=null)Padding(padding:const EdgeInsets.all(12),child:Text(error!,style:TextStyle(color:Theme.of(context).colorScheme.error))),
       if(values==null||notifications==null)...[const Padding(padding:EdgeInsets.all(30),child:Center(child:CircularProgressIndicator())),if(error!=null)TextButton(onPressed:load,child:const Text('Try again'))]
       else ...[

@@ -1,0 +1,30 @@
+'use client';
+import {useEffect,useState} from 'react';
+import Link from 'next/link';
+import {useRouter} from 'next/navigation';
+import {otpPolicy,startAccessCode,finishAccessCode,type OtpPurpose} from '../lib/api';
+import CountryPhoneInput from './CountryPhoneInput';
+export default function OtpAccessForm({own=false}:{own?:boolean}){
+ const router=useRouter();const [purpose,setPurpose]=useState<OtpPurpose>(own?'VERIFY':'LOGIN'),[channel,setChannel]=useState<'EMAIL'|'SMS'>('EMAIL');
+ const [policy,setPolicy]=useState<Awaited<ReturnType<typeof otpPolicy>>|null>(null),[destination,setDestination]=useState(''),[challenge,setChallenge]=useState(''),[code,setCode]=useState(''),[username,setUsername]=useState(''),[password,setPassword]=useState(''),[name,setName]=useState(''),[busy,setBusy]=useState(false),[done,setDone]=useState(false),[message,setMessage]=useState('');
+ useEffect(()=>{if(!own){const p=new URLSearchParams(window.location.search).get('purpose');if(p==='REGISTER'||p==='RECOVER')setPurpose(p);}void otpPolicy().then(value=>{setPolicy(value);if(!value.email&&value.sms)setChannel('SMS');}).catch(()=>setMessage('Could not check verification availability. Refresh to try again.'));},[own]);
+ function reset(){setChallenge('');setCode('');setPassword('');setDone(false);setMessage('');}
+ const available=policy?.enabled&&(channel==='EMAIL'?policy.email:policy.sms&&policy.smsPurposes.includes(purpose));
+ return <section className="card" style={{maxWidth:540,margin:'2rem auto',padding:24}}><h1>{own?'Verify your contact':purpose==='REGISTER'?'Create your account':purpose==='RECOVER'?'Reset password':'Sign in with a code'}</h1>
+ {!own&&<label>Action<select disabled={busy||!!challenge} value={purpose} onChange={e=>{setPurpose(e.target.value as OtpPurpose);reset();}}><option value="LOGIN">Sign in</option><option value="REGISTER">Register / activate invitation</option><option value="RECOVER">Forgot password</option></select></label>}
+ {!done&&<form style={{display:'grid',gap:16,marginTop:16}} onSubmit={async event=>{event.preventDefault();setBusy(true);setMessage('');try{
+  if(!challenge){const result=await startAccessCode(channel,purpose,destination.trim());setChallenge(result.challengeId);setMessage(`If this contact is eligible, a code has been sent. Use the latest code within ${channel==='SMS'?5:10} minutes.`);}
+  else{await finishAccessCode(purpose,{challengeId:challenge,code,username:purpose==='REGISTER'?username:undefined,password:purpose==='REGISTER'||purpose==='RECOVER'?password:undefined,name:purpose==='REGISTER'?name:undefined});setPassword('');setCode('');setDone(true);if(purpose==='LOGIN')router.replace('/dashboard');else setMessage(purpose==='VERIFY'?'Contact verified. You can now use it for sign-in and recovery.':purpose==='REGISTER'?'Account ready. Sign in using your verified contact. Your existing invitation node is preserved.':'Password updated. Sign in with your new password.');}
+ }catch(error){setMessage((error as Error).message);}finally{setBusy(false);}}}>
+ <label>Send code by<select disabled={busy||!!challenge} value={channel} onChange={e=>{setChannel(e.target.value as 'EMAIL'|'SMS');setDestination('');reset();}}><option value="EMAIL" disabled={!policy?.email}>Email{policy&&!policy.email?' — unavailable':''}</option><option value="SMS" disabled={!policy?.sms||!policy?.smsPurposes.includes(purpose)}>SMS{policy&&!policy.sms?' — unavailable':''}</option></select></label>
+ {!own&&<label>{channel==='EMAIL'?'Email address':'Mobile number'}{channel==='EMAIL'?<input required type="email" maxLength={254} autoComplete="email" disabled={busy||!!challenge} value={destination} onChange={e=>setDestination(e.target.value)}/>:busy||!!challenge?<input type="tel" readOnly disabled value={destination}/>:<fieldset disabled={busy||!!challenge} style={{border:0,padding:0,margin:0}}><CountryPhoneInput required value={destination} onChange={setDestination}/></fieldset>}</label>}
+ {own&&<p>The code goes to the selected contact already saved on your account.</p>}
+ {challenge&&<><label>Verification code<input required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} disabled={busy} value={code} onChange={e=>setCode(e.target.value)}/></label>
+ {purpose==='REGISTER'&&<><label>Username<input required pattern="[A-Za-z0-9._-]{3,64}" maxLength={64} autoComplete="username" disabled={busy} value={username} onChange={e=>setUsername(e.target.value)}/></label><label>Name (optional)<input maxLength={100} disabled={busy} value={name} onChange={e=>setName(e.target.value)}/></label></>}
+ {(purpose==='REGISTER'||purpose==='RECOVER')&&<label>{purpose==='REGISTER'?'Choose a password':'New password'}<input required type="password" minLength={8} maxLength={128} autoComplete="new-password" disabled={busy} value={password} onChange={e=>setPassword(e.target.value)}/><small>Use letters and numbers.</small></label>}
+ <button type="button" disabled={busy} onClick={reset}>Change details or request a fresh code</button></>}
+ <button disabled={busy||!available}>{busy?'Please wait…':challenge?'Verify and continue':'Send verification code'}</button></form>}
+ <p role="status" aria-live="polite">{message}</p>{policy&&!policy.enabled&&<p>Verified access is awaiting provider setup.</p>}
+ {!own&&<><p>Sign-in and recovery use verified contacts only. Existing members can sign in with their password, then <Link href="/verify-contact">verify their contact</Link> once. Administrators continue using their password and authenticator.</p><Link href="/auth">Password sign-in</Link></>}
+ </section>;
+}

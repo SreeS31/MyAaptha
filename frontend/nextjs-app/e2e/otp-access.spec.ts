@@ -1,0 +1,34 @@
+import {test,expect,type Page} from '@playwright/test';
+async function mock(page:Page){
+ const requests:{path:string;body:Record<string,unknown>}[]=[];
+ await page.route('**/api/**',async route=>{const path=new URL(route.request().url()).pathname;
+  if(route.request().method()==='POST')requests.push({path,body:route.request().postDataJSON()});
+  if(path==='/api/auth/otp/policy')return route.fulfill({json:{enabled:true,email:true,sms:true,smsPurposes:['REGISTER','LOGIN','RECOVER','VERIFY'],expiryMinutes:10}});
+  if(path.endsWith('/start'))return route.fulfill({json:{challengeId:'11111111-1111-1111-1111-111111111111'}});
+  if(path==='/api/web-auth/otp-login')return route.fulfill({json:{expiresIn:900}});
+  if(path.endsWith('/register'))return route.fulfill({json:{userId:88}});
+  if(path.endsWith('/recover')||path.endsWith('/complete'))return route.fulfill({status:204,body:''});
+  if(path==='/api/auth/me')return route.fulfill({json:{id:5,username:'Member',role:'USER'}});
+  if(path.includes('unread'))return route.fulfill({json:{count:0}});
+  return route.fulfill({json:[]});
+ });return requests;
+}
+test('email registration submits only a code and account fields; ready message clears password',async({page})=>{
+ const requests=await mock(page);await page.goto('/verify-access?purpose=REGISTER');await expect(page.getByRole('heading',{name:'Create your account'})).toBeVisible();await expect(page.getByRole('button',{name:'Send verification code'})).toBeEnabled();
+ await page.getByLabel('Email address',{exact:true}).fill('member@example.test');await page.getByRole('button',{name:'Send verification code'}).click();
+ await page.getByLabel('Verification code',{exact:true}).fill('123456');await page.getByLabel('Username',{exact:true}).fill('new_member');await page.getByLabel('Choose a password').fill('NewPassword123');
+ await page.getByRole('button',{name:'Verify and continue'}).click();await expect(page.getByRole('status')).toContainText('Account ready');
+ expect(requests.find(r=>r.path.endsWith('/register'))?.body).toMatchObject({username:'new_member',code:'123456',challengeId:'11111111-1111-1111-1111-111111111111'});await expect(page.getByLabel('Choose a password')).toHaveCount(0);
+});
+test('code login creates the normal browser session and opens dashboard',async({page})=>{
+ await mock(page);await page.goto('/verify-access');await expect(page.getByRole('button',{name:'Send verification code'})).toBeEnabled();await page.getByLabel('Email address',{exact:true}).fill('member@example.test');await page.getByRole('button',{name:'Send verification code'}).click();await page.getByLabel('Verification code',{exact:true}).fill('123456');await page.getByRole('button',{name:'Verify and continue'}).click();await expect(page).toHaveURL(/\/dashboard/);
+ const keys=await page.evaluate(()=>Object.keys(localStorage));expect(keys).toContain('myaaptha.web-session.metadata');expect(await page.evaluate(()=>localStorage.getItem('myaaptha.web-session.metadata'))).not.toContain('accessToken');
+});
+test('SMS password recovery keeps its purpose and uses country-code number',async({page})=>{
+ const requests=await mock(page);await page.goto('/verify-access?purpose=RECOVER');await expect(page.getByRole('heading',{name:'Reset password'})).toBeVisible();await page.getByLabel('Send code by').selectOption('SMS');await page.getByRole('textbox',{name:'Mobile number',exact:true}).fill('9876543210');await page.getByRole('button',{name:'Send verification code'}).click();
+ await page.getByLabel('Verification code',{exact:true}).fill('123456');await page.getByLabel('New password').fill('Replacement123');await page.getByRole('button',{name:'Verify and continue'}).click();await expect(page.getByRole('status')).toContainText('Password updated');expect(requests.find(r=>r.path.endsWith('/start'))?.body).toMatchObject({channel:'SMS',purpose:'RECOVER',destination:'+919876543210'});
+});
+test('contact verification never allows entering somebody else recipient',async({page})=>{
+ const requests=await mock(page);await page.addInitScript(()=>localStorage.setItem('myaaptha.web-session.metadata',JSON.stringify({expiresIn:3600,receivedAtEpochMs:Date.now(),expiresAtEpochMs:Date.now()+3600000})));
+ await page.goto('/verify-contact');await expect(page.getByRole('button',{name:'Send verification code'})).toBeEnabled();await expect(page.getByLabel('Email address',{exact:true})).toHaveCount(0);await page.getByRole('button',{name:'Send verification code'}).click();await page.getByLabel('Verification code',{exact:true}).fill('123456');await page.getByRole('button',{name:'Verify and continue'}).click();await expect(page.getByRole('status')).toContainText('Contact verified');expect(requests.find(r=>r.path.includes('contact-verification/start'))?.body).toEqual({channel:'EMAIL'});
+});

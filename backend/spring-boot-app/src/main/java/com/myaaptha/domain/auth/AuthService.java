@@ -140,6 +140,14 @@ public class AuthService {
     return response;
   }
 
+  public AuthTokenResponse verifiedMemberSession(Long userId) {
+    UserEntity user=userRepository.findById(userId).orElseThrow(()->new IllegalArgumentException("Account unavailable"));
+    if(!"ACTIVE".equals(user.getAccountStatus())||!"USER".equals(user.getRole())||!"ACCOUNT".equals(user.getIdentityType()))
+      throw new IllegalArgumentException("Use normal sign-in for this account");
+    if(verification.required()&&!user.isPhoneVerified())throw new IllegalArgumentException("Phone verification is required by account policy");
+    return issueNewSession(user,null);
+  }
+
   private AuthTokenResponse issueNewSession(UserEntity user, String oldRefreshFingerprint) {
     String sessionId=java.util.UUID.randomUUID().toString();
     String accessToken = jwtTokenService.createAccessToken(user,sessionId);

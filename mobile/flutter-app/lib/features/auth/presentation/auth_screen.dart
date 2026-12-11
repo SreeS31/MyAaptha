@@ -4,6 +4,7 @@ import 'package:myaaptha_mobile/features/auth/models/auth_models.dart';
 import 'package:flutter/material.dart';
 import 'account_recovery_screen.dart';
 import 'email_invitation_screen.dart';
+import 'otp_access_screen.dart';
 
 enum AuthMode { signIn, signUp }
 
@@ -73,6 +74,12 @@ class _AuthScreenState extends State<AuthScreen> {
   Future<void> _loadPolicy() async {
     try{final value=await _authApi.securityPolicy();if(mounted)setState((){_policy=value;_policyError=null;});}
     catch(e){if(mounted)setState(()=>_policyError='Could not load account security policy. Please retry.');}
+  }
+  Future<void> _openOtp(String purpose) async {
+    final result=await Navigator.push<AuthTokenBundle>(context,MaterialPageRoute(builder:(_)=>OtpAccessScreen(api:_authApi,initialPurpose:purpose)));
+    if(result==null||!mounted)return;
+    try{await _sessionStore.save(result);if(mounted){widget.onAuthenticated(result);}}
+    catch(_){if(mounted){setState(()=>_statusMessage='Could not save this session securely. Please try again.');}}
   }
   Future<void> _requestCode() async {
     try{if(!await openPhoneVerification(_policy!.verificationUri!))throw const AuthApiException('Could not open phone verification.');}
@@ -295,6 +302,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 ],
                 selected: {_authMode},
                 onSelectionChanged: (selected) {
+                  if(_policy?.verifiedAccessEnabled==true&&selected.first==AuthMode.signUp){_openOtp('REGISTER');return;}
                   setState(() {
                     _authMode = selected.first;
                   });
@@ -403,8 +411,9 @@ class _AuthScreenState extends State<AuthScreen> {
                 else const Text('Phone verification is not configured. Registration is temporarily unavailable.'),
                 TextFormField(controller:_verificationController,keyboardType:TextInputType.number,maxLength:10,autofillHints:const [AutofillHints.oneTimeCode],decoration:const InputDecoration(labelText:'SMS verification code'),validator:(value)=>!isSignUp||_policy?.required!=true?null:value==null||!RegExp(r'^\d{4,10}$').hasMatch(value.trim())?'Enter the SMS code':null),
               ],
-              if(!isSignUp)TextButton(onPressed:_loading?null:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>EmailInvitationScreen(api:_authApi))),child:const Text('Added to a tree? Activate with email')),
-              if(!isSignUp)TextButton(onPressed:_loading?null:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>AccountRecoveryScreen(api:_authApi))),child:const Text('Forgot password?')),
+              if(!isSignUp&&_policy?.verifiedAccessEnabled==true)TextButton(onPressed:_loading?null:()=>_openOtp('LOGIN'),child:const Text('Sign in with SMS or email')),
+              if(!isSignUp&&_policy?.verifiedAccessEnabled!=true)TextButton(onPressed:_loading?null:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>EmailInvitationScreen(api:_authApi))),child:const Text('Added to a tree? Activate with email')),
+              if(!isSignUp)TextButton(onPressed:_loading?null:_policy?.verifiedAccessEnabled==true?()=>_openOtp('RECOVER'):()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>AccountRecoveryScreen(api:_authApi))),child:const Text('Forgot password?')),
               if (!isSignUp) TextFormField(
                 controller: _otpController,
                 keyboardType: TextInputType.number,

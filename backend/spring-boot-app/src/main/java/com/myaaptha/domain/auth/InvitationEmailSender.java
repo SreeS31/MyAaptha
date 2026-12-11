@@ -37,8 +37,15 @@ public class InvitationEmailSender {
   }
   public boolean configured() { return smtpConfigured || webhook.configured()&&"EMAIL".equals(webhook.channel()); }
   public void send(String destination,String code,String id) {
+    deliver(destination,code,id,"activate your invitation");
+  }
+  public void sendAccess(String destination,String code,String id,String purpose) {
+    String action=switch(purpose){case "REGISTER"->"create your account";case "LOGIN"->"sign in";case "RECOVER"->"reset your password";case "VERIFY"->"verify your contact address";default->throw new IllegalArgumentException("Unsupported email purpose");};
+    deliver(destination,code,id,action);
+  }
+  private void deliver(String destination,String code,String id,String action) {
     String title="Your MyAaptha verification code";
-    String body="Your code is "+code+". It expires in 10 minutes. Use it only on MyAaptha to activate your invitation. Never share it. If you did not request this, ignore this email.";
+    String body="Your code is "+code+". It expires in 10 minutes. Use it only on MyAaptha to "+action+". Never share it. If you did not request this, ignore this email.";
     if(smtpConfigured) {
       var message=new SimpleMailMessage(); message.setFrom(from); message.setTo(destination);
       message.setSubject(title); message.setText(body); smtp.send(message);

@@ -90,6 +90,7 @@ public class EmailInvitationClaim {
     if(!state.deleteIfValue(key,challenge)) throw invalid();
     user.setUsername(input.username()); user.setPasswordHash(encoded);
     user.setAccountStatus("ACTIVE"); user.setClaimStatus("EMAIL_VERIFIED");
+    user.setEmailVerified(true);
     // Email verification does not assert ownership of the supplied phone number.
     user.setPhoneVerified(false); users.saveAndFlush(user);
     return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();

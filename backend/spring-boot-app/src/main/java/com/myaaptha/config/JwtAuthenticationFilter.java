@@ -21,6 +21,7 @@ import jakarta.servlet.http.HttpServletResponse;
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
   private static final Set<String> PUBLIC_AUTH_PATHS = Set.of(
+      "/api/auth/otp/policy", "/api/auth/otp/start", "/api/auth/otp/register", "/api/auth/otp/login", "/api/auth/otp/recover", "/api/web-auth/otp-login",
       "/api/auth/email-invitation/policy", "/api/auth/email-invitation/start", "/api/auth/email-invitation/claim",
       "/api/auth/security-policy","/api/auth/phone/start","/api/auth/reset-password","/api/web-auth/login","/api/web-auth/refresh","/api/web-auth/logout","/api/web-auth/revoke",
       "/api/auth/health",
