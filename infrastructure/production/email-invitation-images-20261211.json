@@ -1,0 +1,54 @@
+{
+  "sourceCommit": "88466fd57513103f8d7ae445eed5d9d6e67fe68d",
+  "tag": "beta-20261211-email-invitation-r1",
+  "ciRun": "https://github.com/SreeS31/MyAaptha/actions/runs/48595516351",
+  "validationRun": "https://github.com/SreeS31/MyAaptha/actions/runs/48696512800",
+  "backend": "ghcr.io/srees31/myaaptha-backend@sha256:64a6937bbed75b588138c8ceafc3066a005e96bcb2e9a850be3bb5bc1e88b57a",
+  "frontend": "ghcr.io/srees31/myaaptha-frontend@sha256:55b24428d8787ec3d5dba47df712457d42e3a9a6d1a2490f78b6b5abefb1173f",
+  "deployed": true,
+  "requiredSchemaVersion": 92,
+  "deploymentStatus": "Healthy on existing beta VM; email activation configured",
+  "betaOverlaySha256": "b06f9b16af61a2de0a99903a8192288b9be1c97af32112ccc386eb4a528d897e",
+  "antivirusSignatureAgeLimitHours": 72,
+  "validation": {
+    "targetedBackendCasesPassed": 10,
+    "desktopMobileIphoneCasesPassed": 9,
+    "nativeActivationRecoveryCasesPassed": 7,
+    "typescript": "Passed",
+    "fullCi": "Passed",
+    "nativeIosUnsignedBuild": "Passed; not an installable iPhone release",
+    "hostedDesktopMobileCasesPassed": 6
+  },
+  "email": {
+    "sender": "circlenetai@gmail.com",
+    "credentialsInRepository": false,
+    "smtpAuthentication": "Passed over TLS from beta VM",
+    "endToEndMailboxDelivery": "Recipient inbox receipt and code entry remain to be confirmed by the recipient",
+    "selfTestAcceptedByGmail": true,
+    "invitationCodeRequestAccepted": true
+  },
+  "android": {
+    "apkUrl": "https://github.com/SreeS31/MyAaptha/releases/download/android-beta-20261208-parent-families/MyAaptha-Android-beta-20261208.apk",
+    "checksumUrl": "https://github.com/SreeS31/MyAaptha/releases/download/android-beta-20261208-parent-families/MyAaptha-Android-beta-20261208.apk.sha256",
+    "sha256": "e50fa6aff68a64fd563419a0c42320833994add3f83e178cd516519618368359",
+    "bytes": 224557401,
+    "version": "0.1.0",
+    "versionCode": 1,
+    "minimumAndroid": "7.0",
+    "package": "com.myaaptha.myaaptha_mobile",
+    "sourceCommit": "0d4555e9a21a81869aa0929be270d6896c40fa83",
+    "releaseUrl": "https://github.com/SreeS31/MyAaptha/releases/tag/android-beta-20261208-parent-families",
+    "channel": "Android beta",
+    "build": "debug-signed beta",
+    "releasedOn": "2026-12-09",
+    "downloadPageUrl": "https://35-244-31-192.sslip.io/download",
+    "qrImage": "/myaaptha-android-download-qr.png"
+  },
+  "verifiedDatabaseBackup": "/opt/myaaptha-beta/runtime/release-backups/20261211T130858080849Z.dump",
+  "dataPreservation": {
+    "ownerRelationships": 31,
+    "ownerPlans": 1,
+    "ownerTransactions": 0,
+    "backupRestoredInDisposableDatabase": true
+  }
+}
