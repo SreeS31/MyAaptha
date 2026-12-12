@@ -1,4 +1,6 @@
 'use client';
+import {formatDateTime} from '../lib/date-display';
+
 import {attachmentAccept} from '../lib/upload-security';
 import {Fragment,useCallback,useEffect,useRef,useState} from 'react';
 import * as api from '../lib/api';
@@ -116,6 +118,6 @@ export default function ChatThread({chat,onBack,onChanged,onOpenPerson}:{chat:Op
     </div>
     {activitiesOpen&&<CommunityActivities circleId={chat.id} onClose={()=>setActivitiesOpen(false)}/>}
     {detailsOpen&&<ConversationDetails addOnOpen={addOnOpen} chat={chat} onClose={()=>setDetailsOpen(false)} onChanged={()=>{onChanged();void load();}} onMedia={()=>{setDetailsOpen(false);setFilter('media');}}/>}
-    {info&&<aside className="chat-information" aria-label="Message info"><header><button aria-label="Close message info" onClick={()=>setInfo(null)}>×</button><h2>Message info</h2></header><div className={`chat-info-preview chat-bubble ${info.currentUserAuthor?'mine':''}`}>{bubble(info,true)}</div><dl><dt>Sent</dt><dd>{new Date(info.createdAt).toLocaleString()}</dd>{direct?<><dt>Delivered</dt><dd>{'deliveredAt' in info&&info.deliveredAt?new Date(info.deliveredAt).toLocaleString():'Not confirmed'}</dd><dt>Read</dt><dd>{'readAt' in info&&info.readAt?new Date(info.readAt).toLocaleString():'Not confirmed or receipts disabled'}</dd></>:<><dt>Read</dt><dd>{'readCount' in info?info.readCount:0} members</dd></>}</dl><small>Stars and pins are private to you.</small></aside>}
+    {info&&<aside className="chat-information" aria-label="Message info"><header><button aria-label="Close message info" onClick={()=>setInfo(null)}>×</button><h2>Message info</h2></header><div className={`chat-info-preview chat-bubble ${info.currentUserAuthor?'mine':''}`}>{bubble(info,true)}</div><dl><dt>Sent</dt><dd>{formatDateTime(info.createdAt)}</dd>{direct?<><dt>Delivered</dt><dd>{'deliveredAt' in info&&info.deliveredAt?formatDateTime(info.deliveredAt):'Not confirmed'}</dd><dt>Read</dt><dd>{'readAt' in info&&info.readAt?formatDateTime(info.readAt):'Not confirmed or receipts disabled'}</dd></>:<><dt>Read</dt><dd>{'readCount' in info?info.readCount:0} members</dd></>}</dl><small>Stars and pins are private to you.</small></aside>}
   </section>;
 }

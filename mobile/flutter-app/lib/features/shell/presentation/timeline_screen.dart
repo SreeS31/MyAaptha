@@ -1,3 +1,4 @@
+import 'package:myaaptha_mobile/core/models/date_display.dart';
 import 'package:myaaptha_mobile/core/config/display_copy.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
@@ -99,7 +100,7 @@ class _TimelineScreenState extends State<TimelineScreen> with WidgetsBindingObse
         Padding(padding:const EdgeInsets.only(top:16,right:12),child:CircleAvatar(radius:compact?16:22,backgroundColor:color(event['kind'] as String),child:const Icon(Icons.flag_outlined,color:Colors.white,size:20))),
         Expanded(child:Container(padding:EdgeInsets.all(compact?14:20),decoration:BoxDecoration(color:color(event['kind'] as String).withValues(alpha:.04),border:Border.all(color:color(event['kind'] as String),width:1.5),borderRadius:BorderRadius.circular(18)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Align(alignment:Alignment.topRight,child:Text(event['kind'] as String,style:TextStyle(color:color(event['kind'] as String),fontSize:12,fontWeight:FontWeight.w600))),
-          Text(event['date'] as String,style:TextStyle(color:color(event['kind'] as String),fontSize:13)),
+          Text(formatPartialDate(event['date'] as String),style:TextStyle(color:color(event['kind'] as String),fontSize:13)),
           const SizedBox(height:6),Text(event['title'] as String,style:Theme.of(context).textTheme.titleMedium),
           if((event['detail'] as String).isNotEmpty)Text(event['detail'] as String),
           Wrap(spacing:8,children:[TextButton(onPressed:()=>edit(event),child:const Text('Edit event')),

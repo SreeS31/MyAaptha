@@ -1,0 +1,24 @@
+import {test,expect} from '@playwright/test';
+import {formatDate,formatTime,formatDateTime,formatMonth,formatPartialDate} from '../app/lib/date-display';
+import {localDateInputValue} from '../app/lib/date-input';
+
+test('dates use day-month-year and midnight uses 00 rather than 12 or 24',()=>{
+  expect(formatDateTime('2026-12-05T00:05:00Z',{timeZone:'UTC'})).toBe('05-12-2026 00:05');
+  expect(formatTime('2026-12-05T13:04:00Z',{timeZone:'UTC'})).toBe('13:04');
+  expect(formatDate('2024-02-29')).toBe('29-02-2024');
+  expect(formatMonth('2026-12-05')).toBe('12-2026');
+  expect(formatPartialDate('1944')).toBe('1944');
+  expect(formatPartialDate('1944-05')).toBe('05-1944');
+});
+test('explicit report timezones cross date boundaries without changing source timestamps',()=>{
+  const timestamp='2026-12-31T20:10:00Z';
+  expect(formatDateTime(timestamp,{timeZone:'Asia/Kolkata'})).toBe('01-01-2027 01:40');
+  expect(formatDateTime(timestamp,{timeZone:'America/New_York'})).toBe('31-12-2026 15:10');
+  expect(timestamp).toBe('2026-12-31T20:10:00Z');
+  const local=new Date('2026-12-31T20:10:00Z');local.getTimezoneOffset=()=>-330;
+  expect(localDateInputValue(local)).toBe('2027-01-01');
+});
+test('calendar-only days do not shift with the browser timezone and invalid dates stay empty',()=>{
+  expect(formatDate('1983-10-31')).toBe('31-10-1983');
+  for(const value of [null,undefined,'','invalid','2026-02-30'])expect(formatDate(value)).toBe('');
+});

@@ -1,3 +1,4 @@
+import 'package:myaaptha_mobile/core/models/date_display.dart';
 import 'package:flutter/material.dart';
 import 'package:myaaptha_mobile/core/config/app_config.dart';
 import 'package:myaaptha_mobile/core/network/api_client.dart';
@@ -115,7 +116,7 @@ class _SharingState extends State<PrivateSharingScreen> {
                           '${entry.key}'.replaceAllMapped(
                               RegExp('[A-Z]'), (m) => ' ${m[0]}'),
                           style: Theme.of(context).textTheme.labelSmall),
-                      values(entry.value)
+                      values(entry.value is String && ['collectedOn','startDate','dateOfBirth','dateOfDeath'].contains(entry.key)?formatDate(entry.value):entry.value is String && ['occurredAt','createdAt','updatedAt'].contains(entry.key)?formatDateTime(entry.value):entry.value)
                     ]))
       ]);
     }

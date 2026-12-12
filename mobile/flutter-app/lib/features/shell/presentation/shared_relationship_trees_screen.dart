@@ -5,6 +5,7 @@ import 'package:myaaptha_mobile/core/config/app_config.dart';
 import 'package:myaaptha_mobile/core/network/api_client.dart';
 import 'package:myaaptha_mobile/core/network/myaaptha_api.dart';
 import 'package:myaaptha_mobile/features/auth/data/session_refresher.dart';
+import 'shared_tree_relationship_form.dart';
 
 /// Uses only the server's audience-filtered projection, never private owner rows.
 class SharedRelationshipTreesScreen extends StatefulWidget {
@@ -86,6 +87,16 @@ class _SharedTreesState extends State<SharedRelationshipTreesScreen> {
     }
   }
 
+  Future<void> addRelationship() async {
+    final current=tree;if(current==null||viewerId==null||current['canAddRelationships']!=true)return;
+    final owner=(current['owner']['id'] as num).toInt();
+    final added=await showDialog<bool>(context:context,builder:(_)=>SharedTreeRelationshipForm(tree:current,viewerId:viewerId!,onSave:(body)async{
+      final response=await client.post('/api/network/shared-trees/$owner/relationships',body);
+      if(!response.isSuccess){final data=response.decodeJson();throw Exception(data is Map?data['message']??'Could not add relationship.':'Could not add relationship.');}
+    }));
+    if(added==true&&mounted){setState(()=>tree=null);await open(owner);if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Relationship added to this shared tree.')));}
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
       appBar: AppBar(title: const Text('Shared trees')),
@@ -108,7 +119,7 @@ class _SharedTreesState extends State<SharedRelationshipTreesScreen> {
         const Padding(
             padding: EdgeInsets.symmetric(vertical: 12),
             child: Text(
-                'Read-only. Private contact details and hidden connections are excluded.')),
+                'Connected members can add relationships. Existing records and private contact details remain protected.')),
         OutlinedButton.icon(
             onPressed: busy ? null : load,
             icon: const Icon(Icons.refresh),
@@ -123,11 +134,14 @@ class _SharedTreesState extends State<SharedRelationshipTreesScreen> {
             ListTile(
                 title: Text(item['owner']['displayName'] as String),
                 subtitle: Text(
-                    '${item['people']} shared people · ${item['audience']}'),
+                    '${item['people']} shared people Â· ${item['audience']}'),
                 trailing: Icon(tree?['owner']['id'] == item['owner']['id']
                     ? Icons.expand_less
                     : Icons.expand_more),
                 onTap: busy ? null : () => open(item['owner']['id'] as int)),
+            if (tree?['owner']['id'] == item['owner']['id'])
+              if(tree?['canAddRelationships']==true&&viewerId!=null)
+                Padding(padding:const EdgeInsets.all(12),child:FilledButton.icon(onPressed:busy?null:addRelationship,icon:const Icon(Icons.person_add_alt_1),label:const Text('Add relationship'))),
             if (tree?['owner']['id'] == item['owner']['id'])
               SharedFamilyGraph(
                   tree: tree!, onMessage: widget.onMessage, viewerId: viewerId)

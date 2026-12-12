@@ -1,4 +1,6 @@
 'use client';
+import {formatDateTime} from '../lib/date-display';
+
 import InfoTip from '../components/InfoTip';
 
 import Link from 'next/link';
@@ -104,7 +106,7 @@ function CircleSearchContent() {
     </section>}
     <p>Messages searched in up to 20 recent chats.</p><section className="page-search-section"><header><h2>Search within one circle</h2></header>
       <details className="card scoped-search"><summary>Filter within a circle</summary><form className="circle-search-form" onSubmit={search}><label><span>Circle</span><select required value={circleId} onChange={event => { setCircleId(event.target.value); setResults([]); setSearched(false); }}><option value="">Choose a circle</option>{circles.map(circle => <option key={circle.id} value={circle.id}>{circle.name}</option>)}</select></label><label><span>Words or attachment name</span><input required type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search this circle" /></label><button className="btn btn-primary">Search</button></form></details>
-      <section className="card circle-search-results">{results.map(post => <article key={post.id}><span className="conversation-avatar">{post.authorPhoto ? <img src={post.authorPhoto} alt="" /> : post.authorName.charAt(0).toUpperCase()}</span><span><strong>{post.authorName}</strong><p>{post.message || post.attachmentName || 'Attachment'}</p><small>{new Date(post.createdAt).toLocaleString()}{post.editedAt ? ' | edited' : ''}</small></span><button className="btn btn-secondary" onClick={() => router.push(`/dashboard?circleId=${post.circleId}`)}>Open circle</button></article>)}{searched && !results.length && <div className="social-empty"><h2>No matching messages</h2><p>Try a different word or attachment name.</p></div>}{!searched && <div className="social-empty"><p>Choose a circle and enter a search term.</p></div>}</section>
+      <section className="card circle-search-results">{results.map(post => <article key={post.id}><span className="conversation-avatar">{post.authorPhoto ? <img src={post.authorPhoto} alt="" /> : post.authorName.charAt(0).toUpperCase()}</span><span><strong>{post.authorName}</strong><p>{post.message || post.attachmentName || 'Attachment'}</p><small>{formatDateTime(post.createdAt)}{post.editedAt ? ' | edited' : ''}</small></span><button className="btn btn-secondary" onClick={() => router.push(`/dashboard?circleId=${post.circleId}`)}>Open circle</button></article>)}{searched && !results.length && <div className="social-empty"><h2>No matching messages</h2><p>Try a different word or attachment name.</p></div>}{!searched && <div className="social-empty"><p>Choose a circle and enter a search term.</p></div>}</section>
     </section>
   </main>;
 }

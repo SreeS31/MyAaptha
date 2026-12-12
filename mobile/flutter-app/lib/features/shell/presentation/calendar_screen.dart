@@ -1,3 +1,4 @@
+import 'package:myaaptha_mobile/core/models/date_display.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
@@ -602,8 +603,7 @@ class _CalendarScreenState extends State<CalendarScreen>
                     icon: const Icon(Icons.chevron_left)),
                 Expanded(
                     child: Text(
-                        MaterialLocalizations.of(context)
-                            .formatMonthYear(month),
+                        formatMonth(month),
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.titleLarge)),
                 IconButton(
@@ -654,7 +654,7 @@ class _CalendarScreenState extends State<CalendarScreen>
                     return Padding(
                         padding: const EdgeInsets.all(2),
                         child: Semantics(
-                            label: '$date, $count events',
+                            label: '${formatDate(date)}, $count events',
                             child: OutlinedButton(
                                 style: OutlinedButton.styleFrom(
                                     padding: EdgeInsets.zero,
@@ -677,7 +677,7 @@ class _CalendarScreenState extends State<CalendarScreen>
                   }),
               Row(children: [
                 Expanded(
-                    child: Text(selected.isEmpty ? 'This month' : selected,
+                    child: Text(selected.isEmpty ? 'This month' : formatDate(selected),
                         style: Theme.of(context).textTheme.titleMedium)),
                 if (selected.isNotEmpty)
                   TextButton(
@@ -755,7 +755,7 @@ class _CalendarScreenState extends State<CalendarScreen>
               Text('${data['title']}',
                   style: Theme.of(context).textTheme.titleMedium),
               Text(
-                  '$date · ${data['time'] ?? 'All day'} (${data['zone']})${data['yearly'] == true ? ' · Yearly' : ''}'),
+                  '${formatDate(date)} · ${data['time'] ?? 'All day'} (${data['zone']})${data['yearly'] == true ? ' · Yearly' : ''}'),
               if ((data['details'] ?? '').toString().isNotEmpty)
                 Text('${data['details']}'),
               if ((data['location'] ?? '').toString().isNotEmpty)

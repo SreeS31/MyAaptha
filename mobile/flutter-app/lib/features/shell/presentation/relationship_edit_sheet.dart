@@ -1,3 +1,4 @@
+import 'package:myaaptha_mobile/core/models/date_display.dart';
 import 'package:flutter/material.dart';
 import '../../../core/models/network_models.dart';
 import '../../../core/network/myaaptha_api.dart';
@@ -589,7 +590,7 @@ class _RelationshipEditSheetState extends State<RelationshipEditSheet> {
   Widget _date(String label, String? value, ValueChanged<String?> change) =>
       TextFormField(
           key: ValueKey('$label-$value'),
-          initialValue: value ?? '',
+          initialValue: formatDate(value),
           readOnly: true,
           decoration: InputDecoration(
               labelText: label,

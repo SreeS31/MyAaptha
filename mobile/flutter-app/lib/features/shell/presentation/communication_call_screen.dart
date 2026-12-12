@@ -1,3 +1,4 @@
+import 'package:myaaptha_mobile/core/models/date_display.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'native_voice_note.dart';
@@ -58,7 +59,7 @@ class _CommunicationCallsScreenState extends State<CommunicationCallsScreen> {
                                 : Icons.call_outlined),
                             title: Text(call['name'] as String),
                             subtitle: Text(
-                                '${call['ended'] == true ? 'Call again' : 'Join call'} · ${DateTime.tryParse(call['createdAt'] as String)?.toLocal().toString() ?? ''}'),
+                                '${call['ended'] == true ? 'Call again' : 'Join call'} · ${formatDateTime(call['createdAt'])}'),
                             onTap: () async {
                               await Navigator.push(
                                   context,

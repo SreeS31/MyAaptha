@@ -1,3 +1,4 @@
+import 'package:myaaptha_mobile/core/models/date_display.dart';
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -443,7 +444,7 @@ class _FinanceStatementsState extends State<FinanceStatementsScreen> {
                   children: [
                     Text(
                         "${row['merchant'] ?? row['category']}; ${money(row['amount'])}"),
-                    Text("${row['direction']}; ${row['occurredAt']}"),
+                    Text("${row['direction']}; ${formatDateTime(row['occurredAt'])}"),
                     purpose(
                         row['category'] as String,
                         busy

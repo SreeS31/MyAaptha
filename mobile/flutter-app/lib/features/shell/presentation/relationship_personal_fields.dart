@@ -1,3 +1,4 @@
+import 'package:myaaptha_mobile/core/models/date_display.dart';
 import 'package:flutter/material.dart';
 
 class RelationshipPersonalFields extends StatelessWidget {
@@ -25,7 +26,7 @@ class RelationshipPersonalFields extends StatelessWidget {
         const SizedBox(height: 10),
         TextFormField(
             key: ValueKey(dateOfBirth),
-            initialValue: dateOfBirth ?? '',
+            initialValue: formatDate(dateOfBirth),
             readOnly: true,
             decoration: InputDecoration(
                 labelText: 'Date of birth (optional)',

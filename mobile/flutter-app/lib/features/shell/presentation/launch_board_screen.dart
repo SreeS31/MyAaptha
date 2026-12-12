@@ -1,3 +1,4 @@
+import 'package:myaaptha_mobile/core/models/date_display.dart';
 import 'package:flutter/material.dart';
 import '../../../core/network/myaaptha_api.dart';
 
@@ -543,7 +544,7 @@ class _LaunchTaskEditorState extends State<_LaunchTaskEditor> {
                                                 ExpansionTile(
                                                     title: Text(
                                                         'Version ${(h['snapshot'] as Map)['version']}'),
-                                                    subtitle: Text('${h['changedAt']}'),
+                                                    subtitle: Text(formatDateTime(h['changedAt'])),
                                                     children: [
                                                       Text(
                                                           '${(h['snapshot'] as Map)['brief']}')

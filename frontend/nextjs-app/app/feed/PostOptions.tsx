@@ -1,4 +1,6 @@
 'use client';
+import {formatDateTime} from '../lib/date-display';
+
 import {useEffect,useRef,useState} from 'react';
 import {SocialPost,fetchSocialMedia} from '../lib/api';
 import './post-options.css';
@@ -43,6 +45,6 @@ export default function PostOptions({post,busy,onReact,onPin,onStar,onReply,onFo
     </div>
    </div>}
   </details>
-  <dialog ref={info} className="post-info-dialog" aria-label="Post info" onClose={()=>root.current?.querySelector('summary')?.focus()}><header><h2>Post info</h2><button type="button" onClick={()=>info.current?.close()}>Close</button></header><dl><dt>Author</dt><dd>{post.authorName}</dd><dt>Created</dt><dd>{new Date(post.createdAt).toLocaleString()}</dd><dt>Updated</dt><dd>{new Date(post.updatedAt).toLocaleString()}</dd><dt>Audience</dt><dd>{post.audience==='CIRCLE'?'Selected circle':post.audience.toLowerCase()}</dd><dt>Reactions</dt><dd>{post.likeCount}</dd><dt>Reaction breakdown</dt><dd>{Object.entries(post.reactions||{}).map(([emoji,count])=>`${emoji} ${count}`).join(' ? ')||'No reactions'}</dd><dt>Comments</dt><dd>{post.commentCount}</dd><dt>Your pin</dt><dd>{post.pinned?'Pinned for you':'Not pinned'}</dd><dt>Your star</dt><dd>{post.savedByMe?'Starred (saved posts)':'Not starred'}</dd>{post.mediaName&&<><dt>Attachment</dt><dd>{post.mediaName}{post.mediaSize?` (${(post.mediaSize/1048576).toFixed(2)} MB)`:''}</dd></>}</dl><p>Pinning and starring apply only to your account.</p></dialog>
+  <dialog ref={info} className="post-info-dialog" aria-label="Post info" onClose={()=>root.current?.querySelector('summary')?.focus()}><header><h2>Post info</h2><button type="button" onClick={()=>info.current?.close()}>Close</button></header><dl><dt>Author</dt><dd>{post.authorName}</dd><dt>Created</dt><dd>{formatDateTime(post.createdAt)}</dd><dt>Updated</dt><dd>{formatDateTime(post.updatedAt)}</dd><dt>Audience</dt><dd>{post.audience==='CIRCLE'?'Selected circle':post.audience.toLowerCase()}</dd><dt>Reactions</dt><dd>{post.likeCount}</dd><dt>Reaction breakdown</dt><dd>{Object.entries(post.reactions||{}).map(([emoji,count])=>`${emoji} ${count}`).join(' ? ')||'No reactions'}</dd><dt>Comments</dt><dd>{post.commentCount}</dd><dt>Your pin</dt><dd>{post.pinned?'Pinned for you':'Not pinned'}</dd><dt>Your star</dt><dd>{post.savedByMe?'Starred (saved posts)':'Not starred'}</dd>{post.mediaName&&<><dt>Attachment</dt><dd>{post.mediaName}{post.mediaSize?` (${(post.mediaSize/1048576).toFixed(2)} MB)`:''}</dd></>}</dl><p>Pinning and starring apply only to your account.</p></dialog>
  </>;
 }

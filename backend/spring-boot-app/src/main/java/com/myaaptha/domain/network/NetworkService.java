@@ -139,6 +139,15 @@ public class NetworkService {
   }
 
   public NetworkRelationshipDto addPerson(Long currentUserId, AddPersonRequest request) {
+    return addPerson(currentUserId,currentUserId,request);
+  }
+
+  // Called only after the shared-tree contribution policy has authorised the actor.
+  NetworkRelationshipDto addPersonToSharedTree(Long treeOwner,Long actor,AddPersonRequest request){
+    return addPerson(treeOwner,actor,request);
+  }
+
+  private NetworkRelationshipDto addPerson(Long currentUserId,Long actor,AddPersonRequest request) {
     userRepository.lockForTreeEdit(currentUserId);
     String fullName = requireText(request.fullName(), "Full name");
     String type = normalizeRelationshipType(request.type());
@@ -165,7 +174,7 @@ public class NetworkService {
       managed.setAccountStatus("MANAGED");
       managed.setIdentityType("MANAGED");
       managed.setManagedCategory(category);
-      managed.setGuardianUserId(currentUserId);
+      managed.setGuardianUserId(actor);
       managed.setClaimStatus("MEMORIAL".equals(category) ? "NOT_CLAIMABLE" : "GUARDIAN_APPROVAL_REQUIRED");
       managed.setManagedDateOfBirth(cleanDate(request.dateOfBirth(), "Date of birth"));
       managed.setManagedDateOfDeath(cleanDate(request.dateOfDeath(), "Date of death"));
@@ -206,6 +215,7 @@ public class NetworkService {
     }
     RelationshipEntity relationship = relationshipRepository
         .findByOwnerUserIdAndRelatedUserId(currentUserId, person.getId()).orElseGet(RelationshipEntity::new);
+    if(!actor.equals(currentUserId)&&relationship.getId()!=null)throw new ResponseStatusException(HttpStatus.CONFLICT,"This person is already in the tree. Existing relationships were not changed");
     relationship.setOwnerUserId(currentUserId);
     relationship.setRelatedUserId(person.getId());
 
@@ -224,11 +234,12 @@ public class NetworkService {
     applyVisibility(currentUserId, relationship, request.visibilityScope(), request.visibilityCompany());
     relationship = relationshipRepository.save(relationship);
     if("ACCOUNT".equals(identityType)){
-      UserEntity owner=requireUser(currentUserId);
+      UserEntity owner=requireUser(actor);
       String notificationType="INVITED".equals(person.getAccountStatus())?"INVITATION":"RELATIONSHIP";
       String title="INVITATION".equals(notificationType)?"Join MyAaptha":"New relationship";
       notificationService.notify(new NotificationCommand(person.getId(),notificationType,title,profileDisplayName(owner)+" added you as "+type,"/dashboard","RELATIONSHIP",relationship.getId()));
     }
+    if(!actor.equals(currentUserId))notificationService.notify(new NotificationCommand(currentUserId,"RELATIONSHIP","Relationship added to your tree",profileDisplayName(requireUser(actor))+" added "+fullName,"/relationship-tree","RELATIONSHIP",relationship.getId()));
     return relationshipDto(relationship, person);
   }
 

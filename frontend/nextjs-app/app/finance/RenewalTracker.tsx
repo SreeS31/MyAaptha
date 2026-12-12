@@ -1,4 +1,6 @@
 'use client';
+import {formatDate,formatDateTime} from '../lib/date-display';
+
 
 import {FormEvent,useCallback,useEffect,useRef,useState} from 'react';
 import InfoTip from '../components/InfoTip';
@@ -8,7 +10,7 @@ import {startPolling} from '../lib/polling';
 import './renewals.css';
 
 const zones=['Asia/Kolkata','UTC','Asia/Dubai','Asia/Singapore','Europe/London','America/New_York','America/Los_Angeles','Australia/Sydney'];
-const date=(value:string)=>new Date(`${value}T12:00:00`).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
+const date=(value:string)=>formatDate(`${value}T12:00:00`);
 const money=(value:number)=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(value);
 const empty=():RenewalInput=>({kind:'BILL',title:'',provider:'',referenceNumber:'',amount:null,purchasedOn:null,expiresOn:'',timezone:'Asia/Kolkata',notes:'',remindersEnabled:true,archived:false});
 const label=(item:RenewalItem)=>item.archived?'Archived':item.daysRemaining<0?`Expired ${Math.abs(item.daysRemaining)}d ago`:item.daysRemaining===0?'Due today':`${item.daysRemaining} days left`;
@@ -54,7 +56,7 @@ export default function RenewalTracker(){
       <header><span className="renewal-kind"><FinanceIcon name={item.kind==='BILL'?'bill':item.kind==='WARRANTY'?'warranty':'service'}/>{item.kind==='BILL'?'Bill':item.kind==='WARRANTY'?'Warranty':'Service plan'}</span><span className="renewal-badge">{label(item)}</span></header>
       <h3>{item.title}</h3>{item.provider&&<p className="renewal-provider">{item.provider}</p>}
       <dl><div><dt>{item.kind==='BILL'?'Due date':'Expiry date'}</dt><dd>{date(item.expiresOn)}</dd></div>{item.amount!=null&&<div><dt>Amount (INR)</dt><dd>{money(item.amount)}</dd></div>}{item.referenceNumber&&<div><dt>Reference</dt><dd>{item.referenceNumber}</dd></div>}</dl>
-      <p className="renewal-reminder-status">{item.archived?'Reminders stopped':!item.remindersEnabled?'Reminders paused':item.nextReminderAt?`Next reminder: ${new Date(item.nextReminderAt).toLocaleString(undefined,{timeZone:item.timezone,dateStyle:'medium',timeStyle:'short'})} (${item.timezone})`:'No reminders remaining'}</p>
+      <p className="renewal-reminder-status">{item.archived?'Reminders stopped':!item.remindersEnabled?'Reminders paused':item.nextReminderAt?`Next reminder: ${formatDateTime(item.nextReminderAt, {timeZone: item.timezone})} (${item.timezone})`:'No reminders remaining'}</p>
       {item.notes&&<details><summary>Notes</summary><p>{item.notes}</p></details>}
       {item.attachmentUrl&&<button type="button" className="renewal-receipt" onClick={()=>void download(item)}><FinanceIcon name="bill"/>Receipt: {item.attachmentName}</button>}
       <footer><button className="btn btn-secondary" disabled={saving} onClick={()=>open(item)}>Edit</button><button className="btn btn-primary" disabled={saving} onClick={()=>open(item,true)}>Renew</button><button className="btn btn-secondary" disabled={saving} onClick={()=>void archive(item)}>{item.archived?'Restore':'Archive'}</button><button className="btn btn-danger" disabled={saving} aria-label={`Delete ${item.title}`} onClick={()=>{setDeleting(item);confirmation.current?.showModal();}}>Delete</button></footer>

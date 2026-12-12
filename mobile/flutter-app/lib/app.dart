@@ -59,6 +59,7 @@ class _MyAapthaMobileAppState extends State<MyAapthaMobileApp> {
       title: 'MyAaptha',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
+      builder:(context,child)=>MediaQuery(data:MediaQuery.of(context).copyWith(alwaysUse24HourFormat:true),child:child!),
       home: _restoring
           ? const _SplashScreen()
           : _session == null

@@ -1,3 +1,5 @@
+import 'iso_date_field.dart';
+import 'package:myaaptha_mobile/core/models/date_display.dart';
 import 'private_sharing_screen.dart';
 import 'structured_profile_field.dart';
 import 'shared_relationship_trees_screen.dart';
@@ -622,7 +624,7 @@ class _HealthRecordsScreenState extends State<HealthRecordsScreen> with WidgetsB
                           child: Row(
                             children: [
                               SizedBox(
-                                  width: 90, child: Text('${point['date']}')),
+                                  width: 90, child: Text(formatDate(point['date']))),
                               Expanded(
                                 child: LinearProgressIndicator(
                                   value: (point['value'] as num).toDouble() /
@@ -653,7 +655,7 @@ class _HealthRecordsScreenState extends State<HealthRecordsScreen> with WidgetsB
                   title: Text('${report['reportName']}'),
                   subtitle: Text(
                     '${report['laboratory'] ?? 'Laboratory not specified'} · '
-                    '${report['collectedOn']}\n'
+                    '${formatDate(report['collectedOn'])}\n'
                     '${(report['measurements'] as List).length} measurements',
                   ),
                   isThreeLine: true,
@@ -1836,10 +1838,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         _ => Icons.notifications_rounded
       };
   String _notificationTime(dynamic value) {
-    final text = '${value ?? ''}';
-    return text.length > 16
-        ? text.substring(0, 16).replaceFirst('T', ' ')
-        : text;
+    return formatDateTime(value);
   }
 }
 
@@ -3633,7 +3632,7 @@ Future<bool> _confirmDestructiveAction(BuildContext context,
     false;
 
 String _time(DateTime value) =>
-    '${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}';
+    formatTime(value);
 
 class MessagesScreen extends StatefulWidget {
   const MessagesScreen({super.key, required this.api,this.initialFolder='inbox'});
@@ -4350,7 +4349,7 @@ class _SocialFeedScreenState extends State<SocialFeedScreen> {
       else if(action=='delete'){final yes=await _confirmDestructiveAction(context,title:'Delete post?',message:'This removes the post, attachment, reactions and comments for everyone who could view it.',confirmLabel:'Delete post');if(yes){await widget.api.deleteSocialPost(id);await load();}}
       else if(action=='copy'){await Clipboard.setData(ClipboardData(text:(p['caption']?.toString().isNotEmpty??false)?p['caption'].toString():p['mediaName']?.toString()??'Post $id'));if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Copied to clipboard.')));}
       else if(action=='reply'){commentFocus.putIfAbsent(id,()=>FocusNode()).requestFocus();}
-      else if(action=='info'){await showDialog<void>(context:context,builder:(context)=>AlertDialog(title:const Text('Post info'),content:SingleChildScrollView(child:Text('Author: ${p['authorName']}\nCreated: ${p['createdAt']}\nUpdated: ${p['updatedAt']}\nAudience: ${p['audience']}\nReactions: ${p['likeCount']}\nComments: ${p['commentCount']}\nPinned for you: ${p['pinned']==true}\nStarred: ${p['savedByMe']==true}\n${p['mediaName']??''}')),actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Close'))]));}
+      else if(action=='info'){await showDialog<void>(context:context,builder:(context)=>AlertDialog(title:const Text('Post info'),content:SingleChildScrollView(child:Text('Author: ${p['authorName']}\nCreated: ${formatDateTime(p['createdAt'])}\nUpdated: ${formatDateTime(p['updatedAt'])}\nAudience: ${p['audience']}\nReactions: ${p['likeCount']}\nComments: ${p['commentCount']}\nPinned for you: ${p['pinned']==true}\nStarred: ${p['savedByMe']==true}\n${p['mediaName']??''}')),actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Close'))]));}
       else if(action=='ask'){final text='Help me understand this post. Do not take actions: ${p['caption']??'Attachment-only post'}';await Navigator.push(context,MaterialPageRoute(builder:(_)=>HelpChatScreen(api:widget.api,initialQuestion:text.length>1200?text.substring(0,1200):text)));}
       else if(action=='download'){final path=p['mediaUrl']?.toString();final bytes=path==null?Uint8List.fromList(utf8.encode(p['caption']?.toString()??'')):await widget.api.socialMedia(path);await FilePicker.platform.saveFile(dialogTitle:'Save post attachment',fileName:p['mediaName']?.toString()??'myaaptha-post-$id.txt',bytes:bytes);}
     }catch(e){if(mounted)setState(()=>error='$e');}
@@ -4891,9 +4890,9 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                   Row(children:[Expanded(child:Text(section.key,style:Theme.of(context).textTheme.titleMedium)),if(editing!=section.key) TextButton(onPressed:saving||mediaBusy?null:()=>beginEdit(section.key),child:Text('Edit',semanticsLabel:'Edit ${section.key}'))]),
                   const SizedBox(height:12),
                   if(editing==section.key) ...[
-                    for(final item in section.value) Padding(padding:const EdgeInsets.only(bottom:12),child:structuredProfileFields.contains(item.$1)?StructuredProfileField(field:item.$1,label:item.$2,controller:fields[item.$1]!):TextField(controller:fields[item.$1],readOnly:item.$1=='phoneNumber',maxLines:item.$1=='bio'?3:1,keyboardType:item.$1=='email'?TextInputType.emailAddress:item.$1.toLowerCase().contains('phone')?TextInputType.phone:TextInputType.text,decoration:InputDecoration(labelText:item.$2,hintText:item.$1=='dateOfBirth'?'YYYY-MM-DD':null))),
+                    for(final item in section.value) Padding(padding:const EdgeInsets.only(bottom:12),child:item.$1=='dateOfBirth'?IsoDateField(controller:fields[item.$1]!,label:item.$2):structuredProfileFields.contains(item.$1)?StructuredProfileField(field:item.$1,label:item.$2,controller:fields[item.$1]!):TextField(controller:fields[item.$1],readOnly:item.$1=='phoneNumber',maxLines:item.$1=='bio'?3:1,keyboardType:item.$1=='email'?TextInputType.emailAddress:item.$1.toLowerCase().contains('phone')?TextInputType.phone:TextInputType.text,decoration:InputDecoration(labelText:item.$2,hintText:item.$1=='dateOfBirth'?'YYYY-MM-DD':null))),
                     Wrap(spacing:8,children:[TextButton(onPressed:saving?null:(){setState(()=>editing=null);load();},child:const Text('Cancel')),FilledButton(onPressed:saving?null:save,child:Text(saving?'Saving…':'Save ${section.key}'))]),
-                  ] else for(final item in section.value) Padding(padding:const EdgeInsets.only(bottom:14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(item.$2,style:Theme.of(context).textTheme.labelMedium?.copyWith(color:const Color(0xFF59697D))),const SizedBox(height:4),Text(profile!.value(item.$1).isEmpty?'Not added yet':profile!.value(item.$1))])),
+                  ] else for(final item in section.value) Padding(padding:const EdgeInsets.only(bottom:14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(item.$2,style:Theme.of(context).textTheme.labelMedium?.copyWith(color:const Color(0xFF59697D))),const SizedBox(height:4),Text(profile!.value(item.$1).isEmpty?'Not added yet':item.$1=='dateOfBirth'?formatDate(profile!.value(item.$1)):profile!.value(item.$1))])),
                 ]))),
               ]))
       ]);
@@ -5887,7 +5886,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
       }
       if(action=='copy'){await Clipboard.setData(ClipboardData(text:item.message));return;}
       if(action=='info'){
-        await showDialog<void>(context:context,builder:(context)=>AlertDialog(title:const Text('Message info'),content:Text(widget.circleConversation?'Sent: ${item.createdAt.toLocal()}\nRead by ${item.readCount} members':'Sent: ${item.createdAt.toLocal()}\nReceived by recipient app: ${item.deliveredAt?.toLocal()??"Not confirmed"}\nRead: ${item.readAt?.toLocal()??"Not confirmed or receipts disabled"}'),actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Close'))]));return;
+        await showDialog<void>(context:context,builder:(context)=>AlertDialog(title:const Text('Message info'),content:Text(widget.circleConversation?'Sent: ${formatDateTime(item.createdAt)}\nRead by ${item.readCount} members':'Sent: ${formatDateTime(item.createdAt)}\nReceived by recipient app: ${item.deliveredAt == null ? "Not confirmed" : formatDateTime(item.deliveredAt)}\nRead: ${item.readAt == null ? "Not confirmed or receipts disabled" : formatDateTime(item.readAt)}'),actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Close'))]));return;
       }
       if (action == 'reply') {
         setState(() => replyingTo = item);
@@ -6384,7 +6383,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
           )
       ]));
   String _time(DateTime value) =>
-      '${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}';
+      formatTime(value);
 
   ConversationMessage? _messageById(int? id) {
     if (id == null || messages == null) return null;

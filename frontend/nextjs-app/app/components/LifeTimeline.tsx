@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import {formatPartialDate} from '../lib/date-display';
+import {localDateInputValue} from '../lib/date-input';
 import {displayCopy} from '../lib/display-copy';
 import {startPolling} from '../lib/polling';
 import { useEffect, useMemo, useState, useRef } from 'react';
@@ -19,9 +21,7 @@ function MilestoneIcon({kind}:{kind:string}){
 }
 
 function displayDate(value: string) {
-  if (/^\d{4}$/.test(value)) return value;
-  const parsed = new Date(`${value}${value.length === 7 ? '-01' : ''}T00:00:00`);
-  return Number.isNaN(parsed.valueOf()) ? value : new Intl.DateTimeFormat(undefined, { day: value.length > 7 ? 'numeric' : undefined, month: 'short', year: 'numeric' }).format(parsed);
+  return formatPartialDate(value);
 }
 
 export default function LifeTimeline({ compact = false }: { compact?: boolean }) {
@@ -60,7 +60,7 @@ export default function LifeTimeline({ compact = false }: { compact?: boolean })
   if (!profile) return <p className="timeline-empty">Loading timeline…</p>;
   return <section className={`life-timeline-card card ${compact ? 'timeline-dashboard-preview' : ''} ${dense&&!compact?'timeline-dense':''}`} aria-label="Life timeline">
     {compact&&<div className="life-timeline-heading"><h2><Link href="/timeline">{displayCopy.timelineTitle}</Link></h2></div>}
-    {!compact&&<div className="timeline-toolbar"><div role="group" aria-label="Timeline view"><button type="button" className="btn btn-secondary" aria-pressed={!dense} onClick={()=>setDense(false)}>Wave view</button><button type="button" className="btn btn-secondary" aria-pressed={dense} onClick={()=>setDense(true)}>Compact view</button></div><button type="button" className="btn btn-primary" onClick={()=>{setSaveError('');setEditor({eventKey:`custom-${crypto.randomUUID()}`,date:new Date().toLocaleDateString('en-CA'),kind:'Other',title:'',detail:''});}}>Add event</button></div>}
+    {!compact&&<div className="timeline-toolbar"><div role="group" aria-label="Timeline view"><button type="button" className="btn btn-secondary" aria-pressed={!dense} onClick={()=>setDense(false)}>Wave view</button><button type="button" className="btn btn-secondary" aria-pressed={dense} onClick={()=>setDense(true)}>Compact view</button></div><button type="button" className="btn btn-primary" onClick={()=>{setSaveError('');setEditor({eventKey:`custom-${crypto.randomUUID()}`,date:localDateInputValue(),kind:'Other',title:'',detail:''});}}>Add event</button></div>}
     {editor&&<dialog ref={dialog} className="card timeline-editor" aria-label={events.some(event=>event.eventKey===editor.eventKey)?'Edit event':'Add event'} onCancel={e=>{e.preventDefault();if(!saving)setEditor(null);}}><h2 id="timeline-editor-title">{events.some(event=>event.eventKey===editor.eventKey)?'Edit event':'Add event'}</h2><form onSubmit={async e=>{e.preventDefault();setSaving(true);mutating.current=true;mutationVersion.current++;setSaveError('');try{const updated=await saveTimelineEvent(editor);setSaved(items=>[...items.filter(item=>item.eventKey!==updated.eventKey),updated]);setEditor(null);}catch(err){setSaveError((err as Error).message);}finally{setSaving(false);mutating.current=false;}}}><label>Event type<select value={editor.kind} disabled={saving} onChange={e=>setEditor({...editor,kind:e.target.value})}>{['Birth','Family','Remembrance','Education','Marriage','Employment','Other'].map(kind=><option key={kind}>{kind}</option>)}</select></label><label>Date<input required type="date" value={editor.date} disabled={saving} onChange={e=>setEditor({...editor,date:e.target.value})}/></label><label>Title<input required maxLength={200} value={editor.title} disabled={saving} onChange={e=>setEditor({...editor,title:e.target.value})}/></label><label>Details<textarea rows={3} maxLength={2000} value={editor.detail} disabled={saving} onChange={e=>setEditor({...editor,detail:e.target.value})}/></label>{saveError&&<p role="alert" className="error-message">{saveError}</p>}<footer>{saved.some(event=>event.eventKey===editor.eventKey)&&<button type="button" className="btn btn-secondary" disabled={saving} onClick={async()=>{
       const sourceBacked=events.find(event=>event.eventKey===editor.eventKey)?.sourceBacked;
       if(!window.confirm(sourceBacked?'Reset this event to the original profile or relationship milestone?':'Delete this saved timeline event?'))return;

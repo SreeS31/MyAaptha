@@ -1,3 +1,4 @@
+import 'package:myaaptha_mobile/core/models/date_display.dart';
 import 'package:flutter/material.dart';
 import 'package:myaaptha_mobile/core/network/myaaptha_api.dart';
 
@@ -147,7 +148,7 @@ class _CommunityActivitiesScreenState extends State<CommunityActivitiesScreen> {
                                     },
                                     child: Text(start == null
                                         ? 'Choose start time'
-                                        : 'Starts: ${start.toString()}')),
+                                        : 'Starts: ${formatDateTime(start)}')),
                                 TextButton(
                                     onPressed: () async {
                                       final value = await pickMoment((start ??
@@ -160,7 +161,7 @@ class _CommunityActivitiesScreenState extends State<CommunityActivitiesScreen> {
                                     },
                                     child: Text(end == null
                                         ? 'End time (optional)'
-                                        : 'Ends: $end')),
+                                        : 'Ends: ${formatDateTime(end)}')),
                                 TextField(
                                     controller: location,
                                     maxLength: 300,
@@ -311,9 +312,7 @@ class _CommunityActivitiesScreenState extends State<CommunityActivitiesScreen> {
                                         });
                             })
                         ] else ...[
-                          Text(DateTime.parse('${item['startsAt']}')
-                              .toLocal()
-                              .toString()),
+                          Text(formatDateTime(item['startsAt'])),
                           if ('${item['location']}'.isNotEmpty)
                             Text('${item['location']}'),
                           Wrap(spacing: 8, children: [

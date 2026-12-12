@@ -1,3 +1,4 @@
+import 'package:myaaptha_mobile/core/models/date_display.dart';
 import 'structured_profile_field.dart';
 import 'package:flutter/material.dart';
 import 'package:myaaptha_mobile/core/network/myaaptha_api.dart';
@@ -150,7 +151,7 @@ class _HealthReportDialogState extends State<HealthReportDialog> {
                       ListTile(
                           contentPadding: EdgeInsets.zero,
                           title: const Text('Collection date'),
-                          subtitle: Text(date),
+                          subtitle: Text(formatDate(collected)),
                           trailing: const Icon(Icons.calendar_month),
                           onTap: saving
                               ? null

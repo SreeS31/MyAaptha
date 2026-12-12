@@ -1,0 +1,33 @@
+import {test,expect,type Page} from '@playwright/test';
+import type {SharedNode} from '../app/lib/shared-trees';
+const owner={id:5,displayName:'Tree owner',gender:'MALE',accountStatus:'ACTIVE',identityType:'ACCOUNT'};
+function wife(id:number,name:string):SharedNode{return {relationshipId:id,person:{...owner,id,displayName:name,gender:'FEMALE'},relationship:'Wife',visibilityScope:'RELATIVES',anchorId:5,anchorVisible:true,coParentId:null};}
+async function setup(page:Page,canAdd=true,retry=false){
+ await page.addInitScript(()=>localStorage.setItem('myaaptha.web-session.metadata',JSON.stringify({expiresIn:3600,receivedAtEpochMs:Date.now(),expiresAtEpochMs:Date.now()+3600000})));
+ const nodes=[wife(88,'Sreelatha'),wife(89,'Other spouse')];const payloads:Record<string,unknown>[]=[];
+ await page.route('**/api/**',async route=>{const path=new URL(route.request().url()).pathname;let data:unknown=[];
+  if(path==='/api/auth/me')data={id:88,username:'Sreelatha',role:'USER'};
+  else if(path==='/api/profile/me')data={firstName:'Sreelatha',gender:'FEMALE',photos:[]};
+  else if(path==='/api/settings/me')data={};else if(path.includes('unread'))data={count:0};
+  else if(path==='/api/network/shared-trees')data={items:[{owner,audience:canAdd?'RELATIVES':'PUBLIC',people:nodes.length}],nextCursor:null};
+  else if(path==='/api/network/shared-trees/5')data={owner,audience:canAdd?'RELATIVES':'PUBLIC',readOnly:true,canAddRelationships:canAdd,nodes,edges:[{from:5,to:88,kind:'PARTNER'},{from:5,to:89,kind:'PARTNER'}]};
+  else if(path==='/api/network/shared-trees/5/relationships'){
+   payloads.push(route.request().postDataJSON());if(retry&&payloads.length===1){await route.fulfill({status:503,json:{message:'Please retry adding this relationship.'}});return;}
+   const input=payloads.at(-1)!;const added={relationshipId:100,person:{...owner,id:100,displayName:String(input.fullName),gender:String(input.gender||'')},relationship:String(input.type),visibilityScope:String(input.visibilityScope),anchorId:Number(input.relativeToUserId),anchorVisible:true,coParentId:input.coParentUserId?Number(input.coParentUserId):null};nodes.push(added);data=added;
+  }
+  await route.fulfill({json:data});
+ });
+ await page.goto('/relationship-tree?view=tree');const shared=page.getByRole('region',{name:'Shared relationship trees'});await shared.getByRole('button',{name:/Tree owner.*shared people/}).click();return {shared,payloads,nodes};
+}
+test('connected wife adds a relationship to the existing tree and retries without losing fields',async({page},info)=>{
+ const {shared,payloads,nodes}=await setup(page,true,true);await shared.getByRole('button',{name:'+ Add relationship',exact:true}).click();const form=shared.getByRole('form',{name:'Add relationship to shared tree'});
+ await expect(form.getByRole('combobox',{name:'Relationship to',exact:true})).toHaveValue('88');await form.getByRole('combobox',{name:'Relationship',exact:true}).selectOption('Mother');await form.getByLabel('Full name',{exact:true}).fill('New mother');await form.getByRole('combobox',{name:'Person type',exact:true}).selectOption('MANAGED');await form.getByRole('combobox',{name:'Gender',exact:true}).selectOption('FEMALE');await form.getByLabel('Date of birth',{exact:true}).fill('1960-05-02');
+ await form.getByRole('button',{name:'Add relationship',exact:true}).click();await expect(form.getByRole('alert')).toBeVisible();await expect(form.getByLabel('Full name',{exact:true})).toHaveValue('New mother');await form.getByRole('button',{name:'Add relationship',exact:true}).click();await expect(form).toHaveCount(0);await expect(shared.getByRole('status').filter({hasText:'Relationship added'})).toContainText('Relationship added');
+ expect(payloads).toHaveLength(2);expect(payloads[1]).toMatchObject({relativeToUserId:88,type:'Mother',identityType:'MANAGED',dateOfBirth:'1960-05-02',gender:'FEMALE'});expect(nodes[0].relationship).toBe('Wife');await shared.getByRole('button',{name:'Expand all',exact:true}).click();await expect(shared.locator('[data-family-person="100"]')).toHaveAttribute('data-generation','-1');await page.screenshot({path:info.outputPath('shared-tree-add.png'),fullPage:true});
+});
+test('child additions select the correct spouse and unknown-parent checkbox can be unchecked',async({page})=>{
+ const {shared,payloads}=await setup(page);await shared.getByRole('button',{name:'+ Add relationship',exact:true}).click();const form=shared.getByRole('form',{name:'Add relationship to shared tree'});await form.getByRole('combobox',{name:'Relationship to',exact:true}).selectOption('5');await form.getByRole('combobox',{name:'Relationship',exact:true}).selectOption('Son');await form.getByLabel('Full name',{exact:true}).fill('New child');await form.getByRole('combobox',{name:'Person type',exact:true}).selectOption('MANAGED');const unknown=form.getByRole('checkbox',{name:'Other parent not known'});await unknown.check();await expect(form.getByRole('combobox',{name:'Other parent',exact:true})).toHaveCount(0);await unknown.uncheck();await expect(form.getByRole('combobox',{name:'Other parent',exact:true})).toBeVisible();await form.getByRole('combobox',{name:'Other parent',exact:true}).selectOption('88');await form.getByRole('button',{name:'Add relationship',exact:true}).click();await expect(form).toHaveCount(0);expect(payloads[0]).toMatchObject({relativeToUserId:5,coParentUserId:88,otherParentUnknown:false});
+});
+test('public browsing alone offers no add controls',async({page})=>{
+ const {shared,payloads}=await setup(page,false);await expect(shared.getByRole('button',{name:'+ Add relationship',exact:true})).toHaveCount(0);expect(payloads).toHaveLength(0);
+});

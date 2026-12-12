@@ -1,3 +1,4 @@
+import 'package:myaaptha_mobile/core/models/date_display.dart';
 import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -246,7 +247,7 @@ class _RenewalsScreenState extends State<RenewalsScreen>
                                 Text('${item['provider']}'),
                               const SizedBox(height: 10),
                               Text(
-                                  '${item['kind'] == 'BILL' ? 'Due' : 'Expires'}: ${item['expiresOn']}'),
+                                  '${item['kind'] == 'BILL' ? 'Due' : 'Expires'}: ${formatDate(item['expiresOn'])}'),
                               if (item['amount'] != null)
                                 Text('INR ${item['amount']}'),
                               if ((item['referenceNumber']?.toString() ?? '')

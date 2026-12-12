@@ -1,4 +1,6 @@
 'use client';
+import {formatDateTime} from '../lib/date-display';
+
 
 import PageHeading from '../components/PageHeading';
 import { useRouter } from 'next/navigation';
@@ -26,8 +28,8 @@ export default function SessionPage() {
     }
 
     setSecondsRemaining(timing.secondsRemaining);
-    setIssuedAtLabel(new Date(timing.receivedAtEpochMs).toLocaleString());
-    setExpiresAtLabel(new Date(timing.expiresAtEpochMs).toLocaleString());
+    setIssuedAtLabel(formatDateTime(timing.receivedAtEpochMs));
+    setExpiresAtLabel(formatDateTime(timing.expiresAtEpochMs));
   }, []);
 
   const loadSessionDetails = useCallback(async () => {
