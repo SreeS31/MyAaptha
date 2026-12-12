@@ -37,10 +37,12 @@ public class SharedTreeContributions {
     if(input.email()!=null&&!input.email().isBlank())users.findByEmail(input.email().trim().toLowerCase(Locale.ROOT)).ifPresent(u->matched.add(u.getId()));
     if(input.phoneNumber()!=null&&!input.phoneNumber().isBlank()){
       String phone=input.phoneNumber().replaceAll("[ ()-]","");
-      if(!phone.startsWith("+"))phone="+"+phone;
       users.findByPhoneNumber(phone).ifPresent(u->matched.add(u.getId()));
     }
-    for(long person:matched)if(person==ownerId||relationships.findByOwnerUserIdAndRelatedUserId(ownerId,person).isPresent())throw new ResponseStatusException(HttpStatus.CONFLICT,"This person is already in the tree. Existing relationships were not changed");
+    for(long person:matched)if(person==ownerId||relationships.findByOwnerUserIdAndRelatedUserId(ownerId,person).isPresent()){
+      if(!visible.contains(person))throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Person is unavailable");
+      throw new ResponseStatusException(HttpStatus.CONFLICT,"This person is already in the tree. Existing relationships were not changed");
+    }
     for(long person:matched)if(blocks.blockedEitherWay(actor,person))throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Person is unavailable");
     var request=new AddPersonRequest(input.fullName(),input.phoneNumber(),input.email(),input.type(),scope,null,input.identityType(),input.managedCategory(),input.dateOfBirth(),input.dateOfDeath(),input.milestoneDate(),input.notes(),anchor==ownerId?null:anchor,input.gender(),input.coParentUserId(),input.otherParentUnknown());
     var added=network.addPersonToSharedTree(ownerId,actor,request);

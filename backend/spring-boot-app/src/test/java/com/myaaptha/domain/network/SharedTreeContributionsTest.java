@@ -60,6 +60,8 @@ class SharedTreeContributionsTest {
   add(wife,owner,managed("Son",hidden.getId())).andExpect(status().isBadRequest());
   String email="existing_"+UUID.randomUUID()+"@example.test";hidden.setEmail(email);users.saveAndFlush(hidden);
   var p=managed("Father",wife.getId());p.put("identityType","ACCOUNT");p.remove("managedCategory");p.put("email",email);
+  add(wife,owner,p).andExpect(status().isNotFound());
+  var existing=relationships.findByOwnerUserIdAndRelatedUserId(owner.getId(),hidden.getId()).orElseThrow();existing.setVisibilityScope("RELATIVES");relationships.saveAndFlush(existing);
   add(wife,owner,p).andExpect(status().isConflict());
   assertThat(relationships.findByOwnerUserIdAndRelatedUserId(owner.getId(),hidden.getId()).orElseThrow().getType()).isEqualTo("Brother");
   mvc.perform(delete("/api/network/relationships/"+relationships.findByOwnerUserIdAndRelatedUserId(owner.getId(),hidden.getId()).orElseThrow().getId()).header("Authorization","Bearer "+token(wife))).andExpect(status().isForbidden());
