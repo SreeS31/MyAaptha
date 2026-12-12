@@ -21,6 +21,13 @@ test('shared family restores wife, spouse hearts, fixed generations and working 
  const slider=graph.getByRole('slider');const old=Number(await slider.inputValue());await graph.getByRole('button',{name:'Zoom in',exact:true}).click();await expect.poll(async()=>Number(await slider.inputValue())).toBeGreaterThan(old);const bigger=Number(await slider.inputValue());await graph.getByRole('button',{name:'Zoom out',exact:true}).click();await expect.poll(async()=>Number(await slider.inputValue())).toBeLessThan(bigger);
  await graph.getByRole('button',{name:'100%',exact:true}).click();await expect(slider).toHaveValue('1');
  for(const mode of ['Compact','Heritage','Modern']){await shared.getByRole('group',{name:'Shared family display'}).getByRole('button',{name:mode,exact:true}).click();await expect.poll(async()=>graph.locator('.shared-family-person').evaluateAll(elements=>new Set(elements.map(e=>(e as HTMLElement).offsetHeight)).size)).toBe(1);for(const id of [5,88,7,8])expect(await generation(id)).toBe('0');}
+ const positions=await graph.locator('[data-family-person]').evaluateAll(nodes=>nodes.map(n=>[n.getAttribute('data-family-person'),n.getAttribute('style'),n.getAttribute('data-generation')]));
+ const keyword=graph.getByRole('searchbox',{name:'Search tree keywords'});await keyword.fill('gender:female');
+ await expect(graph.locator('[data-search-match="true"]')).toHaveCount(4);
+ await graph.getByRole('button',{name:'Next match',exact:true}).click();await expect(graph.locator('[data-search-selected="true"]')).toHaveCount(1);
+ expect(await graph.locator('[data-family-person]').evaluateAll(nodes=>nodes.map(n=>[n.getAttribute('data-family-person'),n.getAttribute('style'),n.getAttribute('data-generation')]))).toEqual(positions);
+ await keyword.fill('name:Sreelatha');await expect(graph.locator('[data-search-match="true"]')).toHaveCount(1);await expect(graph.locator('[data-family-person="88"]')).toHaveAttribute('data-search-match','true');
+ await graph.getByRole('button',{name:'Clear',exact:true}).click();await expect(graph.locator('[data-search-match="true"]')).toHaveCount(0);
  await graph.getByRole('button',{name:'View Sreelatha',exact:true}).click();await expect(shared.locator('aside')).toContainText('Wife of Vighneshwar');await expect(shared.locator('aside')).toContainText('Contact details are private');expect(writes).toBe(0);expect(paths.some(p=>p.includes('/search-metadata')||p.startsWith('/api/people/'))).toBe(false);
  await page.screenshot({path:info.outputPath('restored-shared-family.png'),fullPage:true});
 });
