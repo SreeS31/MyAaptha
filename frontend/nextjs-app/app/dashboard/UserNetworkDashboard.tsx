@@ -1,5 +1,6 @@
 'use client';
 import SharedRelationshipTrees from './SharedRelationshipTrees';
+import {authenticatedRequest} from '../lib/api';
 import RelationshipEditDialog from './RelationshipEditDialog';
 import {useMessagingCalls} from '../messages/MessagingCalls';
 import InfoTip from '../components/InfoTip';
@@ -311,7 +312,10 @@ export default function UserNetworkDashboard({ username, treeOnly=false }: { use
     const [relationshipData, circleData, typeData, profileData,session] = await Promise.all([fetchMyRelationships(), fetchMyCircles(), fetchRelationshipTypes(), fetchUserProfile(),fetchSessionProfile()]);
     setSelfUserId(session.id);
     setRelationships(relationshipData);
-    if (!relationshipData.length && !new URLSearchParams(window.location.search).get('view') && (!window.localStorage.getItem('myaaptha-network-view') || window.localStorage.getItem('myaaptha-network-view')==='tree')) setNetworkView('shared');
+    if (!relationshipData.length && !new URLSearchParams(window.location.search).get('view') && (!window.localStorage.getItem('myaaptha-network-view') || window.localStorage.getItem('myaaptha-network-view')==='tree')) {
+      const shared=await authenticatedRequest<{items?:unknown[]}>('/api/network/shared-trees').catch(()=>null);
+      if(shared?.items?.length)setNetworkView('shared');
+    }
     setCircles(circleData);
     setRelationshipTypes(defaultRelationshipTypes.filter(type => !typeData.length || typeData.includes(type)));
     setSelfPhoto(profileData.profilePhoto as string | null);
