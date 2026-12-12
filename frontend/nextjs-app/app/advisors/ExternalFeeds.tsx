@@ -1,5 +1,6 @@
+'use client';
 import {formatDateTime} from '../lib/date-display';
- 'use client';
+ 
 import {useEffect,useRef,useState} from 'react';
 import {advisors,Advisor} from '../lib/advisors';
 import * as api from '../lib/external-feeds';

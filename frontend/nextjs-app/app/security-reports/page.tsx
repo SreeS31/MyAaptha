@@ -1,5 +1,6 @@
+'use client';
 import {formatDateTime} from '../lib/date-display';
- 'use client';
+ 
 import InfoTip from '../components/InfoTip';
 import {useCallback,useEffect,useState} from 'react';
 import {useRouter} from 'next/navigation';

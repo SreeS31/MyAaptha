@@ -1,5 +1,6 @@
+'use client';
 import {formatDateTime} from '../lib/date-display';
- 'use client';
+ 
 import PrivateSharing from '../components/PrivateSharing';
 import RenewalTracker from './RenewalTracker';
 import HouseholdPlanner from './HouseholdPlanner';
