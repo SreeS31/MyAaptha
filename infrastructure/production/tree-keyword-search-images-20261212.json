@@ -1,0 +1,82 @@
+{
+  "sourceCommit": "cdabe4c41191eb1ccf18eef7b7766eec34429ae6",
+  "tag": "beta-20261212-tree-keyword-search-r3",
+  "ciRun": "https://github.com/SreeS31/MyAaptha/actions/runs/48954014766",
+  "validationRun": "https://github.com/SreeS31/MyAaptha/actions/runs/48954019378",
+  "backend": "ghcr.io/srees31/myaaptha-backend@sha256:b83ee0c987e3a603c532a41b994abd4cd50c389b93b1ae726fe66230afee184b",
+  "frontend": "ghcr.io/srees31/myaaptha-frontend@sha256:0f3c9fb58fd1ed28d8e76f4dfc83266b269a9be5792390c9c682a8a8e1c3aa9e",
+  "deployed": true,
+  "requiredSchemaVersion": 93,
+  "deploymentStatus": "Deployed and verified on beta",
+  "betaOverlaySha256": "b06f9b16af61a2de0a99903a8192288b9be1c97af32112ccc386eb4a528d897e",
+  "antivirusSignatureAgeLimitHours": 72,
+  "validation": {
+    "searchPrivacyApiCasesPassed": 2,
+    "familyLayoutAndSearchUnitCasesPassed": 5,
+    "desktopMobileSearchCasesPassed": 2,
+    "iphoneWebKitSearchCasesPassed": 1,
+    "typescript": "Passed",
+    "nativeAnalyzer": "Passed",
+    "fullCi": "Passed",
+    "imageScans": "Passed",
+    "ownerRelationshipRegressionCasesPassed": 6,
+    "hiddenBranchAndParentageCasesPassed": 12,
+    "hostedDesktopMobileSearchCasesPassed": 2,
+    "hostedIphoneSearchCasesPassed": 1
+  },
+  "search": {
+    "layoutUnchanged": true,
+    "nodesTested": 1001,
+    "matchingColour": "amber",
+    "selectedColour": "purple",
+    "nextPreviousAndClear": true,
+    "privateSharedFieldsExcluded": true,
+    "layoutFrozenPerOwnerRequest": true
+  },
+  "family": {
+    "recordedRelationshipsPreserved": true,
+    "subjectOwnNonPrivateFamilyConnectionVisible": true,
+    "otherFriendsOnlyAndPrivateNodesRestricted": true,
+    "spousesAndGenerationsAligned": true,
+    "fixedNodeHeights": true,
+    "separateParentPairsPreserved": true,
+    "zoomInOutSliderFitAndReset": true,
+    "displayModes": [
+      "Modern",
+      "Heritage",
+      "Compact"
+    ],
+    "moreThan500NodesVerified": true,
+    "privateContactFieldsExcluded": true
+  },
+  "android": {
+    "apkUrl": "https://github.com/SreeS31/MyAaptha/releases/download/android-beta-20261212-family-structure-v5/MyAaptha-Android-family-beta-20261212-v5.apk",
+    "checksumUrl": "https://github.com/SreeS31/MyAaptha/releases/download/android-beta-20261212-family-structure-v5/MyAaptha-Android-family-beta-20261212-v5.apk.sha256",
+    "sha256": "0a36d4de1df504256ad569f997aa159c8c206d2a2173f6a078f10978a4ac8640",
+    "bytes": 205104821,
+    "version": "0.1.0",
+    "versionCode": 5,
+    "minimumAndroid": "7.0",
+    "package": "com.myaaptha.myaaptha_mobile",
+    "sourceCommit": "7690183704a0cf42b344107693ad96c307d5b050",
+    "releaseUrl": "https://github.com/SreeS31/MyAaptha/releases/tag/android-beta-20261212-family-structure-v5",
+    "channel": "Android beta",
+    "build": "debug-signed beta",
+    "releasedOn": "2026-12-12",
+    "downloadPageUrl": "https://35-244-31-192.sslip.io/download",
+    "qrImage": "/myaaptha-android-download-qr.png",
+    "publicDownloadVerified": true,
+    "signingCertificateSha256": "21c525470dca70795b236fd2a21921048c0bc04a37a068e16d29ccd5dfae3a5a"
+  },
+  "verifiedAtUtc": "2026-12-12T09:00:05.069798+00:00",
+  "verifiedDatabaseBackup": "/opt/myaaptha-beta/runtime/release-backups/20261212T085757544160Z.dump",
+  "runtime": {
+    "schema": "93",
+    "ownerRelationships": 31,
+    "subjectConnectionStillRecorded": true,
+    "eligibleSharedSubjectNodes": 30,
+    "anonymousSearchMetadataBlocked": true,
+    "antivirusLimitHours": "72",
+    "internalTlsRenewalTimer": "active"
+  }
+}
