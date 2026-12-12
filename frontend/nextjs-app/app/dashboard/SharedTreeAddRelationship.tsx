@@ -2,6 +2,7 @@
 import {useMemo,useState} from 'react';
 import {authenticatedRequest} from '../lib/api';
 import type {SharedTree} from '../lib/shared-trees';
+import {localDateInputValue} from '../lib/date-input';
 
 export default function SharedTreeAddRelationship({tree,viewer,anchorId,onSaved,onCancel}:{tree:SharedTree;viewer:number;anchorId?:number;onSaved:()=>Promise<void>;onCancel:()=>void}){
  const [anchor,setAnchor]=useState(anchorId||viewer),[type,setType]=useState(''),[identity,setIdentity]=useState('ACCOUNT'),[category,setCategory]=useState('OTHER'),[gender,setGender]=useState(''),[parent,setParent]=useState(''),[unknown,setUnknown]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
@@ -18,7 +19,7 @@ export default function SharedTreeAddRelationship({tree,viewer,anchorId,onSaved,
  <label>Person type<select value={identity} onChange={e=>setIdentity(e.target.value)}><option value="ACCOUNT">MyAaptha account / invite</option><option value="MANAGED">Managed person</option></select></label>
  {identity==='MANAGED'&&<label>Category<select value={category} onChange={e=>setCategory(e.target.value)}><option value="OTHER">Other managed person</option><option value="CHILD">Child / dependent</option><option value="MEMORIAL">Memorial person</option></select></label>}
  <label>Gender<select value={gender} onChange={e=>setGender(e.target.value)}><option value="">Not specified</option><option value="MALE">Male</option><option value="FEMALE">Female</option><option value="OTHER">Other</option><option value="UNSPECIFIED">Prefer not to say</option></select></label>
- <label>Date of birth<input name="dateOfBirth" type="date" max={new Date().toISOString().slice(0,10)}/></label>
+ <label>Date of birth<input name="dateOfBirth" type="date" max={localDateInputValue()}/></label>
  {identity==='ACCOUNT'&&<><label>Mobile number<input name="phoneNumber" type="tel" placeholder="+91â€¦" maxLength={32}/></label><label>Email<input name="email" type="email" maxLength={254}/></label><small className="shared-add-wide">Enter a mobile number or email. An existing account is linked without changing its profile.</small></>}
  <label>View<select name="visibilityScope" defaultValue="FRIENDS_RELATIVES"><option value="FRIENDS_RELATIVES">Friends & relatives</option><option value="RELATIVES">Relatives</option><option value="FRIENDS">Friends</option><option value="PUBLIC">Public</option></select></label>
  {child&&partners.length>1&&!unknown&&<label>Other parent<select required value={parent} onChange={e=>setParent(e.target.value)}><option value="">Choose the other parent</option>{partners.map(id=><option key={id} value={id}>{people.find(p=>p.id===id)?.displayName}</option>)}</select></label>}
