@@ -83,4 +83,14 @@ class SharedTreeContributionsTest {
   var result=json.readTree(add(wife,owner,input).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
   assertThat(result.path("person").path("id").asLong()).isEqualTo(other.getId());assertThat(users.count()).isEqualTo(count);assertThat(result.toString()).doesNotContain(email,"contactEmail","phoneNumber");
  }
+ @Test void parentChoicesIncludeRecordedParentPairsAndExcludeHiddenPartners()throws Exception{
+  var owner=user();var wife=user();var father=user();var mother=user();var other=user();row(owner,wife,"Wife","RELATIVES",null);row(owner,father,"Father","RELATIVES",null);row(owner,mother,"Mother","RELATIVES",null);var extra=row(owner,other,"Wife","RELATIVES",father);
+  var options=json.readTree(tree(wife,owner)).path("parentOptions").path(father.getId().toString());
+  var ids=new ArrayList<Long>();options.forEach(n->ids.add(n.asLong()));assertThat(ids).containsExactlyInAnyOrder(mother.getId(),other.getId());
+  var input=managed("Daughter",father.getId());add(wife,owner,input).andExpect(status().isBadRequest());
+  input.put("coParentUserId",mother.getId());add(wife,owner,input).andExpect(status().isCreated());
+  extra.setVisibilityScope("PRIVATE");relationships.saveAndFlush(extra);
+  var projected=json.readTree(tree(wife,owner)).path("parentOptions").path(father.getId().toString());
+  assertThat(projected.size()).isEqualTo(1);assertThat(projected.get(0).asLong()).isEqualTo(mother.getId());
+ }
 }

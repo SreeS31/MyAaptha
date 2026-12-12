@@ -13,10 +13,12 @@ final tree = <String, dynamic>{
       'person': {'id': 89, 'displayName': 'Other spouse'}
     }
   ],
-  'edges': [
-    {'from': 5, 'to': 88, 'kind': 'PARTNER'},
-    {'from': 5, 'to': 89, 'kind': 'PARTNER'}
-  ]
+  'edges': [],
+  'parentOptions': {
+    '5': [88, 89],
+    '88': [5],
+    '89': [5]
+  }
 };
 Finder labelled(String label) => find.byWidgetPredicate(
     (w) => w is InputDecorator && w.decoration.labelText == label);
@@ -29,6 +31,43 @@ Future<void> choose(WidgetTester tester, String label, String value) async {
 }
 
 void main() {
+  testWidgets(
+      'API parent options include inferred partners without explicit spouse edges',
+      (tester) async {
+    Map<String, dynamic>? saved;
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: Builder(
+                builder: (context) => TextButton(
+                    onPressed: () => showDialog<void>(
+                        context: context,
+                        builder: (_) => SharedTreeRelationshipForm(
+                            tree: tree,
+                            viewerId: 5,
+                            onSave: (body) async {
+                              saved = body;
+                            })),
+                    child: const Text('Open'))))));
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    await choose(tester, 'Relationship', 'Son');
+    await tester.enterText(find.byType(TextFormField).first, 'Child name');
+    await choose(tester, 'Person type', 'Managed person');
+    final unknown =
+        find.widgetWithText(CheckboxListTile, 'Other parent not known');
+    await tester.ensureVisible(unknown);
+    await tester.tap(unknown);
+    await tester.pumpAndSettle();
+    expect(labelled('Other parent'), findsNothing);
+    await tester.tap(unknown);
+    await tester.pumpAndSettle();
+    await choose(tester, 'Other parent', 'Sreelatha');
+    await tester.tap(find.widgetWithText(FilledButton, 'Add relationship'));
+    await tester.pumpAndSettle();
+    expect(saved?['coParentUserId'], 88);
+    expect(saved?['otherParentUnknown'], false);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets(
       'connected member keeps form after retry and submits the selected anchor',
       (tester) async {

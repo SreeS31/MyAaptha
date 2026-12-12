@@ -41,12 +41,20 @@ class _SharedAddState extends State<SharedTreeRelationshipForm> {
     return values.values.toList();
   }
 
-  List<int> get partners => {
-        for (final e in widget.tree['edges'] as List)
-          if (e['kind'] == 'PARTNER' &&
-              (e['from'] == anchor || e['to'] == anchor))
-            ((e['from'] == anchor ? e['to'] : e['from']) as num).toInt()
-      }.toList();
+  List<int> get partners {
+    final options = widget.tree['parentOptions'];
+    if (options is Map)
+      return ((options['$anchor'] as List?) ?? [])
+          .map((id) => (id as num).toInt())
+          .toList();
+    return {
+      for (final e in widget.tree['edges'] as List)
+        if (e['kind'] == 'PARTNER' &&
+            (e['from'] == anchor || e['to'] == anchor))
+          ((e['from'] == anchor ? e['to'] : e['from']) as num).toInt()
+    }.toList();
+  }
+
   bool get child => type == 'Son' || type == 'Daughter';
   @override
   void dispose() {
@@ -103,7 +111,8 @@ class _SharedAddState extends State<SharedTreeRelationshipForm> {
         if (gender.isNotEmpty) 'gender': gender,
         if (birth != null)
           'dateOfBirth': birth!.toIso8601String().substring(0, 10),
-        if (child && parent != null && !unknown) 'coParentUserId': parent,
+        if (child && !unknown && (parent != null || partners.length == 1))
+          'coParentUserId': parent ?? partners.single,
         if (child) 'otherParentUnknown': unknown
       });
       if (mounted) Navigator.pop(context, true);
@@ -235,7 +244,7 @@ class _SharedAddState extends State<SharedTreeRelationshipForm> {
                               keyboardType: TextInputType.phone,
                               decoration: const InputDecoration(
                                   labelText: 'Mobile number',
-                                  hintText: '+91â€¦')),
+                                  hintText: '+91Ã¢â‚¬Â¦')),
                           TextFormField(
                               controller: email,
                               enabled: !busy,
@@ -262,6 +271,9 @@ class _SharedAddState extends State<SharedTreeRelationshipForm> {
                               'PUBLIC': 'Public'
                             },
                             (v) => scope = v),
+                        if (child && partners.length == 1 && !unknown)
+                          Text(
+                              'Other parent: ${people.firstWhere((p) => p["id"] == partners.single)["displayName"]}'),
                         if (child && partners.length > 1 && !unknown)
                           DropdownButtonFormField<int>(
                               key: ValueKey('parent-$anchor'),

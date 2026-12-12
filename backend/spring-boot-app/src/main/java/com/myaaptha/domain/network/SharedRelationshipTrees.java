@@ -26,7 +26,7 @@ public class SharedRelationshipTrees {
   public record Summary(Person owner,String audience,int people){}
   public record Page(List<Summary> items,Long nextCursor){}
   public record Edge(long from,long to,String kind){}
-  public record Tree(Person owner,String audience,List<Node> nodes,List<Edge> edges,boolean readOnly,boolean canAddRelationships){}
+  public record Tree(Person owner,String audience,List<Node> nodes,List<Edge> edges,boolean readOnly,boolean canAddRelationships,Map<Long,List<Long>> parentOptions){}
   private record Audience(boolean relative,boolean friend,boolean colleague){}
   @GetMapping public ResponseEntity<Page> list(Principal principal,@RequestParam(defaultValue="ALL") String view,@RequestParam(defaultValue="0") long afterId){
     long viewer=Long.parseLong(principal.getName());if(!Set.of("ALL","PUBLIC","RELATIVES","FRIENDS").contains(view))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Choose a valid shared-tree view");
@@ -66,7 +66,9 @@ public class SharedRelationshipTrees {
       else edges.add(new Edge(anchor,id,Set.of("wife","husband").contains(type)?"PARTNER":Set.of("brother","sister").contains(type)?"SIBLING":"CONNECTION"));
     }
     boolean canAdd=!publicOnly&&viewer!=ownerId&&(audience.relative()||audience.friend())&&nodes.stream().anyMatch(n->n.person().id()==viewer);
-    return response(new Tree(person(owner,profiles.findById(ownerId).map(p->p.getGender()).orElse(null)),publicOnly?"PUBLIC":reason(audience),nodes,List.copyOf(edges),true,canAdd));
+    Map<Long,List<Long>> parentOptions=new LinkedHashMap<>();
+    if(canAdd)for(var entry:FamilyParentagePolicy.allOptions(ownerId,rows).entrySet())if(included.contains(entry.getKey()))parentOptions.put(entry.getKey(),entry.getValue().stream().filter(included::contains).toList());
+    return response(new Tree(person(owner,profiles.findById(ownerId).map(p->p.getGender()).orElse(null)),publicOnly?"PUBLIC":reason(audience),nodes,List.copyOf(edges),true,canAdd,parentOptions));
   }
   @GetMapping("/{ownerId}/message-target/{personId}") public ResponseEntity<Person> messageTarget(Principal principal,@PathVariable Long ownerId,@PathVariable Long personId){
     long viewer=Long.parseLong(principal.getName());var tree=tree(principal,ownerId,false).getBody();

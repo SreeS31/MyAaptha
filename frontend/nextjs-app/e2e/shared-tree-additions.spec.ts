@@ -10,7 +10,7 @@ async function setup(page:Page,canAdd=true,retry=false){
   else if(path==='/api/profile/me')data={firstName:'Sreelatha',gender:'FEMALE',photos:[]};
   else if(path==='/api/settings/me')data={};else if(path.includes('unread'))data={count:0};
   else if(path==='/api/network/shared-trees')data={items:[{owner,audience:canAdd?'RELATIVES':'PUBLIC',people:nodes.length}],nextCursor:null};
-  else if(path==='/api/network/shared-trees/5')data={owner,audience:canAdd?'RELATIVES':'PUBLIC',readOnly:true,canAddRelationships:canAdd,nodes,edges:[{from:5,to:88,kind:'PARTNER'},{from:5,to:89,kind:'PARTNER'}]};
+  else if(path==='/api/network/shared-trees/5')data={owner,audience:canAdd?'RELATIVES':'PUBLIC',readOnly:true,canAddRelationships:canAdd,nodes,edges:[],parentOptions:{'5':[88,89],'88':[5],'89':[5]}};
   else if(path==='/api/network/shared-trees/5/relationships'){
    payloads.push(route.request().postDataJSON());if(retry&&payloads.length===1){await route.fulfill({status:503,json:{message:'Please retry adding this relationship.'}});return;}
    const input=payloads.at(-1)!;const added={relationshipId:100,person:{...owner,id:100,displayName:String(input.fullName),gender:String(input.gender||'')},relationship:String(input.type),visibilityScope:String(input.visibilityScope),anchorId:Number(input.relativeToUserId),anchorVisible:true,coParentId:input.coParentUserId?Number(input.coParentUserId):null};nodes.push(added);data=added;

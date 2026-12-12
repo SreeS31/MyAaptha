@@ -13,6 +13,9 @@ public final class FamilyParentagePolicy {
   public static long anchor(long owner,RelationshipEntity row){return row.getRelativeToUserId()==null?owner:row.getRelativeToUserId();}
   private static void pair(Map<Long,Set<Long>> map,long a,long b){if(a!=b){map.computeIfAbsent(a,k->new LinkedHashSet<>()).add(b);map.computeIfAbsent(b,k->new LinkedHashSet<>()).add(a);}}
   public static Set<Long> options(long owner,long primary,List<RelationshipEntity> rows){
+    return new LinkedHashSet<>(allOptions(owner,rows).getOrDefault(primary,Set.of()));
+  }
+  public static Map<Long,Set<Long>> allOptions(long owner,List<RelationshipEntity> rows){
     Map<Long,Set<Long>> partners=new HashMap<>();Map<Long,List<RelationshipEntity>> parents=new HashMap<>();Set<Long> known=new HashSet<>();known.add(owner);
     for(var row:rows){long a=anchor(owner,row),b=row.getRelatedUserId();known.add(b);
       if(Set.of("wife","husband","spouse").contains(row.getType().toLowerCase(Locale.ROOT)))pair(partners,a,b);
@@ -22,7 +25,7 @@ public final class FamilyParentagePolicy {
     // A recorded father and mother of the same person are a known parent pair.
     // More than one candidate of either kind is deliberately not paired.
     for(var group:parents.values())if(group.size()==2){var father=group.stream().filter(r->r.getType().equalsIgnoreCase("Father")).toList();var mother=group.stream().filter(r->r.getType().equalsIgnoreCase("Mother")).toList();if(father.size()==1&&mother.size()==1)pair(partners,father.getFirst().getRelatedUserId(),mother.getFirst().getRelatedUserId());}
-    var result=new LinkedHashSet<>(partners.getOrDefault(primary,Set.of()));result.retainAll(known);result.remove(primary);return result;
+    for(var entry:partners.entrySet()){entry.getValue().retainAll(known);entry.getValue().remove(entry.getKey());}return partners;
   }
   public static Long choose(long owner,long primary,long child,Long requested,Boolean unknown,List<RelationshipEntity> rows){
     var candidates=options(owner,primary,rows);candidates.remove(child);
