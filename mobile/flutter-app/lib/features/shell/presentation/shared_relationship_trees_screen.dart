@@ -124,7 +124,7 @@ class _SharedTreesState extends State<SharedRelationshipTreesScreen> {
                     : Icons.expand_more),
                 onTap: busy ? null : () => open(item['owner']['id'] as int)),
             if (tree?['owner']['id'] == item['owner']['id'])
-              _SharedGraph(tree: tree!)
+              SharedFamilyGraph(tree: tree!)
           ])),
         if (next != null)
           OutlinedButton(
@@ -133,14 +133,14 @@ class _SharedTreesState extends State<SharedRelationshipTreesScreen> {
       ]));
 }
 
-class _SharedGraph extends StatefulWidget {
-  const _SharedGraph({required this.tree});
+class SharedFamilyGraph extends StatefulWidget {
+  const SharedFamilyGraph({super.key, required this.tree});
   final Map<String, dynamic> tree;
   @override
-  State<_SharedGraph> createState() => _SharedGraphState();
+  State<SharedFamilyGraph> createState() => _SharedGraphState();
 }
 
-class _SharedGraphState extends State<_SharedGraph> {
+class _SharedGraphState extends State<SharedFamilyGraph> {
   final transform = TransformationController();
   bool compact = false, initialized = false;
   Size viewport = Size.zero;
@@ -315,6 +315,9 @@ class _SharedGraphState extends State<_SharedGraph> {
                                           Text(
                                               entry.value['displayName']
                                                   as String,
+                                              style: TextStyle(
+                                                  fontSize: compact ? 12 : 14,
+                                                  height: 1.1),
                                               maxLines: 2,
                                               overflow: TextOverflow.ellipsis,
                                               textAlign: TextAlign.center),
@@ -374,9 +377,13 @@ class _SharedLines extends CustomPainter {
       if (r['anchorVisible'] != true || r['anchorId'] == null) continue;
       final type = (r['relationship'] as String).toLowerCase();
       if (const ['father', 'mother', 'son', 'daughter', 'wife', 'husband']
-          .contains(type)) {continue;}
+          .contains(type)) {
+        continue;
+      }
       if (const ['brother', 'sister'].contains(type) &&
-          layout.family.parents.containsKey(entry.key)) {continue;}
+          layout.family.parents.containsKey(entry.key)) {
+        continue;
+      }
       final anchor =
           r['anchorId'] == layout.people[-1]!['id'] ? -1 : r['anchorId'] as int;
       final up = const ['grandfather', 'grandmother'].contains(type),
