@@ -11,7 +11,7 @@ test('keywords, quoted phrases, aliases and exact gender use only supplied field
 });
 test('1001 people can be searched without mutating positions, generations or parent pairs',()=>{
  const people:FamilyPerson[]=Array.from({length:1001},(_,id)=>({id:id+1,name:`Person ${id+1}`,gender:id%2?'FEMALE':'MALE'}));
- const rows=people.slice(1).map(p=>({id:p.id,type:'Son',visibilityScope:'RELATIVES' as const,relativeToUserId:1,person:{id:p.id,displayName:p.name}}));
+ const rows=people.slice(1).map(p=>({id:p.id,type:'Son',visibilityScope:'RELATIVES' as const,relativeToUserId:1,person:{id:p.id,displayName:p.name,accountStatus:'ACTIVE' as const}}));
  const top=familyTopology(people,rows,1),layout=layoutSharedFamily(people,top,new Set(people.map(p=>p.id)),1);
  const before=JSON.stringify([...layout.positions]),groups=JSON.stringify(top.groups),levels=JSON.stringify([...layout.levels]);
  expect(people.filter(p=>matchesFamilySearch(p,'female')).length).toBe(500);

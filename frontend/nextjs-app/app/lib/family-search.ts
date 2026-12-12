@@ -10,7 +10,7 @@ export function familyAge(birth?:string|null,today=new Date()){
 /** Pure matching over already-authorised fields. Never changes the graph or infers missing data. */
 export function matchesFamilySearch(person:FamilyPerson,query:string,detail?:FamilySearchDetail,today=new Date()){
  const row=person.relationship,p=row?.person,age=familyAge(row?.dateOfBirth??detail?.dateOfBirth,today);
- const fields:Record<string,string>={name:person.name,surname:p?.surname||person.name.split(/\s+/)[0]||'',location:[p?.location,detail?.location].filter(Boolean).join(' '),profession:detail?.occupation||'',gender:person.gender||'',relation:[person.perspectiveLabel,row?.type].filter(Boolean).join(' ')};
+ const fields:Record<string,string>={name:person.name,surname:p?.surname||person.name,location:[p?.location,detail?.location].filter(Boolean).join(' '),profession:detail?.occupation||'',gender:person.gender||'',relation:[person.perspectiveLabel,row?.type].filter(Boolean).join(' ')};
  const aliases:Record<string,string>={place:'location',city:'location',occupation:'profession',relationship:'relation'};
  const tokens=normalize(query).match(/(?:[a-z]+:)?"[^"]+"|\S+/g)||[];
  return tokens.every(raw=>{const token=raw.replaceAll('"',''),m=token.match(/^age:?(>=|<=|>|<|=)?(\d+)(?:-(\d+))?$/);
