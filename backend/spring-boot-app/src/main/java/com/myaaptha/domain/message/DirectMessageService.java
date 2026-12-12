@@ -34,6 +34,7 @@ public class DirectMessageService {
   private final MessagePersonalization personalization;
   @org.springframework.beans.factory.annotation.Autowired private com.myaaptha.domain.contacts.ContactMessageMatcher contactMessages;
   @org.springframework.beans.factory.annotation.Autowired private ChatRetentionService chatRetention;
+  @org.springframework.beans.factory.annotation.Autowired private com.myaaptha.domain.network.SharedRelationshipTrees sharedTrees;
   private static final Set<String> ALLOWED_REACTIONS=Set.of("👍","❤️","😂","😮","😢","🙏");
   public DirectMessageService(DirectMessageRepository messages,UserRepository users,RelationshipRepository relationships,UserProfileRepository profiles,CircleMediaStorage storage,NotificationService notificationService,UserBlockRepository blocks,DirectMessageReactionRepository reactions,MessagePersonalization personalization){this.messages=messages;this.users=users;this.relationships=relationships;this.profiles=profiles;this.storage=storage;this.notificationService=notificationService;this.blocks=blocks;this.reactions=reactions;this.personalization=personalization;}
 
@@ -46,7 +47,10 @@ public class DirectMessageService {
     return send(senderId,recipientId,message,file,replyToMessageId,null);
   }
   public DirectMessageDto send(Long senderId,Long recipientId,String message,MultipartFile file,Long replyToMessageId,Long contactId){
-    validateRecipient(senderId,recipientId,contactId);
+    return send(senderId,recipientId,message,file,replyToMessageId,contactId,null);
+  }
+  public DirectMessageDto send(Long senderId,Long recipientId,String message,MultipartFile file,Long replyToMessageId,Long contactId,Long sharedTreeOwnerId){
+    validateRecipient(senderId,recipientId,contactId,sharedTreeOwnerId);
     String clean=message==null?"":message.trim();
     if(clean.length()>4000)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Message must be 4000 characters or less");
     if(clean.isBlank()&&(file==null||file.isEmpty()))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Write a message or choose a file");
@@ -60,11 +64,12 @@ public class DirectMessageService {
   public DirectMessageDto send(Long senderId,Long recipientId,String message,MultipartFile file){return send(senderId,recipientId,message,file,null);}
 
   public void validateRecipient(Long senderId,Long recipientId){validateRecipient(senderId,recipientId,null);}
-  private void validateRecipient(Long senderId,Long recipientId,Long contactId){
+  private void validateRecipient(Long senderId,Long recipientId,Long contactId){validateRecipient(senderId,recipientId,contactId,null);}
+  private void validateRecipient(Long senderId,Long recipientId,Long contactId,Long sharedTreeOwnerId){
     UserEntity recipient=assertConversationParticipant(senderId,recipientId);
     if(blocks.blockedEitherWay(senderId,recipientId))throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Messaging is unavailable for this account");
     if(!"ACTIVE".equals(recipient.getAccountStatus())||"MANAGED".equals(recipient.getIdentityType()))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"This person does not have an active MyAaptha account and cannot receive private messages");
-    if(relationships.findByOwnerUserIdAndRelatedUserId(senderId,recipientId).isEmpty()&&messages.page(senderId,recipientId,Long.MAX_VALUE,org.springframework.data.domain.PageRequest.of(0,1)).isEmpty()&&(contactId==null||!recipientId.equals(contactMessages.match(senderId,contactId).userId())))throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Add this person to your relationships before sending a private message");
+    if(relationships.findByOwnerUserIdAndRelatedUserId(senderId,recipientId).isEmpty()&&messages.page(senderId,recipientId,Long.MAX_VALUE,org.springframework.data.domain.PageRequest.of(0,1)).isEmpty()&&(contactId==null||!recipientId.equals(contactMessages.match(senderId,contactId).userId()))&&(sharedTreeOwnerId==null||!sharedTrees.canMessage(senderId,sharedTreeOwnerId,recipientId)))throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Add this person to your relationships before sending a private message");
   }
   public DirectMessageDto forwardSource(Long user,Long other,Long id){
     var source=participantMessage(user,other,id);

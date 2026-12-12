@@ -96,13 +96,16 @@ void main() {
     expect(find.text('Changed in another section'), findsOneWidget);
     await tester.tap(find.widgetWithText(TextButton, 'Edit').last);
     await tester.pumpAndSettle();
-    final title = find.byWidgetPredicate(
-        (w) => w is TextField && w.decoration?.labelText == 'Job title');
+    final title = find.byWidgetPredicate((w) =>
+        w is TextField &&
+        (w.decoration?.labelText == 'Job title' ||
+            (w.decoration?.label is Text &&
+                (w.decoration!.label as Text).data == 'Job title')));
     await tester.enterText(title, 'Unfinished role');
     api.data['employer'] = 'Latest saved employer';
     await tester.pumpWidget(screen());
     await tester.pumpAndSettle();
-    expect(find.text('Unfinished role'), findsOneWidget);
+    expect(tester.widget<TextField>(title).controller!.text, 'Unfinished role');
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(find.text('Latest saved employer'), findsOneWidget);

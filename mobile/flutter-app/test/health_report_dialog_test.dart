@@ -42,8 +42,11 @@ Future<void> open(WidgetTester tester, ReportApi api) async {
   await tester.pumpAndSettle();
 }
 
-Finder field(String label) => find.byWidgetPredicate(
-    (w) => w is TextField && w.decoration?.labelText == label);
+Finder field(String label) => find.byWidgetPredicate((w) =>
+    w is TextField &&
+    (w.decoration?.labelText == label ||
+        (w.decoration?.label is Text &&
+            (w.decoration!.label as Text).data == label)));
 Future<void> fill(WidgetTester tester, String label, String value) async {
   await tester.ensureVisible(field(label));
   await tester.enterText(field(label), value);

@@ -8,8 +8,10 @@ import 'package:myaaptha_mobile/features/auth/data/session_refresher.dart';
 
 /// Uses only the server's audience-filtered projection, never private owner rows.
 class SharedRelationshipTreesScreen extends StatefulWidget {
-  const SharedRelationshipTreesScreen({super.key, required this.api});
+  const SharedRelationshipTreesScreen(
+      {super.key, required this.api, this.onMessage});
   final MyAapthaApi api;
+  final void Function(Map<String, dynamic>, int)? onMessage;
   @override
   State<SharedRelationshipTreesScreen> createState() => _SharedTreesState();
 }
@@ -22,12 +24,15 @@ class _SharedTreesState extends State<SharedRelationshipTreesScreen> {
   String view = 'ALL', error = '';
   bool busy = false;
   List<dynamic> items = [];
-  int? next;
+  int? next, viewerId;
   Map<String, dynamic>? tree;
   @override
   void initState() {
     super.initState();
     load();
+    get('/api/auth/me').then((me) {
+      if (mounted) setState(() => viewerId = (me['id'] as num?)?.toInt());
+    }).catchError((Object _) {});
   }
 
   Future<Map<String, dynamic>> get(String path) async {
@@ -124,7 +129,8 @@ class _SharedTreesState extends State<SharedRelationshipTreesScreen> {
                     : Icons.expand_more),
                 onTap: busy ? null : () => open(item['owner']['id'] as int)),
             if (tree?['owner']['id'] == item['owner']['id'])
-              SharedFamilyGraph(tree: tree!)
+              SharedFamilyGraph(
+                  tree: tree!, onMessage: widget.onMessage, viewerId: viewerId)
           ])),
         if (next != null)
           OutlinedButton(
@@ -134,8 +140,11 @@ class _SharedTreesState extends State<SharedRelationshipTreesScreen> {
 }
 
 class SharedFamilyGraph extends StatefulWidget {
-  const SharedFamilyGraph({super.key, required this.tree});
+  const SharedFamilyGraph(
+      {super.key, required this.tree, this.onMessage, this.viewerId});
   final Map<String, dynamic> tree;
+  final int? viewerId;
+  final void Function(Map<String, dynamic>, int)? onMessage;
   @override
   State<SharedFamilyGraph> createState() => _SharedGraphState();
 }
@@ -289,7 +298,33 @@ class _SharedGraphState extends State<SharedFamilyGraph> {
                                                           ? 'Joined'
                                                           : 'Not joined yet'),
                                                       const Text(
-                                                          'Contact details are private.')
+                                                          'Contact details are private.'),
+                                                      if (widget.onMessage !=
+                                                              null &&
+                                                          widget.viewerId !=
+                                                              null &&
+                                                          entry.key !=
+                                                              widget.viewerId &&
+                                                          entry.value[
+                                                                  'accountStatus'] ==
+                                                              'ACTIVE' &&
+                                                          entry.value[
+                                                                  'identityType'] !=
+                                                              'MANAGED')
+                                                        FilledButton(
+                                                            onPressed: () {
+                                                              Navigator.pop(c);
+                                                              widget.onMessage!(
+                                                                  Map<String,
+                                                                          dynamic>.from(
+                                                                      entry
+                                                                          .value),
+                                                                  widget.tree['owner']
+                                                                          ['id']
+                                                                      as int);
+                                                            },
+                                                            child: const Text(
+                                                                'Message'))
                                                     ])))),
                                     child: Padding(
                                         padding: const EdgeInsets.all(8),

@@ -1,3 +1,4 @@
+import 'structured_profile_field.dart';
 import 'package:flutter/material.dart';
 import 'package:myaaptha_mobile/core/network/myaaptha_api.dart';
 
@@ -208,13 +209,22 @@ class _HealthReportDialogState extends State<HealthReportDialog> {
                                         },
                                   icon: const Icon(Icons.remove_circle_outline))
                           ]),
-                          TextFormField(
-                              controller: r.name,
-                              enabled: !saving,
-                              maxLength: 120,
-                              decoration: InputDecoration(
-                                  labelText: 'Metric ${index + 1}'),
-                              validator: (s) => requiredText(s, 120)),
+                          FormField<String>(
+                              validator: (_) => requiredText(r.name.text, 120),
+                              builder: (state) => Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        StructuredProfileField(
+                                            field: 'metricName',
+                                            label: 'Metric ${index + 1}',
+                                            controller: r.name,
+                                            enabled: !saving),
+                                        if (state.hasError)
+                                          Text(state.errorText!,
+                                              style: const TextStyle(
+                                                  color: Colors.red))
+                                      ])),
                           TextFormField(
                               controller: r.value,
                               enabled: !saving,
@@ -224,13 +234,22 @@ class _HealthReportDialogState extends State<HealthReportDialog> {
                               decoration: InputDecoration(
                                   labelText: 'Value ${index + 1}'),
                               validator: (s) => number(s, required: true)),
-                          TextFormField(
-                              controller: r.unit,
-                              enabled: !saving,
-                              maxLength: 40,
-                              decoration: InputDecoration(
-                                  labelText: 'Unit ${index + 1}'),
-                              validator: (s) => requiredText(s, 40)),
+                          FormField<String>(
+                              validator: (_) => requiredText(r.unit.text, 40),
+                              builder: (state) => Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        StructuredProfileField(
+                                            field: 'unit',
+                                            label: 'Unit ${index + 1}',
+                                            controller: r.unit,
+                                            enabled: !saving),
+                                        if (state.hasError)
+                                          Text(state.errorText!,
+                                              style: const TextStyle(
+                                                  color: Colors.red))
+                                      ])),
                           TextFormField(
                               controller: r.minimum,
                               enabled: !saving,

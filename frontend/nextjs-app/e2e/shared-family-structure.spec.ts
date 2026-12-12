@@ -8,6 +8,7 @@ test('shared family restores wife, spouse hearts, fixed generations and working 
  await page.route('**/api/**',async route=>{const path=new URL(route.request().url()).pathname;paths.push(path);if(route.request().method()!=='GET'&&!path.endsWith('/heartbeat'))writes++;let data:unknown=[];
   if(path==='/api/auth/me')data={id:88,username:'Sreelatha',role:'USER'};
   else if(path==='/api/profile/me')data={firstName:'Sreelatha',gender:'FEMALE',photos:[]};
+  else if(path.startsWith('/api/people/')&&path.endsWith('/shared-details'))data={location:'Hyderabad',profession:'Teacher',phoneNumber:'PRIVATE-PHONE',email:'PRIVATE-EMAIL'};
   else if(path==='/api/settings/me')data={};else if(path.includes('unread'))data={count:0};
   else if(path==='/api/network/shared-trees')data={items:[{owner,audience:'RELATIVES',people:nodes.length}],nextCursor:null};
   else if(path==='/api/network/shared-trees/5')data={owner,audience:'RELATIVES',readOnly:true,nodes,edges:[]};
@@ -28,6 +29,6 @@ test('shared family restores wife, spouse hearts, fixed generations and working 
  expect(await graph.locator('[data-family-person]').evaluateAll(nodes=>nodes.map(n=>[n.getAttribute('data-family-person'),n.getAttribute('style'),n.getAttribute('data-generation')]))).toEqual(positions);
  await keyword.fill('name:Sreelatha');await expect(graph.locator('[data-search-match="true"]')).toHaveCount(1);await expect(graph.locator('[data-family-person="88"]')).toHaveAttribute('data-search-match','true');
  await graph.getByRole('button',{name:'Clear',exact:true}).click();await expect(graph.locator('[data-search-match="true"]')).toHaveCount(0);
- await graph.getByRole('button',{name:'View Sreelatha',exact:true}).click();await expect(shared.locator('aside')).toContainText('Wife of Vighneshwar');await expect(shared.locator('aside')).toContainText('Contact details are private');expect(writes).toBe(0);expect(paths.some(p=>p.includes('/search-metadata')||p.startsWith('/api/people/'))).toBe(false);
+ await graph.getByRole('button',{name:'View Sreelatha',exact:true}).click();await expect(shared.locator('aside')).toContainText('Wife of Vighneshwar');await expect(shared.locator('aside')).toContainText('Contact details are private');await expect(shared.locator('aside')).toContainText('Hyderabad');await expect(shared.locator('aside')).not.toContainText('PRIVATE-PHONE');await expect(shared.locator('aside')).not.toContainText('PRIVATE-EMAIL');await expect(shared.locator('aside').getByRole('link',{name:'Message',exact:true})).toHaveCount(0);await graph.getByRole('button',{name:'View Brother',exact:true}).click();await expect(shared.locator('aside').getByRole('link',{name:'Message',exact:true})).toHaveAttribute('href','/messages?person=7&sharedTreeOwnerId=5');expect(writes).toBe(0);expect(paths.some(p=>p.includes('/search-metadata')||p.startsWith('/api/people/')&&!p.endsWith('/shared-details'))).toBe(false);
  await page.screenshot({path:info.outputPath('restored-shared-family.png'),fullPage:true});
 });

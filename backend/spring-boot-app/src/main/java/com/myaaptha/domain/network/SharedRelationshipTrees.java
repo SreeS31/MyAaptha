@@ -67,6 +67,13 @@ public class SharedRelationshipTrees {
     }
     return response(new Tree(person(owner,profiles.findById(ownerId).map(p->p.getGender()).orElse(null)),publicOnly?"PUBLIC":reason(audience),nodes,List.copyOf(edges),true));
   }
+  @GetMapping("/{ownerId}/message-target/{personId}") public ResponseEntity<Person> messageTarget(Principal principal,@PathVariable Long ownerId,@PathVariable Long personId){
+    long viewer=Long.parseLong(principal.getName());var tree=tree(principal,ownerId,false).getBody();
+    var target=tree.owner().id()==personId?tree.owner():tree.nodes().stream().map(Node::person).filter(p->p.id()==personId).findFirst().orElseThrow(this::missing);
+    if(viewer==personId||blocked(viewer).contains(personId)||!"ACTIVE".equals(target.accountStatus())||"MANAGED".equals(target.identityType()))throw missing();
+    return response(target);
+  }
+  public boolean canMessage(long viewer,long owner,long person){try{messageTarget(()->Long.toString(viewer),owner,person);return true;}catch(ResponseStatusException e){return false;}}
   private Set<Long> blocked(long viewer){Set<Long> result=new HashSet<>();for(var row:blocks.findByBlockerUserIdOrBlockedUserId(viewer,viewer))result.add(Objects.equals(row.getBlockerUserId(),viewer)?row.getBlockedUserId():row.getBlockerUserId());return result;}
   private Audience audience(long owner,long viewer,List<RelationshipEntity> rows){
     Map<Long,Set<Long>> links=new HashMap<>();boolean friend=false,colleague=false;

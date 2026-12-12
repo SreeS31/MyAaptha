@@ -649,11 +649,12 @@ class MyAapthaApi {
       .map((item) => DirectConversation.fromJson(item as Map<String, dynamic>))
       .toList();
   Future<void> sendDirectMessage(int userId, String message,
-          {int? replyToMessageId,int? contactId}) async =>
+          {int? replyToMessageId,int? contactId,int? sharedTreeOwnerId}) async =>
       _json(_client.postMultipart(
           '/api/network/messages/with/$userId',
           {
             'message': message,
+            if(sharedTreeOwnerId!=null)'sharedTreeOwnerId':'$sharedTreeOwnerId',
             if(contactId!=null)'contactId':'$contactId',
             if (replyToMessageId != null)
               'replyToMessageId': '$replyToMessageId'
@@ -666,12 +667,14 @@ class MyAapthaApi {
     String fileName, {
     int? replyToMessageId,
     int? contactId,
+    int? sharedTreeOwnerId,
     void Function(double progress)? onProgress,
   }) async =>
       _json(_client.postMultipart(
         '/api/network/messages/with/$userId',
         {
           'message': message,
+          if(sharedTreeOwnerId!=null)'sharedTreeOwnerId':'$sharedTreeOwnerId',
             if(contactId!=null)'contactId':'$contactId',
           if (replyToMessageId != null) 'replyToMessageId': '$replyToMessageId'
         },

@@ -1,3 +1,5 @@
+import 'private_sharing_screen.dart';
+import 'structured_profile_field.dart';
 import 'shared_relationship_trees_screen.dart';
 import 'relationship_edit_sheet.dart';
 import '../../../core/models/family_structure.dart';
@@ -573,6 +575,7 @@ class _HealthRecordsScreenState extends State<HealthRecordsScreen> with WidgetsB
             subtitle:
                 'One private home for diagnostic reports and their measurements.',
           ),
+          Card(child:ListTile(leading:const Icon(Icons.lock_person_outlined),title:const Text('Private sharing'),subtitle:const Text('Choose one person; read-only access'),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>PrivateSharingScreen(api:widget.api,area:'HEALTH'))))),
           Card(
             color: const Color(0xfffff7df),
             child: Padding(
@@ -874,6 +877,7 @@ class _FinanceScreenState extends State<FinanceScreen> with WidgetsBindingObserv
               title: 'Financial wellbeing',
               subtitle:
                   'See spending patterns and make thoughtful next steps.'),
+          Card(child:ListTile(leading:const Icon(Icons.lock_person_outlined),title:const Text('Private sharing'),subtitle:const Text('Choose one person; read-only access'),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>PrivateSharingScreen(api:widget.api,area:'FINANCE'))))),
           Card(child:ListTile(leading:const Icon(Icons.account_balance_wallet_outlined),title:const Text('Income, expenses & household planning'),subtitle:const Text('Income sources, recurring costs, dependants and 5–30 year projections'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>HouseholdFinanceScreen(api:widget.api))))),
           Card(child:ListTile(leading:const Icon(Icons.upload_file_outlined),title:const Text('Statements & reports'),subtitle:const Text('Upload statement; monthly, quarterly or yearly reports'),trailing:const Icon(Icons.chevron_right),onTap:()async{await Navigator.push(context,MaterialPageRoute(builder:(_)=>FinanceStatementsScreen(api:widget.api)));if(mounted)await load();})),
           Card(child:ListTile(leading:const Icon(Icons.event_available_outlined),title:const Text('Bills & warranties'),subtitle:const Text('Expiry dates, receipts and renewal reminders'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>RenewalsScreen(api:widget.api))))),
@@ -2126,7 +2130,7 @@ class _NetworkHomeState extends State<NetworkHome> {
                       onSelectionChanged: (value) =>
                           setState(() {treeView = value.first;collectionView='network';})),
                 ]))),
-        SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.symmetric(horizontal:16),child:Wrap(spacing:8,children:[ActionChip(label:const Text('Shared trees'),avatar:const Icon(Icons.account_tree_outlined),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>SharedRelationshipTreesScreen(api:widget.api)))),for(final mode in ['network','suggestions','saved'])ChoiceChip(label:Text(mode=='network'?'Relationships':mode=='suggestions'?'Suggested trees':'My trees'),selected:collectionView==mode,onSelected:(_)=>setState(()=>collectionView=mode))]))),
+        SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.symmetric(horizontal:16),child:Wrap(spacing:8,children:[ActionChip(label:const Text('Shared trees'),avatar:const Icon(Icons.account_tree_outlined),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>SharedRelationshipTreesScreen(api:widget.api,onMessage:(person,owner)=>Navigator.push(context,MaterialPageRoute(builder:(_)=>DirectChatScreen(api:widget.api,person:Person.fromJson(person),sharedTreeOwnerId:owner))))))),for(final mode in ['network','suggestions','saved'])ChoiceChip(label:Text(mode=='network'?'Relationships':mode=='suggestions'?'Suggested trees':'My trees'),selected:collectionView==mode,onSelected:(_)=>setState(()=>collectionView=mode))]))),
         if(collectionView!='network')SliverFillRemaining(hasScrollBody:true,child:ReviewedTreesScreen(key:ValueKey(collectionView),api:widget.api,saved:collectionView=='saved',embedded:true))
         else if (error != null)
           SliverFillRemaining(child: _ErrorState(error!, retry: load))
@@ -4887,7 +4891,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                   Row(children:[Expanded(child:Text(section.key,style:Theme.of(context).textTheme.titleMedium)),if(editing!=section.key) TextButton(onPressed:saving||mediaBusy?null:()=>beginEdit(section.key),child:Text('Edit',semanticsLabel:'Edit ${section.key}'))]),
                   const SizedBox(height:12),
                   if(editing==section.key) ...[
-                    for(final item in section.value) Padding(padding:const EdgeInsets.only(bottom:12),child:TextField(controller:fields[item.$1],readOnly:item.$1=='phoneNumber',maxLines:item.$1=='bio'?3:1,keyboardType:item.$1=='email'?TextInputType.emailAddress:item.$1.toLowerCase().contains('phone')?TextInputType.phone:TextInputType.text,decoration:InputDecoration(labelText:item.$2,hintText:item.$1=='dateOfBirth'?'YYYY-MM-DD':null))),
+                    for(final item in section.value) Padding(padding:const EdgeInsets.only(bottom:12),child:structuredProfileFields.contains(item.$1)?StructuredProfileField(field:item.$1,label:item.$2,controller:fields[item.$1]!):TextField(controller:fields[item.$1],readOnly:item.$1=='phoneNumber',maxLines:item.$1=='bio'?3:1,keyboardType:item.$1=='email'?TextInputType.emailAddress:item.$1.toLowerCase().contains('phone')?TextInputType.phone:TextInputType.text,decoration:InputDecoration(labelText:item.$2,hintText:item.$1=='dateOfBirth'?'YYYY-MM-DD':null))),
                     Wrap(spacing:8,children:[TextButton(onPressed:saving?null:(){setState(()=>editing=null);load();},child:const Text('Cancel')),FilledButton(onPressed:saving?null:save,child:Text(saving?'Saving…':'Save ${section.key}'))]),
                   ] else for(final item in section.value) Padding(padding:const EdgeInsets.only(bottom:14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(item.$2,style:Theme.of(context).textTheme.labelMedium?.copyWith(color:const Color(0xFF59697D))),const SizedBox(height:4),Text(profile!.value(item.$1).isEmpty?'Not added yet':profile!.value(item.$1))])),
                 ]))),
@@ -5357,10 +5361,10 @@ class _ContactOrganizerScreenState extends State<ContactOrganizerScreen> {
 }
 
 class DirectChatScreen extends StatelessWidget {
-  const DirectChatScreen({super.key, required this.api, required this.person,this.contactId});
+  const DirectChatScreen({super.key, required this.api, required this.person,this.contactId,this.sharedTreeOwnerId});
   final MyAapthaApi api;
   final Person person;
-  final int? contactId;
+  final int? contactId,sharedTreeOwnerId;
   @override
   Widget build(BuildContext context) => ConversationScreen(
       title: person.displayName,
@@ -5375,10 +5379,10 @@ class DirectChatScreen extends StatelessWidget {
       load: () => api.directMessages(person.id),
           loadEarlier: (id) => api.directMessages(person.id, beforeId: id),
       send: (text, parentId) =>
-          api.sendDirectMessage(person.id, text, replyToMessageId: parentId,contactId:contactId),
+          api.sendDirectMessage(person.id, text, replyToMessageId: parentId,contactId:contactId,sharedTreeOwnerId:sharedTreeOwnerId),
       sendAttachment: (text, bytes, name, parentId, onProgress) =>
           api.sendDirectAttachment(person.id, text, bytes, name,
-              replyToMessageId: parentId,contactId:contactId, onProgress: onProgress),
+              replyToMessageId: parentId,contactId:contactId,sharedTreeOwnerId:sharedTreeOwnerId, onProgress: onProgress),
       fetchAttachment: api.attachment,
       allowReplies: true,
       searchMessages: (query) => api.searchDirectMessages(person.id, query),

@@ -1,4 +1,5 @@
 'use client';
+import ChoiceField from '../components/ChoiceField';
 
 import Link from 'next/link';
 import {securityPolicy} from '../lib/api';
@@ -132,7 +133,7 @@ function AuthForm() {
           <label><span>Mobile number</span><CountryPhoneInput required value={profile.phoneNumber} onChange={phoneNumber => setProfile({...profile, phoneNumber})}/></label>
           {verificationRequired&&<div><Link href="/verify-phone" target="_blank" rel="noopener noreferrer">Request a verification code</Link><label><span>SMS verification code</span><input required inputMode="numeric" autoComplete="one-time-code" value={verificationCode} onChange={e=>setVerificationCode(e.target.value)} maxLength={10}/></label></div>}
           <label><span>Email (optional)</span><input type="email" value={profile.email} onChange={e => setProfile({...profile, email:e.target.value})} /></label>
-          <label><span>Location</span><input required value={profile.location} onChange={e => setProfile({...profile, location:e.target.value})} placeholder="Bengaluru" /></label>
+          <label><span>Location</span><ChoiceField field="location" label="Location" required value={profile.location} onChange={location=>setProfile({...profile,location})}/></label>
           <label><span>Password</span><input type="password" autoComplete="new-password" required minLength={8} value={password} onChange={e => setPassword(e.target.value)} /></label>
           <button className="btn btn-primary" disabled={isSubmitting}>{isSubmitting ? 'Creating account...' : 'Create account'}</button>
           </fieldset>
