@@ -1,0 +1,53 @@
+{
+  "sourceCommit": "e8735d89d63ed4e6177979e7c16c6bacd8ac7ef3",
+  "tag": "beta-20261212-shared-family-r1",
+  "ciRun": "https://github.com/SreeS31/MyAaptha/actions/runs/48926648145",
+  "validationRun": "https://github.com/SreeS31/MyAaptha/actions/runs/48926648396",
+  "backend": "ghcr.io/srees31/myaaptha-backend@sha256:679afbdaa520fde95718f601a68ac7230354ebcafb46b11906f69f4cfdeacbf3",
+  "frontend": "ghcr.io/srees31/myaaptha-frontend@sha256:cb07c74e83e0d71c085b39a6c250c86d90e0e93d6936c9eedb2d31761954b67b",
+  "deployed": true,
+  "requiredSchemaVersion": 93,
+  "deploymentStatus": "Deployed; empty Family tree fallback verified on live desktop, mobile and iPhone pages",
+  "betaOverlaySha256": "b06f9b16af61a2de0a99903a8192288b9be1c97af32112ccc386eb4a528d897e",
+  "antivirusSignatureAgeLimitHours": 72,
+  "validation": {
+    "desktopMobileCasesPassed": 8,
+    "iphoneWebKitCasesPassed": 4,
+    "typescript": "Passed",
+    "fullCi": "Passed",
+    "imageScans": "Passed",
+    "apiContractUnchanged": true,
+    "hostedDesktopMobileCasesPassed": 8,
+    "hostedIphoneWebKitCasesPassed": 4,
+    "liveIdentityAndIncomingConnectionVerified": true,
+    "administratorMfaUnchanged": true
+  },
+  "fix": {
+    "emptyPersonalFamilyTreeShowsSharedTreesInline": true,
+    "explicitFamilyViewSupported": true,
+    "tabPreferencesScopedToAccount": true,
+    "sharingErrorsVisibleWithRetry": true,
+    "relationshipRecordsUnchanged": true
+  },
+  "android": {
+    "apkUrl": "https://github.com/SreeS31/MyAaptha/releases/download/android-beta-20261212-shared-trees/MyAaptha-Android-beta-20261212.apk",
+    "checksumUrl": "https://github.com/SreeS31/MyAaptha/releases/download/android-beta-20261212-shared-trees/MyAaptha-Android-beta-20261212.apk.sha256",
+    "sha256": "ee55490bcf82aec2b38f0ce7b3b547d75f458e20aee15452b2d9e0cb04754222",
+    "bytes": 205092749,
+    "version": "0.1.0",
+    "versionCode": 3,
+    "minimumAndroid": "7.0",
+    "package": "com.myaaptha.myaaptha_mobile",
+    "sourceCommit": "14f86dd5182c64c66877168ecfc0c63f33846523",
+    "releaseUrl": "https://github.com/SreeS31/MyAaptha/releases/tag/android-beta-20261212-shared-trees",
+    "channel": "Android beta",
+    "build": "debug-signed beta",
+    "releasedOn": "2026-12-12",
+    "downloadPageUrl": "https://35-244-31-192.sslip.io/download",
+    "qrImage": "/myaaptha-android-download-qr.png",
+    "publicDownloadVerified": true,
+    "signingCertificateSha256": "21c525470dca70795b236fd2a21921048c0bc04a37a068e16d29ccd5dfae3a5a"
+  },
+  "verifiedAtUtc": "2026-12-12T03:56:25.709180+00:00",
+  "verifiedDatabaseBackup": "/opt/myaaptha-beta/runtime/release-backups/20261212T035411929087Z.dump"
+}
