@@ -13,7 +13,7 @@ test('latest hidden addition and person links reveal collapsed branches',async({
  await page.goto('/relationship-tree?person=7');await expect(graph.locator('[data-family-person="7"]')).toBeVisible();await expect(graph.locator('[data-parent-group="4:5"]')).toHaveAttribute('data-children','7');
 });
 test('search reveals a spouse parent even when the branch is collapsed',async({page})=>{
- const graph=await mount(page);await graph.getByRole('button',{name:'Focus my family',exact:true}).click();await graph.getByRole('searchbox',{name:'Find a person in this family'}).fill('Person 9');await graph.locator('.family-person-results').getByRole('button',{name:'Person 9',exact:true}).click();await expect(graph.locator('[data-family-person="9"]')).toBeVisible();await expect(graph.locator('[data-parent-group="9:10"]')).toHaveAttribute('data-children','8');
+ const graph=await mount(page);await graph.getByRole('button',{name:'Focus my family',exact:true}).click();await graph.getByRole('searchbox',{name:'Search tree keywords'}).fill('Person 9');await graph.getByRole('button',{name:'Next match',exact:true}).click();await expect(graph.locator('[data-family-person="9"]')).toBeVisible();await expect(graph.locator('[data-parent-group="9:10"]')).toHaveAttribute('data-children','8');
 });
 test('adding a daughter to a collapsed ancestor automatically reveals her saved node',async({page},info)=>{
  const graph=await mount(page),card=graph.locator('[data-family-person="4"] article.relationship-node');await graph.getByRole('button',{name:'Focus my family',exact:true}).click();await card.focus();await card.press('Enter');await card.locator('.relationship-bottom-actions').getByRole('button',{name:'+ Relation',exact:true}).first().click();

@@ -29,7 +29,7 @@ test('editing a father selects his own mother and separates her child family wit
  const graph=page.locator('.family-diagram');await expect(graph.locator('[data-parent-group="12:14"]')).toHaveAttribute('data-children','2,16');await expect(graph.locator('[data-parent-group="12:13"]')).toHaveAttribute('data-children','15');
  expect(state.rows().find(r=>r.id===15).coParentUserId).toBe(13);
  const colors=await graph.locator('[data-parent-group^="12:"]').evaluateAll(nodes=>nodes.map(n=>(n as SVGElement).style.getPropertyValue('--parent-family-color')));expect(new Set(colors).size).toBe(2);
- await graph.getByRole('button',{name:'100%',exact:true}).click();await graph.getByRole('searchbox',{name:'Find a person in this family',exact:true}).fill('Grandfather');await graph.getByRole('button',{name:'Grandfather',exact:true}).click();
+ await graph.getByRole('button',{name:'100%',exact:true}).click();await graph.getByRole('searchbox',{name:'Search tree keywords',exact:true}).fill('Grandfather');await graph.getByRole('button',{name:'Next match',exact:true}).click();
  await page.screenshot({path:info.outputPath('separate-mother-families.png'),fullPage:true});
 });
 
@@ -49,6 +49,6 @@ test('parent arrows terminate at cards and relationship badges do not overlap br
   for(const b of boxes){if(b.label){expect(b.label.top).toBeGreaterThanOrEqual(b.card.top-1);expect(b.label.bottom).toBeLessThanOrEqual(b.card.bottom+1);if(b.marker)expect(Math.min(b.label.right,b.marker.right)-Math.max(b.label.left,b.marker.left)<=0||Math.min(b.label.bottom,b.marker.bottom)-Math.max(b.label.top,b.marker.top)<=0,view+' person '+b.id+' badge and branch button').toBe(true);}if(b.name)expect(b.name.bottom).toBeLessThanOrEqual(b.card.bottom+1);}
   const drops=await graph.locator('.family-child-group path[data-child]').evaluateAll(paths=>paths.map(p=>({id:p.getAttribute('data-child'),d:p.getAttribute('d')})));
   for(const drop of drops){const node=boxes.find(b=>b.id===drop.id)!;expect(Number(drop.d!.match(/V ([0-9.]+)$/)![1])).toBeCloseTo(node.top-1,3);}
-  await graph.getByRole('button',{name:'100%',exact:true}).click();await graph.getByRole('searchbox',{name:'Find a person in this family',exact:true}).fill('Grandfather');await graph.getByRole('button',{name:'Grandfather',exact:true}).click();await graph.locator('.family-diagram-viewport').screenshot({path:info.outputPath('parent-family-'+view.toLowerCase()+'.png')});
+  await graph.getByRole('button',{name:'100%',exact:true}).click();await graph.getByRole('searchbox',{name:'Search tree keywords',exact:true}).fill('Grandfather');await graph.getByRole('button',{name:'Next match',exact:true}).click();await graph.locator('.family-diagram-viewport').screenshot({path:info.outputPath('parent-family-'+view.toLowerCase()+'.png')});
  }
 });
