@@ -43,10 +43,11 @@ class _SharedAddState extends State<SharedTreeRelationshipForm> {
 
   List<int> get partners {
     final options = widget.tree['parentOptions'];
-    if (options is Map)
+    if (options is Map) {
       return ((options['$anchor'] as List?) ?? [])
           .map((id) => (id as num).toInt())
           .toList();
+    }
     return {
       for (final e in widget.tree['edges'] as List)
         if (e['kind'] == 'PARTNER' &&
