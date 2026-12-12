@@ -1,6 +1,5 @@
 'use client';
 import SharedRelationshipTrees from './SharedRelationshipTrees';
-import {authenticatedRequest} from '../lib/api';
 import RelationshipEditDialog from './RelationshipEditDialog';
 import {useMessagingCalls} from '../messages/MessagingCalls';
 import InfoTip from '../components/InfoTip';
@@ -287,8 +286,14 @@ export default function UserNetworkDashboard({ username, treeOnly=false }: { use
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [networkView, setNetworkView] = useState<'tree' | 'chain' | 'suggestions' | 'saved' | 'whatsapp' | 'shared'>('tree');
-  useEffect(() => { const requested=new URLSearchParams(window.location.search).get('view'),saved=window.localStorage.getItem('myaaptha-network-view'),value=requested||saved;if(value==='tree'||value==='chain'||treeOnly&&(value==='suggestions'||value==='saved'||value==='whatsapp'||value==='shared'))setNetworkView(value as 'tree'|'chain'|'suggestions'|'saved'|'whatsapp'|'shared'); }, [treeOnly]);
-  const chooseNetworkView = (view: 'tree' | 'chain' | 'suggestions' | 'saved' | 'whatsapp' | 'shared') => { setNetworkView(view); window.localStorage.setItem('myaaptha-network-view', view); };
+  useEffect(() => {
+    if(selfUserId===undefined)return;
+    const requested=new URLSearchParams(window.location.search).get('view');
+    const saved=window.localStorage.getItem(`myaaptha-network-view:${selfUserId}`),value=requested||saved;
+    if(value==='tree'||value==='chain'||treeOnly&&(value==='suggestions'||value==='saved'||value==='whatsapp'||value==='shared'))setNetworkView(value as 'tree'|'chain'|'suggestions'|'saved'|'whatsapp'|'shared');
+    else setNetworkView('tree');
+  }, [treeOnly,selfUserId]);
+  const chooseNetworkView = (view: 'tree' | 'chain' | 'suggestions' | 'saved' | 'whatsapp' | 'shared') => { setNetworkView(view); if(selfUserId!==undefined)window.localStorage.setItem(`myaaptha-network-view:${selfUserId}`, view); };
   const [treeView, setTreeView] = useState<'modern' | 'heritage' | 'compact'>('modern');
   const [directView,setDirectView]=useState<'all'|'starred'|'pinned'>('all');
 
@@ -312,10 +317,6 @@ export default function UserNetworkDashboard({ username, treeOnly=false }: { use
     const [relationshipData, circleData, typeData, profileData,session] = await Promise.all([fetchMyRelationships(), fetchMyCircles(), fetchRelationshipTypes(), fetchUserProfile(),fetchSessionProfile()]);
     setSelfUserId(session.id);
     setRelationships(relationshipData);
-    if (!relationshipData.length && !new URLSearchParams(window.location.search).get('view') && (!window.localStorage.getItem('myaaptha-network-view') || window.localStorage.getItem('myaaptha-network-view')==='tree')) {
-      const shared=await authenticatedRequest<{items?:unknown[]}>('/api/network/shared-trees').catch(()=>null);
-      if(shared?.items?.length)setNetworkView('shared');
-    }
     setCircles(circleData);
     setRelationshipTypes(defaultRelationshipTypes.filter(type => !typeData.length || typeData.includes(type)));
     setSelfPhoto(profileData.profilePhoto as string | null);
@@ -655,7 +656,8 @@ export default function UserNetworkDashboard({ username, treeOnly=false }: { use
     {networkView==='whatsapp'&&<WhatsAppTreeImport/>}
     {networkView === 'chain' && <ChainExplorer people={uniqueGraphPeople.map(person => ({...person, gender: person.self ? selfGender : person.relationship?.person.gender}))} edges={displayGraphEdges} root={selfGraphId}/>}
     <div hidden={networkView !== 'tree'}>
-    <section className="network-section relationship-tree-section"><div className="section-heading"><div><div className="inline-help-heading"><h2>My relationships</h2><InfoTip label="Relationship tree help"><p>Blue: men. Pink: women. Grey: other or unspecified. Filled circles have branches; use + or minus to expand or collapse. Outlined circles mark the end of available branches. Only connections in your network are shown.</p></InfoTip></div></div><div className="family-view-toolbar" role="group" aria-label="Family tree view"><button type="button" className={treeView === 'modern' ? 'selected' : ''} onClick={() => selectTreeView('modern')}><i>◇</i><span>Modern</span></button><button type="button" className={treeView === 'heritage' ? 'selected' : ''} onClick={() => selectTreeView('heritage')}><i>♧</i><span>Heritage</span></button><button type="button" className={treeView === 'compact' ? 'selected' : ''} onClick={() => selectTreeView('compact')}><i>▦</i><span>Compact</span></button></div><button type="button" onClick={()=>setFamilyExpandToken(n=>n+1)}>Expand all</button><span>{relationships.length} relations</span></div><div className="tree-marker-legend"><span><i className="men"/>Men</span><span><i className="women"/>Women</span><span><i className="neutral"/>Other / unspecified</span><span><i className="filled"/>Has branches</span><span><i/>End node</span></div>{relationships.length ? <FamilyDiagram people={uniqueGraphPeople} relationships={relationships} root={selfGraphId} selfUserId={selfUserId} view={treeView} expandAllToken={familyExpandToken} revealRequest={familyRevealRequest} renderPerson={person=>person.self?<article tabIndex={0} aria-label="View relationships from you" className={`self-node ${genderClass({gender:selfGender} as NetworkPerson)}`}><span className="compact-relationship-label self-relationship-badge" data-self-relationship title={person.perspectiveLabel}>{person.perspectiveLabel||'You'}</span><PersonAvatar name={username} photo={selfPhoto} self/><div><strong>{username}</strong><small>You</small></div></article>:relationshipNode(person.relationship!,false,'',person.perspectiveLabel,true)} /> : <p className="circle-empty-state">Add someone above to start your family tree.</p>}</section></div>
+    {selfUserId!==undefined&&relationships.length===0&&networkView==='tree'&&<SharedRelationshipTrees/>}
+    {(relationships.length>0||selfUserId===undefined)&&<section className="network-section relationship-tree-section"><div className="section-heading"><div><div className="inline-help-heading"><h2>My relationships</h2><InfoTip label="Relationship tree help"><p>Blue: men. Pink: women. Grey: other or unspecified. Filled circles have branches; use + or minus to expand or collapse. Outlined circles mark the end of available branches. Only connections in your network are shown.</p></InfoTip></div></div><div className="family-view-toolbar" role="group" aria-label="Family tree view"><button type="button" className={treeView === 'modern' ? 'selected' : ''} onClick={() => selectTreeView('modern')}><i>◇</i><span>Modern</span></button><button type="button" className={treeView === 'heritage' ? 'selected' : ''} onClick={() => selectTreeView('heritage')}><i>♧</i><span>Heritage</span></button><button type="button" className={treeView === 'compact' ? 'selected' : ''} onClick={() => selectTreeView('compact')}><i>▦</i><span>Compact</span></button></div><button type="button" onClick={()=>setFamilyExpandToken(n=>n+1)}>Expand all</button><span>{relationships.length} relations</span></div><div className="tree-marker-legend"><span><i className="men"/>Men</span><span><i className="women"/>Women</span><span><i className="neutral"/>Other / unspecified</span><span><i className="filled"/>Has branches</span><span><i/>End node</span></div>{relationships.length ? <FamilyDiagram people={uniqueGraphPeople} relationships={relationships} root={selfGraphId} selfUserId={selfUserId} view={treeView} expandAllToken={familyExpandToken} revealRequest={familyRevealRequest} renderPerson={person=>person.self?<article tabIndex={0} aria-label="View relationships from you" className={`self-node ${genderClass({gender:selfGender} as NetworkPerson)}`}><span className="compact-relationship-label self-relationship-badge" data-self-relationship title={person.perspectiveLabel}>{person.perspectiveLabel||'You'}</span><PersonAvatar name={username} photo={selfPhoto} self/><div><strong>{username}</strong><small>You</small></div></article>:relationshipNode(person.relationship!,false,'',person.perspectiveLabel,true)} /> : <p className="circle-empty-state">Add someone above to start your family tree.</p>}</section>}</div>
 
     </>}
     {!treeOnly&&<>

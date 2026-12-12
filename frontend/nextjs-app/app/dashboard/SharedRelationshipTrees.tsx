@@ -5,7 +5,7 @@ import {sharedTreeLayout,type SharedTree,type SharedTreePage,type SharedPerson} 
 import './shared-trees.css';
 export default function SharedRelationshipTrees(){
  const [view,setView]=useState('ALL'),[page,setPage]=useState<SharedTreePage>({items:[],nextCursor:null}),[tree,setTree]=useState<SharedTree|null>(null),[selected,setSelected]=useState<SharedPerson|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
- async function load(after=0){setBusy(true);setError('');try{const result=await authenticatedRequest<SharedTreePage>(`/api/network/shared-trees?view=${view}&afterId=${after}`);setPage(old=>after?{...result,items:[...old.items,...result.items]}:result);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
+ async function load(after=0){setBusy(true);setError('');try{const result=await authenticatedRequest<SharedTreePage>(`/api/network/shared-trees?view=${view}&afterId=${after}`);if(!result||!Array.isArray(result.items))throw new Error('Could not load shared trees. Please retry.');setPage(old=>after?{...result,items:[...old.items,...result.items]}:result);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
  useEffect(()=>{setTree(null);setSelected(null);void load();},[view]);
  async function open(owner:number){if(tree?.owner.id===owner){setTree(null);setSelected(null);return;}setBusy(true);setSelected(null);setError('');try{setTree(await authenticatedRequest<SharedTree>(`/api/network/shared-trees/${owner}?publicOnly=${view==='PUBLIC'}`));}catch(e){setTree(null);setError((e as Error).message);}finally{setBusy(false);}}
  const graph=tree?sharedTreeLayout(tree):null,node=tree?.nodes.find(n=>n.person.id===selected?.id);
