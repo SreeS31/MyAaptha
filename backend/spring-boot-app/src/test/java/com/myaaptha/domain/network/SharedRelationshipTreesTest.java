@@ -28,10 +28,12 @@ class SharedRelationshipTreesTest {
  String tree(UserEntity viewer,UserEntity owner)throws Exception{return mvc.perform(get("/api/network/shared-trees/"+owner.getId()).header("Authorization","Bearer "+token(viewer))).andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-store")).andReturn().getResponse().getContentAsString();}
  @Test void wifeSeesSharedNodesWithoutCopyingOwnershipOrExposingContacts()throws Exception{
   var owner=user();var wife=user();var father=user();var friend=user();var hidden=user();
-  row(owner,wife,"Wife","FRIENDS_RELATIVES",null);row(owner,father,"Father","RELATIVES",null);row(owner,friend,"Friend","FRIENDS",null);row(owner,hidden,"Brother","PRIVATE",null);
+  row(owner,wife,"Wife","FRIENDS",null);row(owner,father,"Father","RELATIVES",null);row(owner,friend,"Friend","FRIENDS",null);row(owner,hidden,"Brother","PRIVATE",null);
   var result=json.readTree(tree(wife,owner));assertThat(result.path("nodes").size()).isEqualTo(2);assertThat(result.path("readOnly").asBoolean()).isTrue();
   assertThat(result.toString()).doesNotContain("Private nickname","private@example.test","Private notes","contactPhone","passwordHash");
   assertThat(relationships.findByOwnerUserId(wife.getId())).isEmpty();
+  assertThat(json.readTree(tree(father,owner)).path("nodes").size()).isEqualTo(1);
+  mvc.perform(get("/api/network/shared-trees/"+owner.getId()).param("publicOnly","true").header("Authorization","Bearer "+token(wife))).andExpect(status().isNotFound());
   mvc.perform(get("/api/network/shared-trees").param("view","RELATIVES").header("Authorization","Bearer "+token(wife))).andExpect(status().isOk()).andExpect(jsonPath("$.items[?(@.owner.id == "+owner.getId()+")]").isNotEmpty());
  }
  @Test void publicWorksButViewerClaimsAndFriendsRelativesDoNotGrantFamilyAccess()throws Exception{
@@ -58,5 +60,9 @@ class SharedRelationshipTreesTest {
   mvc.perform(delete("/api/network/relationships/"+saved.getId()).header("Authorization","Bearer "+token(viewer))).andExpect(status().is4xxClientError());assertThat(relationships.existsById(saved.getId())).isTrue();
   var ownerBlock=new com.myaaptha.domain.privacy.UserBlockEntity();ownerBlock.setBlockerUserId(owner.getId());ownerBlock.setBlockedUserId(viewer.getId());blocks.saveAndFlush(ownerBlock);
   mvc.perform(get("/api/network/shared-trees/"+owner.getId()).header("Authorization","Bearer "+token(viewer))).andExpect(status().isNotFound());
+ }
+ @Test void aSubjectsOwnPrivateConnectionStaysPrivate()throws Exception{
+  var owner=user();var wife=user();var father=user();row(owner,wife,"Wife","PRIVATE",null);row(owner,father,"Father","PUBLIC",null);
+  var result=json.readTree(tree(wife,owner));assertThat(result.path("nodes").size()).isEqualTo(1);assertThat(result.path("nodes").get(0).path("person").path("id").asLong()).isEqualTo(father.getId());
  }
 }

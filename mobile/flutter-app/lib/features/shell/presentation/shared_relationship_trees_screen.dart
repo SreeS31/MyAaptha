@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+import 'package:myaaptha_mobile/core/models/shared_family_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:myaaptha_mobile/core/config/app_config.dart';
 import 'package:myaaptha_mobile/core/network/api_client.dart';
@@ -13,66 +15,444 @@ class SharedRelationshipTreesScreen extends StatefulWidget {
 }
 
 class _SharedTreesState extends State<SharedRelationshipTreesScreen> {
-  late final client = ApiClient(baseUrl: AppConfig.apiBaseUrl,
-      accessTokenProvider: () => SessionRefresher.shared.accessToken(widget.api.session));
+  late final client = ApiClient(
+      baseUrl: AppConfig.apiBaseUrl,
+      accessTokenProvider: () =>
+          SessionRefresher.shared.accessToken(widget.api.session));
   String view = 'ALL', error = '';
   bool busy = false;
   List<dynamic> items = [];
   int? next;
   Map<String, dynamic>? tree;
   @override
-  void initState() {super.initState();load();}
-  Future<Map<String,dynamic>> get(String path) async {
-    final r=await client.get(path);
-    if(!r.isSuccess)throw Exception('Could not load shared trees. Please retry.');
-    return Map<String,dynamic>.from(r.decodeJson() as Map);
+  void initState() {
+    super.initState();
+    load();
   }
-  Future<void> load({bool more=false}) async {
-    setState(() {busy=true;error='';if(!more)tree=null;});
-    try{final r=await get('/api/network/shared-trees?view=$view&afterId=${more?next:0}');
-      if(mounted)setState(() {items=[if(more)...items,...r['items'] as List];next=r['nextCursor'] as int?;});
-    }catch(e){if(mounted)setState(()=>error=e.toString());}
-    finally{if(mounted)setState(()=>busy=false);}
+
+  Future<Map<String, dynamic>> get(String path) async {
+    final r = await client.get(path);
+    if (!r.isSuccess) {
+      throw Exception('Could not load shared trees. Please retry.');
+    }
+    return Map<String, dynamic>.from(r.decodeJson() as Map);
   }
+
+  Future<void> load({bool more = false}) async {
+    setState(() {
+      busy = true;
+      error = '';
+      if (!more) tree = null;
+    });
+    try {
+      final r = await get(
+          '/api/network/shared-trees?view=$view&afterId=${more ? next : 0}');
+      if (mounted) {
+        setState(() {
+          items = [if (more) ...items, ...r['items'] as List];
+          next = r['nextCursor'] as int?;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => error = e.toString());
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   Future<void> open(int id) async {
-    if(tree?['owner']['id']==id){setState(()=>tree=null);return;}
-    setState(() {busy=true;error='';tree=null;});
-    try{final r=await get('/api/network/shared-trees/$id?publicOnly=${view=='PUBLIC'}');if(mounted)setState(()=>tree=r);}
-    catch(e){if(mounted)setState(()=>error=e.toString());}
-    finally{if(mounted)setState(()=>busy=false);}
+    if (tree?['owner']['id'] == id) {
+      setState(() => tree = null);
+      return;
+    }
+    setState(() {
+      busy = true;
+      error = '';
+      tree = null;
+    });
+    try {
+      final r = await get(
+          '/api/network/shared-trees/$id?publicOnly=${view == 'PUBLIC'}');
+      if (mounted) setState(() => tree = r);
+    } catch (e) {
+      if (mounted) setState(() => error = e.toString());
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
   }
+
   @override
-  Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Shared trees')),body:ListView(padding:const EdgeInsets.all(16),children:[
-    DropdownButtonFormField<String>(initialValue:view,decoration:const InputDecoration(labelText:'Show'),items:const [DropdownMenuItem(value:'ALL',child:Text('All shared trees')),DropdownMenuItem(value:'RELATIVES',child:Text('Relatives')),DropdownMenuItem(value:'FRIENDS',child:Text('Friends')),DropdownMenuItem(value:'PUBLIC',child:Text('Public'))],onChanged:busy?null:(v){setState(()=>view=v!);load();}),
-    const Padding(padding:EdgeInsets.symmetric(vertical:12),child:Text('Read-only. Private contact details and hidden connections are excluded.')),
-    OutlinedButton.icon(onPressed:busy?null:load,icon:const Icon(Icons.refresh),label:const Text('Refresh')),
-    if(busy)const LinearProgressIndicator(),if(error.isNotEmpty)Text(error,semanticsLabel:error),
-    if(!busy&&items.isEmpty)const Text('No shared trees in this view yet.'),
-    for(final item in items)Card(child:Column(children:[ListTile(title:Text(item['owner']['displayName'] as String),subtitle:Text('${item['people']} shared people · ${item['audience']}'),trailing:Icon(tree?['owner']['id']==item['owner']['id']?Icons.expand_less:Icons.expand_more),onTap:busy?null:()=>open(item['owner']['id'] as int)),if(tree?['owner']['id']==item['owner']['id'])_SharedGraph(tree:tree!)])),
-    if(next!=null)OutlinedButton(onPressed:busy?null:()=>load(more:true),child:const Text('Load more trees')),
-  ]));
+  Widget build(BuildContext context) => Scaffold(
+      appBar: AppBar(title: const Text('Shared trees')),
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        DropdownButtonFormField<String>(
+            initialValue: view,
+            decoration: const InputDecoration(labelText: 'Show'),
+            items: const [
+              DropdownMenuItem(value: 'ALL', child: Text('All shared trees')),
+              DropdownMenuItem(value: 'RELATIVES', child: Text('Relatives')),
+              DropdownMenuItem(value: 'FRIENDS', child: Text('Friends')),
+              DropdownMenuItem(value: 'PUBLIC', child: Text('Public'))
+            ],
+            onChanged: busy
+                ? null
+                : (v) {
+                    setState(() => view = v!);
+                    load();
+                  }),
+        const Padding(
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: Text(
+                'Read-only. Private contact details and hidden connections are excluded.')),
+        OutlinedButton.icon(
+            onPressed: busy ? null : load,
+            icon: const Icon(Icons.refresh),
+            label: const Text('Refresh')),
+        if (busy) const LinearProgressIndicator(),
+        if (error.isNotEmpty) Text(error, semanticsLabel: error),
+        if (!busy && items.isEmpty)
+          const Text('No shared trees in this view yet.'),
+        for (final item in items)
+          Card(
+              child: Column(children: [
+            ListTile(
+                title: Text(item['owner']['displayName'] as String),
+                subtitle: Text(
+                    '${item['people']} shared people · ${item['audience']}'),
+                trailing: Icon(tree?['owner']['id'] == item['owner']['id']
+                    ? Icons.expand_less
+                    : Icons.expand_more),
+                onTap: busy ? null : () => open(item['owner']['id'] as int)),
+            if (tree?['owner']['id'] == item['owner']['id'])
+              _SharedGraph(tree: tree!)
+          ])),
+        if (next != null)
+          OutlinedButton(
+              onPressed: busy ? null : () => load(more: true),
+              child: const Text('Load more trees')),
+      ]));
 }
 
-class _SharedGraph extends StatelessWidget {
- const _SharedGraph({required this.tree});
- final Map<String,dynamic> tree;
- @override
- Widget build(BuildContext context){
-  final nodes=tree['nodes'] as List,edges=tree['edges'] as List;
-  final people=<int,Map>{tree['owner']['id'] as int:tree['owner'] as Map,for(final n in nodes)n['person']['id'] as int:n['person'] as Map};
-  final levels=<int,int>{tree['owner']['id'] as int:0},queue=[tree['owner']['id'] as int];
-  for(var i=0;i<queue.length;i++){for(final e in edges){final from=e['from'] as int,to=e['to'] as int,delta=e['kind']=='PARENT'||e['kind']=='CONNECTION'?1:0;final int? target=from==queue[i]?to:to==queue[i]?from:null;if(target!=null&&!levels.containsKey(target)){levels[target]=levels[queue[i]]!+(from==queue[i]?delta:-delta);queue.add(target);}}}
-  final rows=<int,List<int>>{};for(final id in people.keys){rows.putIfAbsent(levels[id]??0,()=>[]).add(id);}
-  final min=rows.keys.reduce((a,b)=>a<b?a:b),max=rows.keys.reduce((a,b)=>a>b?a:b),columns=rows.values.map((r)=>r.length).reduce((a,b)=>a>b?a:b);
-  final width=(columns*200+60).toDouble().clamp(660.0,double.infinity),height=((max-min+1)*160+60).toDouble().clamp(300.0,double.infinity),positions=<int,Offset>{};
-  for(final entry in rows.entries){entry.value.sort();for(var i=0;i<entry.value.length;i++){positions[entry.value[i]]=Offset((width-entry.value.length*200)/2+i*200+15,(entry.key-min)*160+30);}}
-  return SizedBox(height:450,child:InteractiveViewer(constrained:false,boundaryMargin:const EdgeInsets.all(20),minScale:.25,maxScale:2,child:SizedBox(width:width,height:height,child:Stack(children:[Positioned.fill(child:CustomPaint(painter:_SharedLines(edges,positions))),for(final entry in people.entries)Positioned(left:positions[entry.key]!.dx,top:positions[entry.key]!.dy,width:170,height:100,child:Card(child:InkWell(onTap:()=>showModalBottomSheet<void>(context:context,showDragHandle:true,builder:(c)=>SafeArea(child:Padding(padding:const EdgeInsets.all(20),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[Text(entry.value['displayName'] as String,style:Theme.of(c).textTheme.titleLarge),const SizedBox(height:12),Text('Tree owner: ${tree['owner']['displayName']}'),Text('Gender: ${entry.value['gender']??'Not specified'}'),Text(entry.value['accountStatus']=='ACTIVE'?'Joined':'Not joined yet'),const Text('Contact details are private.')])))),child:Padding(padding:const EdgeInsets.all(8),child:Column(children:[Icon(Icons.person,color:entry.value['gender']=='MALE'?Colors.blue:entry.value['gender']=='FEMALE'?Colors.pink:Colors.blueGrey),Text(entry.value['displayName'] as String,maxLines:2,overflow:TextOverflow.ellipsis,textAlign:TextAlign.center),Text(entry.key==tree['owner']['id']?'Tree owner':nodes.firstWhere((n)=>n['person']['id']==entry.key)['relationship'] as String,style:Theme.of(context).textTheme.labelSmall)])))))]))));
- }
+class _SharedGraph extends StatefulWidget {
+  const _SharedGraph({required this.tree});
+  final Map<String, dynamic> tree;
+  @override
+  State<_SharedGraph> createState() => _SharedGraphState();
 }
+
+class _SharedGraphState extends State<_SharedGraph> {
+  final transform = TransformationController();
+  bool compact = false, initialized = false;
+  Size viewport = Size.zero;
+  @override
+  void dispose() {
+    transform.dispose();
+    super.dispose();
+  }
+
+  void zoom(double value) {
+    final old = transform.value.getMaxScaleOnAxis(),
+        next = value.clamp(.001, 2.5).toDouble(),
+        t = transform.value.getTranslation();
+    transform.value = Matrix4.identity()
+      ..translateByDouble(
+          viewport.width / 2 + (t.x - viewport.width / 2) * next / old,
+          viewport.height / 2 + (t.y - viewport.height / 2) * next / old,
+          0,
+          1)
+      ..scaleByDouble(next, next, 1, 1);
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = SharedFamilyLayout(widget.tree, compact: compact);
+    void fit() {
+      final scale = math
+          .min(
+              1.0,
+              math.min(viewport.width / layout.width,
+                  viewport.height / layout.height))
+          .clamp(.001, 1.0)
+          .toDouble();
+      transform.value = Matrix4.identity()
+        ..translateByDouble(
+            (viewport.width - layout.width * scale) / 2, 16, 0, 1)
+        ..scaleByDouble(scale, scale, 1, 1);
+      setState(() {});
+    }
+
+    return Column(children: [
+      Wrap(
+          spacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            IconButton(
+                tooltip: 'Zoom out',
+                onPressed: () =>
+                    zoom(transform.value.getMaxScaleOnAxis() / 1.2),
+                icon: const Icon(Icons.remove)),
+            Text('${(transform.value.getMaxScaleOnAxis() * 100).round()}%'),
+            IconButton(
+                tooltip: 'Zoom in',
+                onPressed: () =>
+                    zoom(transform.value.getMaxScaleOnAxis() * 1.2),
+                icon: const Icon(Icons.add)),
+            TextButton(onPressed: fit, child: const Text('Fit family')),
+            TextButton(onPressed: () => zoom(1), child: const Text('100%')),
+            ChoiceChip(
+                label: const Text('Compact'),
+                selected: compact,
+                onSelected: (v) => setState(() {
+                      compact = v;
+                      initialized = false;
+                    }))
+          ]),
+      if (layout.conflicts)
+        const Text(
+            'Some parent links need review. All visible people are retained.'),
+      SizedBox(
+          height: 500,
+          child: LayoutBuilder(builder: (context, bounds) {
+            viewport = Size(bounds.maxWidth, 500);
+            if (!initialized) {
+              initialized = true;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) fit();
+              });
+            }
+            return InteractiveViewer(
+                transformationController: transform,
+                constrained: false,
+                boundaryMargin: const EdgeInsets.all(100),
+                minScale: .001,
+                maxScale: 2.5,
+                onInteractionEnd: (_) => setState(() {}),
+                child: SizedBox(
+                    width: layout.width,
+                    height: layout.height,
+                    child: Stack(children: [
+                      Positioned.fill(
+                          child: CustomPaint(painter: _SharedLines(layout))),
+                      for (final entry in layout.people.entries)
+                        Positioned(
+                            left: layout.positions[entry.key]!.dx,
+                            top: layout.positions[entry.key]!.dy,
+                            width: layout.nodeWidth,
+                            height: layout.nodeHeight,
+                            child: Card(
+                                shape: RoundedRectangleBorder(
+                                    side: BorderSide(
+                                        color: entry.value['gender'] == 'MALE'
+                                            ? Colors.blue
+                                            : entry.value['gender'] == 'FEMALE'
+                                                ? Colors.pink
+                                                : Colors.blueGrey,
+                                        width: 2),
+                                    borderRadius: BorderRadius.circular(14)),
+                                child: InkWell(
+                                    onTap: () => showModalBottomSheet<void>(
+                                        context: context,
+                                        showDragHandle: true,
+                                        builder: (c) => SafeArea(
+                                            child: Padding(
+                                                padding:
+                                                    const EdgeInsets.all(20),
+                                                child: Column(
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: [
+                                                      Text(
+                                                          entry.value[
+                                                                  'displayName']
+                                                              as String,
+                                                          style: Theme.of(c)
+                                                              .textTheme
+                                                              .titleLarge),
+                                                      const SizedBox(
+                                                          height: 12),
+                                                      if (layout.records[
+                                                              entry.key] !=
+                                                          null)
+                                                        Text(
+                                                            'Recorded relationship: ${layout.records[entry.key]!['relationship']}'),
+                                                      Text(
+                                                          'Tree owner: ${widget.tree['owner']['displayName']}'),
+                                                      Text(
+                                                          'Gender: ${entry.value['gender'] ?? 'Not specified'}'),
+                                                      Text(entry.value[
+                                                                  'accountStatus'] ==
+                                                              'ACTIVE'
+                                                          ? 'Joined'
+                                                          : 'Not joined yet'),
+                                                      const Text(
+                                                          'Contact details are private.')
+                                                    ])))),
+                                    child: Padding(
+                                        padding: const EdgeInsets.all(8),
+                                        child: Column(children: [
+                                          Text(
+                                              layout.records[entry.key]
+                                                          ?['relationship']
+                                                      as String? ??
+                                                  'Tree owner',
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .labelSmall,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis),
+                                          Icon(Icons.person,
+                                              color: entry.value['gender'] ==
+                                                      'MALE'
+                                                  ? Colors.blue
+                                                  : entry.value['gender'] ==
+                                                          'FEMALE'
+                                                      ? Colors.pink
+                                                      : Colors.blueGrey),
+                                          Text(
+                                              entry.value['displayName']
+                                                  as String,
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                              textAlign: TextAlign.center),
+                                          Text(
+                                              (layout.family.children[entry.key]
+                                                          ?.isNotEmpty ??
+                                                      false)
+                                                  ? '\u25cf'
+                                                  : '\u25cb',
+                                              style:
+                                                  const TextStyle(fontSize: 12))
+                                        ])))))
+                    ])));
+          }))
+    ]);
+  }
+}
+
 class _SharedLines extends CustomPainter {
- _SharedLines(this.edges,this.positions);final List edges;final Map<int,Offset> positions;
- @override
- void paint(Canvas canvas,Size size){for(final e in edges){final a=positions[e['from']],b=positions[e['to']];if(a==null||b==null)continue;final from=a+const Offset(85,50),to=b+const Offset(85,50);final p=Paint()..color=e['kind']=='PARTNER'?Colors.pink:Colors.blueGrey..strokeWidth=2..style=PaintingStyle.stroke;canvas.drawLine(from,to,p);if(e['kind']=='PARTNER'){final t=TextPainter(text:const TextSpan(text:'♥',style:TextStyle(color:Colors.pink,fontSize:18)),textDirection:TextDirection.ltr)..layout();t.paint(canvas,Offset((from.dx+to.dx)/2,(from.dy+to.dy)/2-20));}}}
- @override
- bool shouldRepaint(covariant _SharedLines old)=>old.edges!=edges||old.positions!=positions;
+  _SharedLines(this.layout);
+  final SharedFamilyLayout layout;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final pairPorts = <String, Offset>{};
+    for (final entry in layout.family.partners.entries) {
+      for (final other in entry.value) {
+        if (entry.key >= other) continue;
+        final a = layout.positions[entry.key], b = layout.positions[other];
+        if (a == null || b == null) continue;
+        final x1 = a.dx + layout.nodeWidth / 2,
+            x2 = b.dx + layout.nodeWidth / 2,
+            y = math.max(a.dy, b.dy) + layout.nodeHeight + 15;
+        final key = ([entry.key, other]..sort()).join(':');
+        pairPorts[key] = Offset((x1 + x2) / 2, y);
+        final paint = Paint()
+          ..color = Colors.pink
+          ..strokeWidth = 2
+          ..style = PaintingStyle.stroke;
+        canvas.drawPath(
+            Path()
+              ..moveTo(x1, a.dy + layout.nodeHeight)
+              ..lineTo(x1, y)
+              ..lineTo(x2, y)
+              ..lineTo(x2, b.dy + layout.nodeHeight),
+            paint);
+        final label = TextPainter(
+            text: const TextSpan(
+                text: '\u2665',
+                style: TextStyle(color: Colors.pink, fontSize: 16)),
+            textDirection: TextDirection.ltr)
+          ..layout();
+        label.paint(canvas, Offset((x1 + x2) / 2 - 6, y - 18));
+      }
+    }
+    for (final entry in layout.records.entries) {
+      final r = entry.value;
+      if (r['anchorVisible'] != true || r['anchorId'] == null) continue;
+      final type = (r['relationship'] as String).toLowerCase();
+      if (const ['father', 'mother', 'son', 'daughter', 'wife', 'husband']
+          .contains(type)) {continue;}
+      if (const ['brother', 'sister'].contains(type) &&
+          layout.family.parents.containsKey(entry.key)) {continue;}
+      final anchor =
+          r['anchorId'] == layout.people[-1]!['id'] ? -1 : r['anchorId'] as int;
+      final up = const ['grandfather', 'grandmother'].contains(type),
+          down = const ['grandson', 'granddaughter'].contains(type),
+          from = up ? entry.key : anchor,
+          to = up ? anchor : entry.key;
+      final a = layout.positions[from], b = layout.positions[to];
+      if (a == null || b == null) continue;
+      final x1 = a.dx + layout.nodeWidth / 2,
+          x2 = b.dx + layout.nodeWidth / 2,
+          lane = up || down ? b.dy - 35 : math.min(a.dy, b.dy) - 18,
+          paint = Paint()
+            ..color = Colors.blueGrey
+            ..strokeWidth = 1.5
+            ..style = PaintingStyle.stroke;
+      canvas.drawPath(
+          Path()
+            ..moveTo(x1, up || down ? a.dy + layout.nodeHeight : a.dy)
+            ..lineTo(x1, lane)
+            ..lineTo(x2, lane)
+            ..lineTo(x2, b.dy),
+          paint);
+    }
+    var index = 0;
+    const colors = [Colors.blueGrey, Colors.teal, Colors.indigo, Colors.brown];
+    for (final entry in layout.family.groups.entries) {
+      final group = entry.value,
+          parents = group.parents.where(layout.positions.containsKey).toList(),
+          children =
+              group.children.where(layout.positions.containsKey).toList();
+      if (parents.isEmpty || children.isEmpty) continue;
+      final origin = pairPorts[entry.key] ??
+              Offset(
+                  parents
+                          .map((p) =>
+                              layout.positions[p]!.dx + layout.nodeWidth / 2)
+                          .reduce((a, b) => a + b) /
+                      parents.length,
+                  parents
+                          .map((p) =>
+                              layout.positions[p]!.dy + layout.nodeHeight)
+                          .reduce(math.max) +
+                      22),
+          paint = Paint()
+            ..color = colors[index++ % colors.length]
+            ..strokeWidth = 2
+            ..style = PaintingStyle.stroke;
+      final byY = <double, List<int>>{};
+      for (final child in children) {
+        (byY[layout.positions[child]!.dy] ??= []).add(child);
+      }
+      for (final row in byY.entries) {
+        final xs = row.value
+                .map((id) => layout.positions[id]!.dx + layout.nodeWidth / 2)
+                .toList(),
+            bus = row.key - 40;
+        canvas.drawPath(
+            Path()
+              ..moveTo(origin.dx, origin.dy)
+              ..lineTo(origin.dx, bus)
+              ..moveTo(math.min(origin.dx, xs.reduce(math.min)), bus)
+              ..lineTo(math.max(origin.dx, xs.reduce(math.max)), bus),
+            paint);
+        for (final x in xs) {
+          canvas.drawLine(Offset(x, bus), Offset(x, row.key - 2), paint);
+          canvas.drawPath(
+              Path()
+                ..moveTo(x - 4, row.key - 10)
+                ..lineTo(x, row.key - 2)
+                ..lineTo(x + 4, row.key - 10),
+              paint);
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _SharedLines old) => old.layout != layout;
 }

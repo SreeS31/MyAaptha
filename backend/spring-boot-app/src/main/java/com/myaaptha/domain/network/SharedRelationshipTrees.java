@@ -81,6 +81,7 @@ public class SharedRelationshipTrees {
   private boolean allowed(long viewer,long owner,RelationshipEntity row,Audience audience,boolean publicOnly){
     String scope=row.getVisibilityScope()==null?"FRIENDS":row.getVisibilityScope().toUpperCase(Locale.ROOT);
     if(scope.equals("PUBLIC"))return true;if(publicOnly)return false;if(viewer==owner)return true;
+    if(audience.relative()&&Objects.equals(row.getRelatedUserId(),viewer)&&!scope.equals("PRIVATE")&&FAMILY.contains(Objects.toString(row.getType(),"").toLowerCase(Locale.ROOT)))return true;
     return switch(scope){case "RELATIVES"->audience.relative();case "FRIENDS"->audience.friend();case "FRIENDS_RELATIVES"->audience.relative()||audience.friend();default->false;};
   }
   private String reason(Audience audience){return audience.relative()?"RELATIVES":audience.friend()?"FRIENDS":"PUBLIC";}
