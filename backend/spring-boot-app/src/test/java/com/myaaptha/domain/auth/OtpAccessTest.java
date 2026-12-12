@@ -77,6 +77,18 @@ class OtpAccessTest {
   @Test void verifiedModeBlocksUnverifiedLegacyRegistration()throws Exception{
     post("/api/users",Map.of("username","unverified_bypass","phoneNumber","+15555551001","password","Secret12345")).andExpect(status().isBadRequest());
   }
+  @Test void registrationRoutesOnlyAfterProofAndNeverOverwritesAnExistingAccount()throws Exception{
+    var existing=person("ACTIVE",false);String previous=existing.getPasswordHash();String id=start("EMAIL","REGISTER",existing.getEmail());
+    post("/api/auth/otp/registration-route",Map.of("challengeId",id,"code","not-a-code")).andExpect(status().isBadRequest());
+    post("/api/auth/otp/registration-route",complete(id,existing.getEmail())).andExpect(status().isOk()).andExpect(jsonPath("$.action").value("SIGN_IN")).andExpect(jsonPath("$.setupTicket").isEmpty());
+    assertThat(users.findById(existing.getId()).orElseThrow().getPasswordHash()).isEqualTo(previous);
+    var pending=person("INVITED",false);String claim=start("SMS","REGISTER",pending.getPhoneNumber());
+    var route=json.readTree(post("/api/auth/otp/registration-route",complete(claim,pending.getPhoneNumber())).andExpect(status().isOk()).andExpect(jsonPath("$.savedConnection").value(true)).andReturn().getResponse().getContentAsString());
+    var body=Map.of("setupTicket",route.path("setupTicket").asText(),"username","joined_"+UUID.randomUUID(),"password","ChosenSecret123");
+    post("/api/auth/otp/registration-setup",body).andExpect(status().isOk()).andExpect(jsonPath("$.userId").value(pending.getId()));
+    post("/api/auth/otp/registration-setup",Map.of("setupTicket",route.path("setupTicket").asText(),"username","other_"+UUID.randomUUID(),"password","ChangedSecret123")).andExpect(status().isBadRequest());
+    post("/api/auth/otp/registration-route",complete(claim,pending.getPhoneNumber())).andExpect(status().isBadRequest());
+  }
   @Test void editingProfileEmailRequiresVerificationAgainAndInvalidatesOutstandingCodes()throws Exception{
     var user=person("ACTIVE",true);String token=passwordLogin(user);String old=start("EMAIL","LOGIN",user.getEmail());var oldCode=complete(old,user.getEmail());String replacement=address();
     mvc.perform(put("/api/profile/me").header("Authorization","Bearer "+token).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("firstName","Existing name","email",replacement.toUpperCase(Locale.ROOT),"photos",List.of())))).andExpect(status().isOk());

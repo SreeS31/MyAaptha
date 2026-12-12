@@ -732,6 +732,8 @@ export async function securityPolicy(){return request<{phoneVerificationRequired
 export type OtpPurpose='REGISTER'|'LOGIN'|'RECOVER'|'VERIFY';
 export const otpPolicy=()=>request<{enabled:boolean;email:boolean;sms:boolean;expiryMinutes:number;smsPurposes:OtpPurpose[];smsExpiryMinutes:number}>('/api/auth/otp/policy',{skipAuth:true});
 export const startAccessCode=(channel:'SMS'|'EMAIL',purpose:OtpPurpose,destination:string)=>purpose==='VERIFY'?authenticatedRequest<{challengeId:string}>('/api/account/contact-verification/start',{method:'POST',body:JSON.stringify({channel})}):request<{challengeId:string}>('/api/auth/otp/start',{method:'POST',body:JSON.stringify({channel,purpose,destination}),skipAuth:true});
+export const resolveRegistration=(challengeId:string,code:string)=>request<{action:'SIGN_IN'|'SETUP';setupTicket:string|null;savedConnection:boolean}>('/api/auth/otp/registration-route',{method:'POST',body:JSON.stringify({challengeId,code}),skipAuth:true});
+export const completeRegistration=(setupTicket:string,username:string,password:string,name:string)=>request('/api/auth/otp/registration-setup',{method:'POST',body:JSON.stringify({setupTicket,username,password,name}),skipAuth:true});
 export async function finishAccessCode(purpose:OtpPurpose,body:{challengeId:string;code:string;username?:string;password?:string;name?:string}){
   if(purpose==='VERIFY')return authenticatedRequest<void>('/api/account/contact-verification/complete',{method:'POST',body:JSON.stringify(body)});
   if(purpose==='LOGIN'){const session=await request<AuthSession>('/api/web-auth/otp-login',{method:'POST',body:JSON.stringify(body),skipAuth:true});setStoredAuthSession(session);return;}

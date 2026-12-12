@@ -1,3 +1,4 @@
+import 'shared_relationship_trees_screen.dart';
 import 'relationship_edit_sheet.dart';
 import '../../../core/models/family_structure.dart';
 import '../../../core/models/family_perspective.dart';
@@ -2125,7 +2126,7 @@ class _NetworkHomeState extends State<NetworkHome> {
                       onSelectionChanged: (value) =>
                           setState(() {treeView = value.first;collectionView='network';})),
                 ]))),
-        SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.symmetric(horizontal:16),child:Wrap(spacing:8,children:[for(final mode in ['network','suggestions','saved'])ChoiceChip(label:Text(mode=='network'?'Relationships':mode=='suggestions'?'Suggested trees':'My trees'),selected:collectionView==mode,onSelected:(_)=>setState(()=>collectionView=mode))]))),
+        SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.symmetric(horizontal:16),child:Wrap(spacing:8,children:[ActionChip(label:const Text('Shared trees'),avatar:const Icon(Icons.account_tree_outlined),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>SharedRelationshipTreesScreen(api:widget.api)))),for(final mode in ['network','suggestions','saved'])ChoiceChip(label:Text(mode=='network'?'Relationships':mode=='suggestions'?'Suggested trees':'My trees'),selected:collectionView==mode,onSelected:(_)=>setState(()=>collectionView=mode))]))),
         if(collectionView!='network')SliverFillRemaining(hasScrollBody:true,child:ReviewedTreesScreen(key:ValueKey(collectionView),api:widget.api,saved:collectionView=='saved',embedded:true))
         else if (error != null)
           SliverFillRemaining(child: _ErrorState(error!, retry: load))

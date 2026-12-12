@@ -172,11 +172,14 @@ public class NetworkService {
       managed.setManagedNotes(request.notes() == null || request.notes().isBlank() ? null : request.notes().trim());
       person = userRepository.save(managed);
     } else {
-      if (phoneNumber == null) {
-        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mobile number is required for a MyAaptha account");
-      }
+      String accountEmail=request.email()==null||request.email().isBlank()?null:request.email().trim().toLowerCase(java.util.Locale.ROOT);
+      if(phoneNumber==null&&accountEmail==null)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Enter a mobile number or email address");
+      var byPhone=phoneNumber==null?null:userRepository.findByPhoneNumber(phoneNumber).orElse(null);
+      var byEmail=accountEmail==null?null:userRepository.findByEmail(accountEmail).orElse(null);
+      if(byPhone!=null&&byEmail!=null&&!byPhone.getId().equals(byEmail.getId()))throw new ResponseStatusException(HttpStatus.CONFLICT,"These contacts belong to different people. Check the details; accounts cannot be merged automatically.");
+      var matched=byPhone!=null?byPhone:byEmail;
       final String accountPhone = phoneNumber;
-      person = userRepository.findByPhoneNumber(accountPhone).orElseGet(() -> {
+      person = matched!=null?matched:java.util.Optional.<UserEntity>empty().orElseGet(() -> {
       UserEntity invited = new UserEntity();
       invited.setUsername("invite_" + UUID.randomUUID().toString().replace("-", "").substring(0, 16));
       invited.setFirstName(fullName);

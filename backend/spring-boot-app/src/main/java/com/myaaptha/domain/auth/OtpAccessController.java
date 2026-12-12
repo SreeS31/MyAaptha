@@ -17,6 +17,9 @@ public class OtpAccessController {
   public record Complete(@NotBlank @Pattern(regexp="[a-f0-9-]{36}") String challengeId,
       @NotBlank @Pattern(regexp="[0-9]{6}") String code,@Size(max=64) String username,
       @Size(max=128) String password,@Size(max=100) String name){}
+  public record Setup(@NotBlank @Pattern(regexp="[a-f0-9-]{36}") String setupTicket,@NotBlank @Size(max=64) String username,@NotBlank @Size(max=128) String password,@Size(max=100) String name){}
+  @PostMapping("/api/auth/otp/registration-route") public ResponseEntity<?> route(@Valid @RequestBody Complete input){return response(access.resolveRegistration(input.challengeId(),input.code()));}
+  @PostMapping("/api/auth/otp/registration-setup") public ResponseEntity<?> setup(@Valid @RequestBody Setup input){return response(Map.of("userId",access.registerSetup(input.setupTicket(),input.username(),input.password(),input.name())));}
   public record Channel(@NotBlank @Pattern(regexp="EMAIL|SMS") String channel){}
   @GetMapping("/api/auth/otp/policy") public ResponseEntity<?> policy(){return response(access.policy());}
   @PostMapping("/api/auth/otp/start") public ResponseEntity<?> start(@Valid @RequestBody Start input,HttpServletRequest request){return response(Map.of("challengeId",access.start(input.channel(),input.purpose(),input.destination(),request.getRemoteAddr(),null),"expiryMinutes","SMS".equals(input.channel())?5:10));}

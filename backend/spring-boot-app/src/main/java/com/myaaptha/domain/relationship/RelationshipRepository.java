@@ -8,6 +8,8 @@ import java.util.Optional;
 
 @Repository
 public interface RelationshipRepository extends JpaRepository<RelationshipEntity, Long> {
+  @org.springframework.data.jpa.repository.Query("select distinct r.ownerUserId from RelationshipEntity r where r.ownerUserId is not null and r.ownerUserId<>:viewer and r.ownerUserId>:after and (upper(r.visibilityScope)='PUBLIC' or exists(select a.id from RelationshipEntity a where a.ownerUserId=r.ownerUserId and a.relatedUserId=:viewer)) order by r.ownerUserId")
+  List<Long> sharedOwnerCandidates(@org.springframework.data.repository.query.Param("viewer") Long viewer,@org.springframework.data.repository.query.Param("after") Long after,org.springframework.data.domain.Pageable page);
   List<RelationshipEntity> findByOwnerUserId(Long ownerUserId);
   List<RelationshipEntity> findByOwnerUserIdInAndRelatedUserIdIn(java.util.Collection<Long> owners, java.util.Collection<Long> people);
   List<RelationshipEntity> findByOwnerUserId(Long ownerUserId,org.springframework.data.domain.Pageable page);

@@ -54,7 +54,7 @@ public class OtpAccess {
   private boolean member(UserEntity user){return "USER".equals(user.getRole())&&"ACCOUNT".equals(user.getIdentityType())&&user.getGuardianUserId()==null;}
   private boolean eligible(UserEntity user,String channel,String purpose){
     if(!member(user))return false;
-    if("REGISTER".equals(purpose))return "INVITED".equals(user.getAccountStatus());
+    if("REGISTER".equals(purpose))return "INVITED".equals(user.getAccountStatus())||"ACTIVE".equals(user.getAccountStatus());
     return "ACTIVE".equals(user.getAccountStatus())&&("VERIFY".equals(purpose)||("EMAIL".equals(channel)?user.isEmailVerified():user.isPhoneVerified()));
   }
   public String start(String channel,String purpose,String input,String ip,Long principal){
@@ -115,11 +115,36 @@ public class OtpAccess {
     return c;
   }
   private String password(String value){if(value==null||value.length()<8||value.length()>128||!value.matches(".*[A-Za-z].*")||!value.matches(".*[0-9].*"))throw error(HttpStatus.BAD_REQUEST,"Use 8–128 characters, including letters and numbers.");return passwords.encode(value);}
+  public record RegistrationRoute(String action,String setupTicket,boolean savedConnection){}
+  @Transactional public RegistrationRoute resolveRegistration(String id,String code){
+    var c=check(id,code,"REGISTER",null);
+    if(c.userId()!=null&&"ACTIVE".equals(users.findById(c.userId()).orElseThrow(this::invalid).getAccountStatus()))
+      return new RegistrationRoute("SIGN_IN",null,false);
+    String ticket=UUID.randomUUID().toString();
+    try{state.put("otp-setup:"+ticket,encryption.encrypt(json.writeValueAsString(c)),Duration.ofMinutes(10));}
+    catch(Exception failure){throw new IllegalStateException("Could not prepare account setup");}
+    return new RegistrationRoute("SETUP",ticket,c.userId()!=null);
+  }
+  private Challenge setup(String ticket){
+    if(ticket==null||!ticket.matches("[a-f0-9-]{36}"))throw invalid();
+    String key="otp-setup:"+ticket,encoded=state.get(key);if(encoded==null)throw invalid();
+    Challenge c;try{c=json.readValue(encryption.decrypt(encoded),Challenge.class);}catch(Exception failure){throw invalid();}
+    available(c.channel(),"REGISTER");
+    if(c.userId()!=null){var u=users.lockForTreeEdit(c.userId()).orElseThrow(this::invalid);
+      if(!member(u)||!"INVITED".equals(u.getAccountStatus())||!snapshot(u).equals(c.snapshot()))throw invalid();
+    }else if(account(c.channel(),c.destination()).isPresent())throw invalid();
+    if(!state.deleteIfValue(key,encoded))throw invalid();return c;
+  }
+  @Transactional public Long registerSetup(String ticket,String username,String secret,String name){return registerInternal(null,null,ticket,username,secret,name);}
   @Transactional public Long register(String id,String code,String username,String secret,String name){
+    return registerInternal(id,code,null,username,secret,name);
+  }
+  private Long registerInternal(String id,String code,String ticket,String username,String secret,String name){
     if(username==null||!username.matches("[A-Za-z0-9._-]{3,64}"))throw error(HttpStatus.BAD_REQUEST,"Choose a valid username.");
     if(users.findByUsernameIgnoreCase(username).isPresent())throw error(HttpStatus.CONFLICT,"Choose another username.");
-    String encoded=password(secret);var c=check(id,code,"REGISTER",null);
+    String encoded=password(secret);var c=ticket==null?check(id,code,"REGISTER",null):setup(ticket);
     var user=c.userId()==null?new UserEntity():users.lockForTreeEdit(c.userId()).orElseThrow(this::invalid);
+    if(c.userId()!=null&&!"INVITED".equals(user.getAccountStatus()))throw error(HttpStatus.CONFLICT,"Your account is ready. Sign in or reset your password.");
     user.setUsername(username);user.setPasswordHash(encoded);user.setAccountStatus("ACTIVE");
     if("EMAIL".equals(c.channel())){user.setEmail(c.destination());user.setEmailVerified(true);user.setClaimStatus("EMAIL_VERIFIED");}
     else {user.setPhoneNumber(c.destination());user.setPhoneVerified(true);if(c.userId()!=null)user.setClaimStatus("CLAIMED");}

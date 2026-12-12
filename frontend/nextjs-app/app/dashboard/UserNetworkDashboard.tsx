@@ -1,4 +1,5 @@
 'use client';
+import SharedRelationshipTrees from './SharedRelationshipTrees';
 import RelationshipEditDialog from './RelationshipEditDialog';
 import {useMessagingCalls} from '../messages/MessagingCalls';
 import InfoTip from '../components/InfoTip';
@@ -284,9 +285,9 @@ export default function UserNetworkDashboard({ username, treeOnly=false }: { use
   const [addingRelativeTo, setAddingRelativeTo] = useState<NetworkPerson | null>(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
-  const [networkView, setNetworkView] = useState<'tree' | 'chain' | 'suggestions' | 'saved' | 'whatsapp'>('tree');
-  useEffect(() => { const requested=new URLSearchParams(window.location.search).get('view'),saved=window.localStorage.getItem('myaaptha-network-view'),value=requested||saved;if(value==='tree'||value==='chain'||treeOnly&&(value==='suggestions'||value==='saved'||value==='whatsapp'))setNetworkView(value as 'tree'|'chain'|'suggestions'|'saved'|'whatsapp'); }, [treeOnly]);
-  const chooseNetworkView = (view: 'tree' | 'chain' | 'suggestions' | 'saved' | 'whatsapp') => { setNetworkView(view); window.localStorage.setItem('myaaptha-network-view', view); };
+  const [networkView, setNetworkView] = useState<'tree' | 'chain' | 'suggestions' | 'saved' | 'whatsapp' | 'shared'>('tree');
+  useEffect(() => { const requested=new URLSearchParams(window.location.search).get('view'),saved=window.localStorage.getItem('myaaptha-network-view'),value=requested||saved;if(value==='tree'||value==='chain'||treeOnly&&(value==='suggestions'||value==='saved'||value==='whatsapp'||value==='shared'))setNetworkView(value as 'tree'|'chain'|'suggestions'|'saved'|'whatsapp'|'shared'); }, [treeOnly]);
+  const chooseNetworkView = (view: 'tree' | 'chain' | 'suggestions' | 'saved' | 'whatsapp' | 'shared') => { setNetworkView(view); window.localStorage.setItem('myaaptha-network-view', view); };
   const [treeView, setTreeView] = useState<'modern' | 'heritage' | 'compact'>('modern');
   const [directView,setDirectView]=useState<'all'|'starred'|'pinned'>('all');
 
@@ -310,6 +311,7 @@ export default function UserNetworkDashboard({ username, treeOnly=false }: { use
     const [relationshipData, circleData, typeData, profileData,session] = await Promise.all([fetchMyRelationships(), fetchMyCircles(), fetchRelationshipTypes(), fetchUserProfile(),fetchSessionProfile()]);
     setSelfUserId(session.id);
     setRelationships(relationshipData);
+    if (!relationshipData.length && !new URLSearchParams(window.location.search).get('view') && (!window.localStorage.getItem('myaaptha-network-view') || window.localStorage.getItem('myaaptha-network-view')==='tree')) setNetworkView('shared');
     setCircles(circleData);
     setRelationshipTypes(defaultRelationshipTypes.filter(type => !typeData.length || typeData.includes(type)));
     setSelfPhoto(profileData.profilePhoto as string | null);
@@ -597,7 +599,7 @@ export default function UserNetworkDashboard({ username, treeOnly=false }: { use
         {addingRelativeTo && <div className="relative-to-banner"><span>Relationship owner: <strong>{addingRelativeTo.displayName}</strong></span><button type="button" className="action-tag action-tag-danger" onClick={() => setAddingRelativeTo(null)}>Use me instead</button></div>}
         <fieldset className="quick-add-identity person-type-choice"><legend>Person type<InfoTip label="Adding relationships"><p>Choose a MyAaptha account for someone who can sign in, or a managed profile for a child, dependent or memorial. Contact details stay private. Select a relationship and who may view it.</p>{addingRelativeTo&&<p>This relationship belongs to {addingRelativeTo.displayName}. Choose Use me instead to add to your own network.</p>}</InfoTip></legend><label><input type="radio" name="identityType" value="ACCOUNT" checked={identityType === 'ACCOUNT'} onChange={() => setIdentityType('ACCOUNT')}/><span><strong>MyAaptha account</strong></span></label><label><input type="radio" name="identityType" value="MANAGED" checked={identityType === 'MANAGED'} onChange={() => setIdentityType('MANAGED')}/><span><strong>Managed person</strong></span></label></fieldset>
         <input className="quick-add-name" type="text" required value={fullNameToAdd} onChange={e => setFullNameToAdd(e.target.value)} placeholder="Full name" />
-        <CountryPhoneInput className="quick-add-mobile" required={identityType === 'ACCOUNT'} value={mobileToAdd} onChange={setMobileToAdd} placeholder={identityType === 'ACCOUNT' ? 'Mobile number' : 'Mobile number (optional)'}/>
+        <CountryPhoneInput className="quick-add-mobile" required={identityType === 'ACCOUNT' && !emailToAdd.trim()} value={mobileToAdd} onChange={setMobileToAdd} placeholder={identityType === 'ACCOUNT' ? 'Mobile number' : 'Mobile number (optional)'}/>
         <input className="quick-add-email" type="email" value={emailToAdd} onChange={e => setEmailToAdd(e.target.value)} placeholder="Email address (optional)" />
         <SearchableSelect className="quick-add-relationship" value={directRelationshipType} placeholder="Relation" options={relationshipTypes} onChange={setDirectRelationshipType}/>
         <SearchableSelect className="quick-add-visibility" value={visibilityLabel(directVisibility)} placeholder="View" options={visibilityLabels} onChange={label => setDirectVisibility(visibilityValue(label) as VisibilityScope)}/>
@@ -643,8 +645,9 @@ export default function UserNetworkDashboard({ username, treeOnly=false }: { use
       </div>}
     </section></div>}
 
-    <div className="family-view-toolbar" role="group" aria-label="Relationship view"><button type="button" aria-pressed={networkView === 'tree'} className={networkView === 'tree' ? 'selected' : ''} onClick={() => chooseNetworkView('tree')}>Family tree</button><button type="button" aria-pressed={networkView === 'chain'} className={networkView === 'chain' ? 'selected' : ''} onClick={() => chooseNetworkView('chain')}>Chain explorer</button><button type="button" aria-pressed={networkView==='suggestions'} className={networkView==='suggestions'?'selected':''} onClick={()=>chooseNetworkView('suggestions')}>Suggested trees</button><button type="button" aria-pressed={networkView==='saved'} className={networkView==='saved'?'selected':''} onClick={()=>chooseNetworkView('saved')}>My trees</button><button type="button" aria-pressed={networkView==='whatsapp'} className={networkView==='whatsapp'?'selected':''} onClick={()=>chooseNetworkView('whatsapp')}>WhatsApp groups</button></div>
+    <div className="family-view-toolbar" role="group" aria-label="Relationship view"><button type="button" aria-pressed={networkView === 'tree'} className={networkView === 'tree' ? 'selected' : ''} onClick={() => chooseNetworkView('tree')}>Family tree</button><button type="button" aria-pressed={networkView === 'chain'} className={networkView === 'chain' ? 'selected' : ''} onClick={() => chooseNetworkView('chain')}>Chain explorer</button><button type="button" aria-pressed={networkView==='suggestions'} className={networkView==='suggestions'?'selected':''} onClick={()=>chooseNetworkView('suggestions')}>Suggested trees</button><button type="button" aria-pressed={networkView==='saved'} className={networkView==='saved'?'selected':''} onClick={()=>chooseNetworkView('saved')}>My trees</button><button type="button" aria-pressed={networkView==='whatsapp'} className={networkView==='whatsapp'?'selected':''} onClick={()=>chooseNetworkView('whatsapp')}>WhatsApp groups</button><button type="button" aria-pressed={networkView==='shared'} className={networkView==='shared'?'selected':''} onClick={()=>chooseNetworkView('shared')}>Shared trees</button></div>
     {(networkView==='suggestions'||networkView==='saved')&&<ReviewedTreeWorkspace key={networkView} mode={networkView}/>}
+    {networkView==='shared'&&<SharedRelationshipTrees/>}
     {networkView==='whatsapp'&&<WhatsAppTreeImport/>}
     {networkView === 'chain' && <ChainExplorer people={uniqueGraphPeople.map(person => ({...person, gender: person.self ? selfGender : person.relationship?.person.gender}))} edges={displayGraphEdges} root={selfGraphId}/>}
     <div hidden={networkView !== 'tree'}>

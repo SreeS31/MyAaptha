@@ -25,6 +25,15 @@ class AuthApi {
     if(!response.isSuccess)throw AuthApiException(_message(response,'Could not send code'));
     return (response.decodeJson() as Map)['challengeId'] as String;
   }
+  Future<Map<String,dynamic>> resolveRegistration(String challengeId,String code) async {
+    final response=await _apiClient.post('/api/auth/otp/registration-route',{'challengeId':challengeId,'code':code});
+    if(!response.isSuccess)throw AuthApiException(_message(response,'Could not verify contact'));
+    return Map<String,dynamic>.from(response.decodeJson() as Map);
+  }
+  Future<void> completeRegistration(String ticket,String username,String password,String name) async {
+    final response=await _apiClient.post('/api/auth/otp/registration-setup',{'setupTicket':ticket,'username':username,'password':password,'name':name});
+    if(!response.isSuccess)throw AuthApiException(_message(response,'Could not create account'));
+  }
   Future<AuthTokenBundle?> finishOtp(String purpose,Map<String,dynamic> body) async {
     final path=purpose=='VERIFY'?'/api/account/contact-verification/complete':'/api/auth/otp/${purpose=='REGISTER'?'register':purpose=='RECOVER'?'recover':'login'}';
     final response=await _apiClient.post(path,body);

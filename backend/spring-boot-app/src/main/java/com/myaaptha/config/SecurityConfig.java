@@ -51,7 +51,7 @@ public class SecurityConfig {
       .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
       .authorizeHttpRequests(auth -> auth
         .requestMatchers(HttpMethod.GET,"/api/auth/otp/policy").permitAll()
-        .requestMatchers(HttpMethod.POST,"/api/auth/otp/start","/api/auth/otp/register","/api/auth/otp/login","/api/auth/otp/recover","/api/web-auth/otp-login").permitAll()
+        .requestMatchers(HttpMethod.POST,"/api/auth/otp/start","/api/auth/otp/register","/api/auth/otp/registration-route","/api/auth/otp/registration-setup","/api/auth/otp/login","/api/auth/otp/recover","/api/web-auth/otp-login").permitAll()
         .requestMatchers(HttpMethod.GET,"/api/auth/email-invitation/policy").permitAll()
         .requestMatchers(HttpMethod.POST,"/api/auth/email-invitation/start","/api/auth/email-invitation/claim").permitAll()
         .requestMatchers("/actuator/health", "/actuator/health/liveness", "/actuator/health/readiness").permitAll()

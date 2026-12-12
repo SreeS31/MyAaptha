@@ -1,0 +1,91 @@
+package com.myaaptha.domain.network;
+
+import com.myaaptha.domain.relationship.RelationshipRepository;
+import com.myaaptha.domain.relationship.model.RelationshipEntity;
+import com.myaaptha.domain.user.UserRepository;
+import com.myaaptha.domain.user.model.UserEntity;
+import com.myaaptha.domain.profile.UserProfileRepository;
+import com.myaaptha.domain.privacy.UserBlockRepository;
+import java.security.Principal;
+import java.util.*;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.*;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+/** Read-only audience projection. Never returns an owner's private contact record. */
+@RestController @RequestMapping("/api/network/shared-trees") @Transactional(readOnly=true)
+public class SharedRelationshipTrees {
+  private static final Set<String> FAMILY=Set.of("mother","father","wife","husband","son","daughter","brother","sister","grandmother","grandfather","granddaughter","grandson","aunt","uncle","niece","nephew","cousin","guardian","relative");
+  private final RelationshipRepository relationships;private final UserRepository users;
+  private final UserProfileRepository profiles;private final UserBlockRepository blocks;
+  public SharedRelationshipTrees(RelationshipRepository relationships,UserRepository users,UserProfileRepository profiles,UserBlockRepository blocks){this.relationships=relationships;this.users=users;this.profiles=profiles;this.blocks=blocks;}
+  public record Person(long id,String displayName,String gender,String accountStatus,String identityType){}
+  public record Node(long relationshipId,Person person,String relationship,String visibilityScope,Long anchorId,boolean anchorVisible,Long coParentId){}
+  public record Summary(Person owner,String audience,int people){}
+  public record Page(List<Summary> items,Long nextCursor){}
+  public record Edge(long from,long to,String kind){}
+  public record Tree(Person owner,String audience,List<Node> nodes,List<Edge> edges,boolean readOnly){}
+  private record Audience(boolean relative,boolean friend,boolean colleague){}
+  @GetMapping public ResponseEntity<Page> list(Principal principal,@RequestParam(defaultValue="ALL") String view,@RequestParam(defaultValue="0") long afterId){
+    long viewer=Long.parseLong(principal.getName());if(!Set.of("ALL","PUBLIC","RELATIVES","FRIENDS").contains(view))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Choose a valid shared-tree view");
+    Set<Long> blocked=blocked(viewer);var candidates=relationships.sharedOwnerCandidates(viewer,Math.max(0,afterId),PageRequest.of(0,21));
+    List<Summary> result=new ArrayList<>();int count=Math.min(candidates.size(),20);
+    for(int i=0;i<count;i++){
+      long owner=candidates.get(i);if(blocked.contains(owner))continue;
+      var user=users.findById(owner).filter(this::active).orElse(null);if(user==null)continue;
+      var rows=relationships.findByOwnerUserId(owner);var audience=audience(owner,viewer,rows);
+      if(view.equals("RELATIVES")&&!audience.relative()||view.equals("FRIENDS")&&!audience.friend())continue;
+      long visible=rows.stream().filter(r->allowed(viewer,owner,r,audience,view.equals("PUBLIC"))).filter(r->r.getRelatedUserId()!=null&&!blocked.contains(r.getRelatedUserId())).count();
+      if(visible>0)result.add(new Summary(person(user,null),view.equals("PUBLIC")?"PUBLIC":reason(audience),Math.toIntExact(visible)));
+    }
+    Long next=candidates.size()>20?candidates.get(19):null;
+    return response(new Page(result,next));
+  }
+  @GetMapping("/{ownerId}") public ResponseEntity<Tree> tree(Principal principal,@PathVariable Long ownerId,@RequestParam(defaultValue="false") boolean publicOnly){
+    long viewer=Long.parseLong(principal.getName());Set<Long> blocked=blocked(viewer);
+    if(blocked.contains(ownerId))throw missing();var owner=users.findById(ownerId).filter(this::active).orElseThrow(this::missing);
+    var rows=relationships.findByOwnerUserId(ownerId);var audience=audience(ownerId,viewer,rows);
+    var visible=rows.stream().filter(r->r.getRelatedUserId()!=null&&!blocked.contains(r.getRelatedUserId())).filter(r->allowed(viewer,ownerId,r,audience,publicOnly)).toList();
+    if(visible.isEmpty())throw missing();
+    var ids=visible.stream().map(RelationshipEntity::getRelatedUserId).distinct().toList();Map<Long,UserEntity> people=new HashMap<>();
+    Map<Long,String> genders=new HashMap<>();
+    for(int offset=0;offset<ids.size();offset+=500){var batch=ids.subList(offset,Math.min(ids.size(),offset+500));users.findAllById(batch).forEach(p->people.put(p.getId(),p));profiles.findAllById(batch).forEach(p->{if(p.getGender()!=null)genders.put(p.getUserId(),p.getGender());});}
+    Set<Long> included=new HashSet<>(people.keySet());included.add(ownerId);List<Node> nodes=new ArrayList<>();
+    for(var row:visible){var p=people.get(row.getRelatedUserId());if(p==null)continue;
+      Long original=row.getRelativeToUserId()==null?ownerId:row.getRelativeToUserId();boolean anchorVisible=included.contains(original);
+      Long co=row.getCoParentUserId();
+      nodes.add(new Node(row.getId(),person(p,row.getRelatedGender()!=null?row.getRelatedGender():genders.get(p.getId())),row.getType(),row.getVisibilityScope(),anchorVisible?original:null,anchorVisible,co!=null&&included.contains(co)?co:null));
+    }
+    if(nodes.isEmpty())throw missing();
+    Set<Edge> edges=new LinkedHashSet<>();
+    for(var node:nodes){if(!node.anchorVisible())continue;long anchor=node.anchorId(),id=node.person().id();String type=node.relationship().toLowerCase(Locale.ROOT);
+      if(Set.of("father","mother","grandfather","grandmother").contains(type))edges.add(new Edge(id,anchor,"PARENT"));
+      else if(Set.of("son","daughter","grandson","granddaughter").contains(type)){edges.add(new Edge(anchor,id,"PARENT"));if(node.coParentId()!=null)edges.add(new Edge(node.coParentId(),id,"PARENT"));}
+      else edges.add(new Edge(anchor,id,Set.of("wife","husband").contains(type)?"PARTNER":Set.of("brother","sister").contains(type)?"SIBLING":"CONNECTION"));
+    }
+    return response(new Tree(person(owner,profiles.findById(ownerId).map(p->p.getGender()).orElse(null)),publicOnly?"PUBLIC":reason(audience),nodes,List.copyOf(edges),true));
+  }
+  private Set<Long> blocked(long viewer){Set<Long> result=new HashSet<>();for(var row:blocks.findByBlockerUserIdOrBlockedUserId(viewer,viewer))result.add(Objects.equals(row.getBlockerUserId(),viewer)?row.getBlockedUserId():row.getBlockerUserId());return result;}
+  private Audience audience(long owner,long viewer,List<RelationshipEntity> rows){
+    Map<Long,Set<Long>> links=new HashMap<>();boolean friend=false,colleague=false;
+    for(var row:rows){if(row.getRelatedUserId()==null)continue;long anchor=row.getRelativeToUserId()==null?owner:row.getRelativeToUserId(),person=row.getRelatedUserId();String type=row.getType()==null?"":row.getType().toLowerCase(Locale.ROOT);
+      if(anchor==owner&&person==viewer){friend|=type.equals("friend");colleague|=type.equals("colleague");}
+      if(FAMILY.contains(type)){links.computeIfAbsent(anchor,k->new HashSet<>()).add(person);links.computeIfAbsent(person,k->new HashSet<>()).add(anchor);}
+    }
+    Set<Long> seen=new HashSet<>();ArrayDeque<Long> queue=new ArrayDeque<>();queue.add(owner);seen.add(owner);
+    while(!queue.isEmpty())for(long next:links.getOrDefault(queue.remove(),Set.of()))if(seen.add(next))queue.add(next);
+    return new Audience(viewer!=owner&&seen.contains(viewer),friend,colleague);
+  }
+  private boolean allowed(long viewer,long owner,RelationshipEntity row,Audience audience,boolean publicOnly){
+    String scope=row.getVisibilityScope()==null?"FRIENDS":row.getVisibilityScope().toUpperCase(Locale.ROOT);
+    if(scope.equals("PUBLIC"))return true;if(publicOnly)return false;if(viewer==owner)return true;
+    return switch(scope){case "RELATIVES"->audience.relative();case "FRIENDS"->audience.friend();case "FRIENDS_RELATIVES"->audience.relative()||audience.friend();default->false;};
+  }
+  private String reason(Audience audience){return audience.relative()?"RELATIVES":audience.friend()?"FRIENDS":"PUBLIC";}
+  private boolean active(UserEntity user){return "ACTIVE".equals(user.getAccountStatus());}
+  private Person person(UserEntity user,String gender){String name=String.join(" ",Objects.toString(user.getFirstName(),""),Objects.toString(user.getSurname(),"")).trim();if(name.isEmpty())name=user.getUsername().startsWith("invite_")?"Not joined yet":Objects.toString(user.getUsername(),"MyAaptha member");return new Person(user.getId(),name,gender,user.getAccountStatus(),user.getIdentityType());}
+  private ResponseStatusException missing(){return new ResponseStatusException(HttpStatus.NOT_FOUND,"No shared tree is available");}
+  private <T> ResponseEntity<T> response(T body){return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(body);}
+}

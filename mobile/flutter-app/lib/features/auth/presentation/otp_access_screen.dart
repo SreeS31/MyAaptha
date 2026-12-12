@@ -23,7 +23,7 @@ class _OtpAccessState extends State<OtpAccessScreen> {
       password = TextEditingController(),
       name = TextEditingController();
   late String purpose;
-  String channel = 'EMAIL', challenge = '', message = '';
+  String channel = 'EMAIL', challenge = '', message = '', setupTicket = '';
   bool busy = false, done = false;
   Map<String, dynamic>? policy;
   @override
@@ -54,6 +54,7 @@ class _OtpAccessState extends State<OtpAccessScreen> {
 
   void reset() {
     challenge = '';
+    setupTicket = '';
     code.clear();
     password.clear();
     done = false;
@@ -96,13 +97,22 @@ class _OtpAccessState extends State<OtpAccessScreen> {
           message =
               'If this contact is eligible, a code has been sent. Use the latest code within ${channel == 'SMS' ? 5 : 10} minutes.';
         });
+      } else if(purpose=='REGISTER'&&setupTicket.isEmpty){
+        final route=await widget.api.resolveRegistration(challenge,code.text);
+        if(!mounted)return;
+        setState(() {code.clear();if(route['action']=='SIGN_IN'){done=true;message='Welcome back. Your account is ready. Return to sign in, or choose Forgot password.';}else{setupTicket=route['setupTicket'] as String;message=route['savedConnection']==true?'Your contact was saved in a relationship. You have not joined yet. Choose your own login.':'Contact verified. Choose your login.';}});
       } else {
+        if(purpose=='REGISTER'){
+          await widget.api.completeRegistration(setupTicket,username.text,password.text,name.text);
+          if(!mounted)return;
+          setState(() {done=true;password.clear();message='Account ready. Your relationship links are preserved. Return to sign in.';});return;
+        }
         final AuthTokenBundle? session = await widget.api.finishOtp(purpose, {
           'challengeId': challenge,
           'code': code.text,
           if (purpose == 'REGISTER') 'username': username.text,
           if (purpose == 'REGISTER') 'name': name.text,
-          if (purpose == 'REGISTER' || purpose == 'RECOVER')
+          if (purpose == 'REGISTER' && setupTicket.isNotEmpty || purpose == 'RECOVER')
             'password': password.text
         });
         if (!mounted) {
@@ -152,7 +162,7 @@ class _OtpAccessState extends State<OtpAccessScreen> {
                             value: 'LOGIN', child: Text('Sign in')),
                         DropdownMenuItem(
                             value: 'REGISTER',
-                            child: Text('Register / activate',
+                            child: Text('Get started',
                                 overflow: TextOverflow.ellipsis)),
                         DropdownMenuItem(
                             value: 'RECOVER', child: Text('Forgot password'))
@@ -208,7 +218,7 @@ class _OtpAccessState extends State<OtpAccessScreen> {
                               const Text(
                                   'The code goes to the contact already saved on your account.'),
                             if (challenge.isNotEmpty) ...[
-                              TextFormField(
+                              if(setupTicket.isEmpty)TextFormField(
                                   controller: code,
                                   enabled: !busy,
                                   keyboardType: TextInputType.number,
@@ -222,7 +232,7 @@ class _OtpAccessState extends State<OtpAccessScreen> {
                                           !RegExp(r'^\d{6}$').hasMatch(v)
                                       ? 'Enter the six-digit code'
                                       : null),
-                              if (purpose == 'REGISTER') ...[
+                              if (purpose == 'REGISTER' && setupTicket.isNotEmpty) ...[
                                 TextFormField(
                                     controller: username,
                                     enabled: !busy,
@@ -244,7 +254,7 @@ class _OtpAccessState extends State<OtpAccessScreen> {
                                     decoration: const InputDecoration(
                                         labelText: 'Name (optional)')),
                               ],
-                              if (purpose == 'REGISTER' || purpose == 'RECOVER')
+                              if (purpose == 'REGISTER' && setupTicket.isNotEmpty || purpose == 'RECOVER')
                                 TextFormField(
                                     controller: password,
                                     enabled: !busy,
