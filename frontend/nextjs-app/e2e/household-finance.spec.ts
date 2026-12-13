@@ -114,7 +114,7 @@ test('budget comparison shows all 30 years and previews a different cash outlook
  const comparison=page.getByRole('region',{name:'Compare budget plans'});
  const table=comparison.getByRole('table');
  await expect(table.getByRole('row')).toHaveCount(31);
- await expect(table.getByRole('rowheader',{name:'Year 30 ? 2056'})).toBeVisible();
+ await expect(table.getByRole('rowheader',{name:/Year 30.*2056/})).toBeVisible();
  const previous=await table.getByRole('row').last().innerText();
  await comparison.getByRole('combobox',{name:'Plan',exact:true}).selectOption('1');
  await expect(table).toHaveAccessibleName(/Small spending cuts/);
