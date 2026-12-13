@@ -155,7 +155,7 @@ class _SharedTreesState extends State<SharedRelationshipTreesScreen> {
             ListTile(
                 title: Text(item['owner']['displayName'] as String),
                 subtitle: Text(
-                    '${item['people']} shared people Â· ${item['audience']}'),
+                    '${item['people']} shared people · ${item['audience']}'),
                 trailing: Icon(tree?['owner']['id'] == item['owner']['id']
                     ? Icons.expand_less
                     : Icons.expand_more),

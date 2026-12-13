@@ -247,7 +247,7 @@ class _SharedAddState extends State<SharedTreeRelationshipForm> {
                               keyboardType: TextInputType.phone,
                               decoration: const InputDecoration(
                                   labelText: 'Mobile number',
-                                  hintText: '+91Ã¢â‚¬Â¦')),
+                                  hintText: '+91 98765 43210')),
                           TextFormField(
                               controller: email,
                               enabled: !busy,

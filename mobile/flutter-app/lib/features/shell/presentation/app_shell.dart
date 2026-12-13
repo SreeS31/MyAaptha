@@ -3044,7 +3044,7 @@ class RelationshipTile extends StatelessWidget {
                               fontSize: 18, fontWeight: FontWeight.w500)),
                       const SizedBox(height: 6),
                       Text(
-                          'This person will appear directly in ${relationship.person.displayName}â€™s family branch.',
+                          'This person will appear directly in ${relationship.person.displayName}’s family branch.',
                           textAlign: TextAlign.center,
                           style: const TextStyle(color: Color(0xFF59697D))),
                       const SizedBox(height: 16),
@@ -3121,7 +3121,7 @@ class RelationshipTile extends StatelessWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text(
-                '${name.text.trim()} added to ${relationship.person.displayName}â€™s branch.')));
+                '${name.text.trim()} added to ${relationship.person.displayName}’s branch.')));
       }
     } catch (exception) {
       if (context.mounted) {

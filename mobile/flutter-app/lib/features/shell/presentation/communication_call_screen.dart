@@ -453,7 +453,7 @@ class _CommunicationCallScreenState extends State<CommunicationCallScreen> {
             if (room != null && renderers.isEmpty)
               const Padding(
                   padding: EdgeInsets.all(16),
-                  child: Text('Waiting for others to joinâ€¦',
+                  child: Text('Waiting for others to join…',
                       style: TextStyle(color: Colors.white))),
             SafeArea(
                 child: Padding(
