@@ -87,14 +87,35 @@ class _SharedTreesState extends State<SharedRelationshipTreesScreen> {
     }
   }
 
-  Future<void> addRelationship() async {
-    final current=tree;if(current==null||viewerId==null||current['canAddRelationships']!=true)return;
-    final owner=(current['owner']['id'] as num).toInt();
-    final added=await showDialog<bool>(context:context,builder:(_)=>SharedTreeRelationshipForm(tree:current,viewerId:viewerId!,onSave:(body)async{
-      final response=await client.post('/api/network/shared-trees/$owner/relationships',body);
-      if(!response.isSuccess){final data=response.decodeJson();throw Exception(data is Map?data['message']??'Could not add relationship.':'Could not add relationship.');}
-    }));
-    if(added==true&&mounted){setState(()=>tree=null);await open(owner);if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Relationship added to this shared tree.')));}
+  Future<void> addRelationship([int? anchorId]) async {
+    final current = tree;
+    if (current == null ||
+        viewerId == null ||
+        current['canAddRelationships'] != true) return;
+    final owner = (current['owner']['id'] as num).toInt();
+    final added = await showDialog<bool>(
+        context: context,
+        builder: (_) => SharedTreeRelationshipForm(
+            tree: current,
+            anchorId: anchorId,
+            viewerId: viewerId!,
+            onSave: (body) async {
+              final response = await client.post(
+                  '/api/network/shared-trees/$owner/relationships', body);
+              if (!response.isSuccess) {
+                final data = response.decodeJson();
+                throw Exception(data is Map
+                    ? data['message'] ?? 'Could not add relationship.'
+                    : 'Could not add relationship.');
+              }
+            }));
+    if (added == true && mounted) {
+      setState(() => tree = null);
+      await open(owner);
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Relationship added to this shared tree.')));
+    }
   }
 
   @override
@@ -140,11 +161,24 @@ class _SharedTreesState extends State<SharedRelationshipTreesScreen> {
                     : Icons.expand_more),
                 onTap: busy ? null : () => open(item['owner']['id'] as int)),
             if (tree?['owner']['id'] == item['owner']['id'])
-              if(tree?['canAddRelationships']==true&&viewerId!=null)
-                Padding(padding:const EdgeInsets.all(12),child:FilledButton.icon(onPressed:busy?null:addRelationship,icon:const Icon(Icons.person_add_alt_1),label:const Text('Add relationship'))),
+              if (tree?['canAddRelationships'] == true && viewerId != null)
+                Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: FilledButton.icon(
+                        onPressed: busy ? null : addRelationship,
+                        icon: const Icon(Icons.person_add_alt_1),
+                        label: const Text('Add relationship'))),
             if (tree?['owner']['id'] == item['owner']['id'])
               SharedFamilyGraph(
-                  tree: tree!, onMessage: widget.onMessage, viewerId: viewerId)
+                  tree: tree!,
+                  onAdd:
+                      tree?['canAddRelationships'] == true && viewerId != null
+                          ? (id) {
+                              addRelationship(id);
+                            }
+                          : null,
+                  onMessage: widget.onMessage,
+                  viewerId: viewerId)
           ])),
         if (next != null)
           OutlinedButton(
@@ -155,9 +189,14 @@ class _SharedTreesState extends State<SharedRelationshipTreesScreen> {
 
 class SharedFamilyGraph extends StatefulWidget {
   const SharedFamilyGraph(
-      {super.key, required this.tree, this.onMessage, this.viewerId});
+      {super.key,
+      required this.tree,
+      this.onMessage,
+      this.viewerId,
+      this.onAdd});
   final Map<String, dynamic> tree;
   final int? viewerId;
+  final ValueChanged<int>? onAdd;
   final void Function(Map<String, dynamic>, int)? onMessage;
   @override
   State<SharedFamilyGraph> createState() => _SharedGraphState();
@@ -304,8 +343,6 @@ class _SharedGraphState extends State<SharedFamilyGraph> {
                                                             'Recorded relationship: ${layout.records[entry.key]!['relationship']}'),
                                                       Text(
                                                           'Tree owner: ${widget.tree['owner']['displayName']}'),
-                                                      Text(
-                                                          'Gender: ${entry.value['gender'] ?? 'Not specified'}'),
                                                       Text(entry.value[
                                                                   'accountStatus'] ==
                                                               'ACTIVE'
@@ -313,11 +350,29 @@ class _SharedGraphState extends State<SharedFamilyGraph> {
                                                           : 'Not joined yet'),
                                                       const Text(
                                                           'Contact details are private.'),
-                                                      if (widget.onMessage !=
+                                                      if (widget.onAdd != null)
+                                                        FilledButton(
+                                                          onPressed: () {
+                                                            Navigator.pop(c);
+                                                            widget.onAdd!(entry
+                                                                    .value['id']
+                                                                as int);
+                                                          },
+                                                          child: const Text(
+                                                              'Add relationship'),
+                                                        ),
+                                                      if ((widget.tree[
+                                                                      'canAddRelationships'] ==
+                                                                  true ||
+                                                              widget.viewerId ==
+                                                                  widget.tree[
+                                                                          'owner']
+                                                                      ['id']) &&
+                                                          widget.onMessage !=
                                                               null &&
                                                           widget.viewerId !=
                                                               null &&
-                                                          entry.key !=
+                                                          entry.value['id'] !=
                                                               widget.viewerId &&
                                                           entry.value[
                                                                   'accountStatus'] ==

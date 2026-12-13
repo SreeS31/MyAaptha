@@ -47,7 +47,8 @@ import org.springframework.test.web.servlet.MockMvc;
   mvc.perform(get(path)).andExpect(status().isUnauthorized());
  }
  @Test void sharedTreeMessagingUsesAudienceChecksWithoutRevealingContactDetails()throws Exception{
-  var owner=account();var viewer=account();var target=account();var hidden=account();var stranger=account();relation(owner,viewer,"Wife","RELATIVES");relation(owner,target,"Brother","RELATIVES");long hiddenRow=relation(owner,hidden,"Sister","FRIENDS");db.update("UPDATE relationships SET visibility_scope='PRIVATE' WHERE id=?",hiddenRow);String root="/api/network/shared-trees/"+owner.id();
+  var owner=account();var viewer=account();var target=account();var hidden=account();var stranger=account();relation(owner,viewer,"Wife","RELATIVES");relation(owner,target,"Brother","PUBLIC");long hiddenRow=relation(owner,hidden,"Sister","FRIENDS");db.update("UPDATE relationships SET visibility_scope='PRIVATE' WHERE id=?",hiddenRow);String root="/api/network/shared-trees/"+owner.id();
+  mvc.perform(get(root+"/message-target/"+target.id()).header("Authorization",stranger.token())).andExpect(status().isNotFound());
   mvc.perform(get(root+"/message-target/"+target.id()).header("Authorization",viewer.token())).andExpect(status().isOk()).andExpect(jsonPath("$.phoneNumber").doesNotExist()).andExpect(jsonPath("$.email").doesNotExist());
   mvc.perform(multipart("/api/network/messages/with/"+target.id()).header("Authorization",viewer.token()).param("message","Hello")).andExpect(status().isForbidden());
   mvc.perform(multipart("/api/network/messages/with/"+hidden.id()).header("Authorization",viewer.token()).param("message","Hidden").param("sharedTreeOwnerId",Long.toString(owner.id()))).andExpect(status().isForbidden());

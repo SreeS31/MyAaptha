@@ -5,10 +5,12 @@ class SharedTreeRelationshipForm extends StatefulWidget {
   const SharedTreeRelationshipForm(
       {super.key,
       required this.tree,
+      this.anchorId,
       required this.viewerId,
       required this.onSave});
   final Map<String, dynamic> tree;
   final int viewerId;
+  final int? anchorId;
   final Future<void> Function(Map<String, dynamic>) onSave;
   @override
   State<SharedTreeRelationshipForm> createState() => _SharedAddState();
@@ -19,7 +21,7 @@ class _SharedAddState extends State<SharedTreeRelationshipForm> {
   final name = TextEditingController(),
       phone = TextEditingController(),
       email = TextEditingController();
-  late int anchor = widget.viewerId;
+  late int anchor = widget.anchorId ?? widget.viewerId;
   String type = '',
       identity = 'ACCOUNT',
       category = 'OTHER',

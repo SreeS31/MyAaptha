@@ -65,13 +65,14 @@ public class SharedRelationshipTrees {
       else if(Set.of("son","daughter","grandson","granddaughter").contains(type)){edges.add(new Edge(anchor,id,"PARENT"));if(node.coParentId()!=null)edges.add(new Edge(node.coParentId(),id,"PARENT"));}
       else edges.add(new Edge(anchor,id,Set.of("wife","husband").contains(type)?"PARTNER":Set.of("brother","sister").contains(type)?"SIBLING":"CONNECTION"));
     }
-    boolean canAdd=!publicOnly&&viewer!=ownerId&&(audience.relative()||audience.friend())&&nodes.stream().anyMatch(n->n.person().id()==viewer);
+    boolean canAdd=!publicOnly&&viewer!=ownerId&&nodes.stream().anyMatch(n->n.person().id()==viewer);
     Map<Long,List<Long>> parentOptions=new LinkedHashMap<>();
     if(canAdd)for(var entry:FamilyParentagePolicy.allOptions(ownerId,rows).entrySet())if(included.contains(entry.getKey()))parentOptions.put(entry.getKey(),entry.getValue().stream().filter(included::contains).toList());
     return response(new Tree(person(owner,profiles.findById(ownerId).map(p->p.getGender()).orElse(null)),publicOnly?"PUBLIC":reason(audience),nodes,List.copyOf(edges),true,canAdd,parentOptions));
   }
   @GetMapping("/{ownerId}/message-target/{personId}") public ResponseEntity<Person> messageTarget(Principal principal,@PathVariable Long ownerId,@PathVariable Long personId){
     long viewer=Long.parseLong(principal.getName());var tree=tree(principal,ownerId,false).getBody();
+    if(viewer!=ownerId&&!tree.canAddRelationships())throw missing();
     var target=tree.owner().id()==personId?tree.owner():tree.nodes().stream().map(Node::person).filter(p->p.id()==personId).findFirst().orElseThrow(this::missing);
     if(viewer==personId||blocked(viewer).contains(personId)||!"ACTIVE".equals(target.accountStatus())||"MANAGED".equals(target.identityType()))throw missing();
     return response(target);
