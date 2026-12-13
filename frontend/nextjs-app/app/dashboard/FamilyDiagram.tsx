@@ -5,6 +5,7 @@ import type {NetworkRelationship} from '../lib/api';
 import './family-diagram.css';
 import './family-birth-date-review.css';
 import {familyPerspective} from '../lib/family-perspective';
+import {teluguFamilyLabels} from '../lib/telugu-family-labels';
 import {FamilySearch,useFamilySearch} from './FamilySearch';
 import type {FamilySearchDetail} from '../lib/family-search';
 import {authenticatedRequest} from '../lib/api';
@@ -14,11 +15,16 @@ export default function FamilyDiagram({people,relationships,root,selfUserId,view
  const [showRecent,setShowRecent]=useState(true);
  const [reference,setReference]=useState(root);
  useEffect(()=>{if(!topology.known.has(reference))setReference(root);},[topology,reference,root]);
- const perspective=useMemo(()=>familyPerspective(topology,people,reference),[topology,people,reference]);
+ const english=useMemo(()=>familyPerspective(topology,people,reference),[topology,people,reference]);
+ const [language,setLanguage]=useState('english');
+ useEffect(()=>{if(localStorage.getItem('myaaptha.family-label-mode')==='telugu')setLanguage('telugu');},[]);
  const [details,setDetails]=useState<Map<number,FamilySearchDetail>>(new Map());
  const [searchError,setSearchError]=useState(false);
  useEffect(()=>{let active=true;setSearchError(false);void authenticatedRequest<FamilySearchDetail[]>('/api/network/relationships/search-metadata').then(rows=>{if(active&&Array.isArray(rows))setDetails(new Map(rows.map(row=>[row.id===selfUserId?root:row.id,row])));}).catch(()=>{if(active)setSearchError(true);});return()=>{active=false;};},[relationships,selfUserId,root]);
- const search=useFamilySearch(people,perspective,details);
+ const perspective=useMemo(()=>language==='telugu'
+  ?teluguFamilyLabels(topology,people,reference,english,details)
+  :english,[language,topology,people,reference,english,details]);
+ const search=useFamilySearch(people,english,details);
  const [reviewBirthDates,setReviewBirthDates]=useState(false);
  const missingBirthDates=useMemo(()=>new Set(people.filter(person=>{
   const metadata=details.get(person.id);
@@ -52,7 +58,7 @@ export default function FamilyDiagram({people,relationships,root,selfUserId,view
  return <div className={`family-tree family-diagram family-view-${view}`} style={{'--family-node-height':`${layout.nodeHeight}px`} as CSSProperties}>
   <FamilySearch search={search} reveal={reveal}/>{searchError&&<p role="status">Additional search fields could not load. Name and relationship search remain available.</p>}
   <div className="family-diagram-tools">{details.size>0&&<button type="button" aria-pressed={reviewBirthDates} onClick={()=>setReviewBirthDates(value=>!value)}>Review missing birth dates</button>}{reviewBirthDates&&<span role="status">{[...visible].filter(id=>missingBirthDates.has(id)).length} visible people without a saved birth date</span>}<button type="button" onClick={()=>{const el=viewport.current;if(el)setZoom(Math.max(.08,Math.min(1,(el.clientWidth-32)/layout.width,(el.clientHeight-32)/layout.height)));setFocus(root);}}>Fit family</button><button type="button" onClick={()=>{setZoom(1);setFocus(reference);}}>100%</button><label>Zoom<input type="range" min="0.08" max="1.5" step="0.01" value={zoom} onChange={event=>setZoom(Number(event.target.value))}/><output>{Math.round(zoom*100)}%</output></label><button type="button" onClick={()=>{setShowRecent(false);setShowAll(false);setExpanded(new Set([root,...Array.from(topology.parents.get(root)||[])]));setFocus(root);setFitRequest(n=>n+1);}}>Focus my family</button><span role="status">{visible.size} of {people.length} people</span></div>
-  <div className="family-perspective-toolbar" role="group" aria-label="Relationship perspective"><span>Relationships from <strong>{people.find(p=>p.id===reference)?.name||'You'}</strong></span>{reference!==root&&<><button type="button" onClick={()=>setReference(root)}>My view</button><span className="family-self-perspective">Your relationship to {people.find(p=>p.id===reference)?.name}: <strong>{perspective.get(root)}</strong></span></>}</div>
+  <div className="family-perspective-toolbar" role="group" aria-label="Relationship perspective"><label>Relationship labels <select value={language} onChange={event=>{setLanguage(event.target.value);localStorage.setItem('myaaptha.family-label-mode',event.target.value);}}><option value="english">English</option><option value="telugu">Telugu</option></select></label><span>Relationships from <strong>{people.find(p=>p.id===reference)?.name||'You'}</strong></span>{reference!==root&&<><button type="button" onClick={()=>setReference(root)}>My view</button><span className="family-self-perspective">Your relationship to {people.find(p=>p.id===reference)?.name}: <strong>{perspective.get(root)}</strong></span></>}</div>
   {!!familyGroups.length&&<details className="family-parent-families"><summary>Parent families ({familyGroups.length})</summary><ul>{familyGroups.map(group=><li key={group.key} style={{borderColor:group.parents.length===1?'#65758a':familyColor(group.key)}}>{group.parents.map(nameOf).join(' + ')}{group.parents.length===1?' + parent not specified':''}<span>{group.children.length} {group.children.length===1?'child':'children'}</span></li>)}</ul></details>}
   {!!parentReview.length&&<details className="family-parent-families"><summary>Review parent pairs ({parentReview.length})</summary><p>A sibling link alone does not choose a mother in a multi-partner family.</p><div>{parentReview.map(s=><button type="button" key={s.person} onClick={()=>reveal(s.person)}>{nameOf(s.person)}</button>)}</div></details>}
   {latest&&<button type="button" className="family-latest-addition" aria-label={`Show latest addition: ${latest.name}`} onClick={()=>reveal(latest.id)}>Latest addition: {latest.name}</button>}

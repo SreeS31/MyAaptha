@@ -33,3 +33,15 @@ test('birth date review marks only confirmed missing dates and leaves nodes in p
  await review.click();
  await expect(graph.locator('.family-missing-birth-date')).toHaveCount(0);
 });
+
+test('owner can switch to Telugu labels without moving the family nodes',async({page})=>{
+ const graph=await mount(page);
+ const father=graph.locator('[data-family-person="2"]');
+ await expect(father).toBeVisible();
+ const position=await father.getAttribute('style');
+ await graph.getByRole('combobox',{name:'Relationship labels'}).selectOption('telugu');
+ await expect(father.getByTitle('Nanna',{exact:true})).toBeVisible();
+ await expect(father).toHaveAttribute('style',position!);
+ await page.reload();
+ await expect(graph.getByRole('combobox',{name:'Relationship labels'})).toHaveValue('telugu');
+});
