@@ -2440,6 +2440,37 @@ class _FamilyTreeView extends StatefulWidget {
 
 class _FamilyTreeViewState extends State<_FamilyTreeView> {
   final transformation = TransformationController();
+  bool reviewingBirthDates = false;
+  bool loadingBirthDates = false;
+  Set<int> missingBirthDateIds = {};
+
+  Future<void> toggleBirthDateReview() async {
+    if (reviewingBirthDates) {
+      setState(() => reviewingBirthDates = false);
+      return;
+    }
+    setState(() => loadingBirthDates = true);
+    try {
+      final details = await widget.api.familySearchMetadata();
+      if (!mounted) return;
+      setState(() {
+        missingBirthDateIds = {
+          for (final row in details)
+            if ((row['dateOfBirth'] as String?)?.trim().isNotEmpty != true)
+              (row['id'] as num).toInt()
+        };
+        reviewingBirthDates = true;
+      });
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not load birth date review. Try again.')));
+      }
+    } finally {
+      if (mounted) setState(() => loadingBirthDates = false);
+    }
+  }
+
   int? selfId;
   int? focusedPerson;
   int referencePerson=-1;
@@ -2509,14 +2540,18 @@ class _FamilyTreeViewState extends State<_FamilyTreeView> {
                         return Positioned(
                             left: position.dx,
                             top: position.dy,
-                            child: _TreePersonNode(
+                            child: _BirthDateReviewOutline(
+                              visible: reviewingBirthDates &&
+                                  missingBirthDateIds.contains(relationship.person.id) &&
+                                  relationship.dateOfBirth?.trim().isNotEmpty != true,
+                              child: _TreePersonNode(
                                 relationship: relationship,
                                 displayRelation:labels[relationship.person.id],
                                 onTap: () {setState(()=>referencePerson=relationship.person.id);RelationshipTile(
                                         relationship: relationship,
                                         api: widget.api,
                                         onRemoved: widget.onChanged)
-                                    .showConnect(context);}));
+                                    .showConnect(context);})));
                       }),
                       ...FamilyStructure(widget.relationships,selfId:selfId).children.entries.where((entry)=>layout.positions.containsKey(entry.key)&&entry.value.isNotEmpty).map((entry)=>Positioned(left:layout.positions[entry.key]!.dx+_FamilyTreeView.nodeWidth-24,top:layout.positions[entry.key]!.dy-12,child:SizedBox(width:32,height:32,child:IconButton.filled(tooltip:'${expandedParents.contains(entry.key)?'Collapse':'Expand'} children',padding:EdgeInsets.zero,onPressed:()=>setState((){showRecentPeople=false;focusedPerson=entry.key;if(expandedParents.contains(entry.key)){expandedParents.remove(entry.key);}else{expandedParents.add(entry.key);}}),icon:Icon(expandedParents.contains(entry.key)?Icons.remove:Icons.add,size:18))))),
                       Positioned(
@@ -2538,6 +2573,15 @@ class _FamilyTreeViewState extends State<_FamilyTreeView> {
                           BoxShadow(color: Color(0x16000000), blurRadius: 10)
                         ]),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        tooltip: reviewingBirthDates
+                            ? 'Hide missing birth dates'
+                            : 'Review missing birth dates',
+                        isSelected: reviewingBirthDates,
+                        onPressed: loadingBirthDates ? null : toggleBirthDateReview,
+                        icon: const Icon(Icons.event_busy_outlined, size: 18),
+                      ),
                       _treeControl(
                           Icons.remove_rounded, 'Zoom out', () => _zoom(.82)),
                       _treeControl(Icons.center_focus_strong_rounded,
@@ -2761,6 +2805,50 @@ class _TreeConnectorPainter extends CustomPainter {
   bool shouldRepaint(covariant _TreeConnectorPainter oldDelegate) =>
       oldDelegate.relationships != relationships ||
       oldDelegate.positions != positions;
+}
+
+class _BirthDateReviewOutline extends StatelessWidget {
+  const _BirthDateReviewOutline({required this.visible, required this.child});
+  final bool visible;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!visible) return child;
+    return Stack(children: [
+      child,
+      Positioned.fill(
+        child: IgnorePointer(
+          child: Semantics(
+            label: 'Birth date not recorded',
+            child: const CustomPaint(painter: _BirthDateReviewPainter()),
+          ),
+        ),
+      ),
+    ]);
+  }
+}
+
+class _BirthDateReviewPainter extends CustomPainter {
+  const _BirthDateReviewPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final border = Path()..addRRect(RRect.fromRectAndRadius(
+      (Offset.zero & size).deflate(3), const Radius.circular(12)));
+    final paint = Paint()
+      ..color = const Color(0xFF855818)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+    for (final metric in border.computeMetrics()) {
+      for (double start = 0; start < metric.length; start += 9) {
+        canvas.drawPath(metric.extractPath(start, math.min(start + 5, metric.length)), paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _BirthDateReviewPainter oldDelegate) => false;
 }
 
 class _TreePersonNode extends StatelessWidget {

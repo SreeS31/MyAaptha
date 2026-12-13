@@ -91,7 +91,9 @@ class _SharedTreesState extends State<SharedRelationshipTreesScreen> {
     final current = tree;
     if (current == null ||
         viewerId == null ||
-        current['canAddRelationships'] != true) return;
+        current['canAddRelationships'] != true) {
+      return;
+    }
     final owner = (current['owner']['id'] as num).toInt();
     final added = await showDialog<bool>(
         context: context,
@@ -112,9 +114,10 @@ class _SharedTreesState extends State<SharedRelationshipTreesScreen> {
     if (added == true && mounted) {
       setState(() => tree = null);
       await open(owner);
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
             content: Text('Relationship added to this shared tree.')));
+      }
     }
   }
 
