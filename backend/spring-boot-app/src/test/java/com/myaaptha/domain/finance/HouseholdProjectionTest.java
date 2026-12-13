@@ -7,6 +7,22 @@ import org.junit.jupiter.api.Test;
 import static com.myaaptha.domain.finance.HouseholdProjection.*;
 
 class HouseholdProjectionTest {
+ @Test void budgetOptionsCompareThirtyFullPlanYearsAndProtectFixedCosts(){
+  var plan=new Plan("Household","INR",LocalDate.of(2027,7,1),n("0"),n("0"),n("0"),
+   List.of(item("Salary","INCOME","900","MONTHLY","2027-07-01",null,"0"),
+    item("RENT","EXPENSE","800","MONTHLY","2027-07-01",null,"0"),
+    item("TRAVEL","EXPENSE","100","MONTHLY","2027-07-01",null,"0")),
+   List.of(),List.of(),List.of());
+  var options=calculate(plan,30).budgetOptions();
+  assertThat(options).hasSize(4).allSatisfy(option->assertThat(option.years()).hasSize(30));
+  var smaller=options.get(1);
+  assertThat(smaller.firstYearSavings()).containsOnlyKeys("TRAVEL");
+  assertThat(smaller.firstYearSavings().get("TRAVEL")).isEqualByComparingTo("60");
+  assertThat(smaller.years().getFirst().income()).isEqualByComparingTo("10800");
+  assertThat(smaller.years().getFirst().spending()).isEqualByComparingTo("10740");
+  assertThat(smaller.years().getLast().balance()).isEqualByComparingTo("1800");
+  assertThat(options.getLast().firstCashShortfall()).isEqualTo("2028-07");
+ }
  static BigDecimal n(String v){return new BigDecimal(v);}
  static Plan plan(List<Item> items,List<Dependant> people){return new Plan("Household","INR",LocalDate.of(2027,1,1),n("0"),n("0"),n("0"),items,people,List.of(),List.of());}
  static Item item(String name,String direction,String amount,String frequency,String start,String end,String growth){return new Item(name,direction,name,n(amount),frequency,LocalDate.parse(start),end==null?null:LocalDate.parse(end),growth==null?null:n(growth));}

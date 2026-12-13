@@ -46,10 +46,12 @@ public final class HouseholdProjection {
  public record Horizon(int years,BigDecimal income,BigDecimal spending,BigDecimal balance,BigDecimal realBalance) {}
  public record Comparison(String name,BigDecimal balance,BigDecimal realBalance) {}
  public record GoalResult(String name,int years,BigDecimal target,BigDecimal balance,BigDecimal shortfall) {}
+ public record BudgetOption(String name,String action,Map<String,BigDecimal> firstYearSavings,
+  BigDecimal firstYearNet,String firstCashShortfall,List<Point> years) {}
  public record Result(List<Point> months,List<Point> quarters,List<Point> years,List<Horizon> horizons,
   List<Comparison> scenarios,List<GoalResult> goals,Map<String,BigDecimal> incomeCategories,
   Map<String,BigDecimal> expenseCategories,BigDecimal firstYearIncome,BigDecimal firstYearSpending,
-  List<String> insights,String notice) {}
+  List<String> insights,String notice,List<BudgetOption> budgetOptions) {}
  private static final BigDecimal ZERO=BigDecimal.ZERO.setScale(2);
  private static BigDecimal money(double n){if(!Double.isFinite(n))throw new IllegalArgumentException("Projection exceeds supported values");return BigDecimal.valueOf(n).setScale(2,RoundingMode.HALF_UP);}
  private static double rate(double r){return Math.max(-100,Math.min(100,r));}
@@ -77,7 +79,54 @@ public final class HouseholdProjection {
   if(plan.dependants().stream().anyMatch(d->d.birthDate()==null))insights.add("Dependants without a birth date are excluded from age-based calculations. Add their date or use a manual expense.");
   for(var d:plan.dependants())if(d.birthDate()!=null&&ChronoUnit.MONTHS.between(YearMonth.from(d.birthDate()),YearMonth.from(plan.startDate()))>=d.supportUntilAge()*12L&&(d.schoolMonthly().signum()>0||d.collegeMonthly().signum()>0||d.medicalMonthly().signum()>0))insights.add(d.name()+": the selected support age has already been reached. These dependant budgets are excluded; review the support age.");
   return new Result(base,aggregate(base,true),aggregate(base,false),horizons,comparisons,goals,income,expenses,firstIncome,firstSpending,insights,
-   "Scenarios use your editable assumptions, not guaranteed returns or financial advice. Amounts are "+plan.currency()+"; no currency conversion. Recurring payments fall in their start month and each scheduled interval. Annual increases apply at anniversaries. Dependants use monthly budgets; education changes at college age and support ends at the chosen age. Returns apply monthly to positive opening cash only; negative cash does not accrue loan interest. Inflation-adjusted cash uses plan-start purchasing power. Savings goals are independent comparisons against the same cash balance; targets are not reserved or deducted. Actual transactions are never created or included automatically.");
+   "Scenarios use your editable assumptions, not guaranteed returns or financial advice. Amounts are "+plan.currency()+"; no currency conversion. Recurring payments fall in their start month and each scheduled interval. Annual increases apply at anniversaries. Dependants use monthly budgets; education changes at college age and support ends at the chosen age. Returns apply monthly to positive opening cash only; negative cash does not accrue loan interest. Inflation-adjusted cash uses plan-start purchasing power. Savings goals are independent comparisons against the same cash balance; targets are not reserved or deducted. Actual transactions are never created or included automatically.",budgetOptions(plan,horizon,base,expenses));
+ }
+ private static final Set<String> REVIEWABLE = Set.of("FOOD","CLOTHING","TRAVEL");
+ private static List<BudgetOption> budgetOptions(Plan plan,int horizon,List<Point> baseline,Map<String,BigDecimal> baselineExpenses){
+  var options=new ArrayList<BudgetOption>();
+  options.add(option("Current budget","Use this as your comparison. Check that income, irregular bills and future costs are included.",baseline,Map.of()));
+  boolean flexible=plan.items().stream().anyMatch(HouseholdProjection::reviewable);
+  if(flexible){
+   options.add(reducedBudget(plan,horizon,baselineExpenses,5,"Small spending cuts"));
+   options.add(reducedBudget(plan,horizon,baselineExpenses,15,"Larger spending cuts"));
+  }
+  var stressed=series(plan,horizon,-2,2,0,null,null);
+  options.add(option("Slower income, higher costs","Test income growing 2 percentage points slower and expenses growing 2 points faster each year. Keep a cash buffer for months with irregular bills.",stressed,Map.of()));
+  if(!flexible){
+   var zeroReturn=new Plan(plan.name(),plan.currency(),plan.startDate(),plan.openingBalance(),plan.inflationPct(),ZERO,plan.items(),plan.dependants(),plan.scenarios(),plan.goals());
+   options.add(option("Budget without cash returns","Check whether income alone can cover spending. Review expense entries for costs you can reduce before setting savings targets.",series(zeroReturn,horizon,0,0,0,null,null),Map.of()));
+  }
+  return options;
+ }
+ private static boolean reviewable(Item item){
+  return "EXPENSE".equals(item.direction())&&REVIEWABLE.contains(item.category().trim().toUpperCase(Locale.ROOT));
+ }
+ private static BudgetOption reducedBudget(Plan plan,int horizon,Map<String,BigDecimal> baselineExpenses,int percent,String name){
+  BigDecimal multiplier=BigDecimal.valueOf(100-percent,2);
+  var items=plan.items().stream().map(item->reviewable(item)
+   ?new Item(item.name(),item.direction(),item.category(),item.amount().multiply(multiplier),item.frequency(),item.startDate(),item.endDate(),item.annualGrowthPct())
+   :item).toList();
+  var edited=new Plan(plan.name(),plan.currency(),plan.startDate(),plan.openingBalance(),plan.inflationPct(),plan.annualReturnPct(),items,plan.dependants(),plan.scenarios(),plan.goals());
+  Map<String,BigDecimal> expenses=new LinkedHashMap<>(), savings=new LinkedHashMap<>();
+  var points=series(edited,horizon,0,0,0,null,expenses);
+  baselineExpenses.forEach((category,amount)->{
+   BigDecimal difference=amount.subtract(expenses.getOrDefault(category,ZERO));
+   if(difference.signum()>0)savings.put(category,difference);
+  });
+  return option(name,"Try reducing flexible food, clothing and travel costs by "+percent+"%. Review which entries you can realistically reduce. Keep room for essential costs.",points,savings);
+ }
+ private static BudgetOption option(String name,String action,List<Point> points,Map<String,BigDecimal> savings){
+  var firstYear=points.subList(0,12);
+  String shortfall=points.stream().filter(point->point.balance().signum()<0).map(Point::period).findFirst().orElse(null);
+  var years=new ArrayList<Point>();
+  for(int start=0;start<points.size();start+=12){
+   var window=points.subList(start,start+12);
+   var end=window.getLast();
+   var income=total(window,true);
+   var spending=total(window,false);
+   years.add(new Point(window.getFirst().period()+" ? "+end.period(),income,spending,income.subtract(spending),end.balance(),end.realBalance()));
+  }
+  return new BudgetOption(name,action,savings,total(firstYear,true).subtract(total(firstYear,false)),shortfall,years);
  }
  private static List<Point> series(Plan p,int horizon,double incomeDelta,double expenseDelta,double returnDelta,Map<String,BigDecimal> incomeCats,Map<String,BigDecimal> expenseCats){
   List<Point> result=new ArrayList<>();BigDecimal balance=p.openingBalance().setScale(2,RoundingMode.HALF_UP);YearMonth start=YearMonth.from(p.startDate());

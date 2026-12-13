@@ -16,7 +16,12 @@ async function mount(page:Page){
   }else if(path==='/api/finance/plans/1'&&method==='DELETE'){saved=[];await route.fulfill({status:204});return;}
   else if(path==='/api/finance/plans/preview'){
    preview=route.request().postDataJSON();const point={period:'2027',income:120000,spending:48000,net:72000,balance:72000,realBalance:72000};
-   value={months:[{...point,period:'2027-01'}],quarters:[{...point,period:'2027 Q1'}],years:[point,{...point,period:'2028',balance:144000,realBalance:140000}],horizons:[{years:5,income:600000,spending:240000,balance:360000,realBalance:360000}],scenarios:[{name:'Base',balance:360000,realBalance:360000},{name:'Cautious',balance:300000,realBalance:300000}],goals:[],incomeCategories:{SALARY:120000},expenseCategories:{RENT:48000},firstYearIncome:120000,firstYearSpending:48000,insights:['First 12 months: cash surplus 72000 INR.'],notice:'Editable assumptions; actual transactions stay separate.'};
+   const annual=Array.from({length:30},(_,index)=>({...point,period:String(2027+index),balance:72000*(index+1)}));
+   const budgetOptions=[
+    {name:'Current budget',action:'Review regular costs.',firstYearSavings:{},firstYearNet:72000,firstCashShortfall:null,years:annual},
+    {name:'Small spending cuts',action:'Review flexible costs.',firstYearSavings:{TRAVEL:600},firstYearNet:72600,firstCashShortfall:null,years:annual.map((row,index)=>({...row,balance:row.balance+600*(index+1)}))}
+   ];
+   value={budgetOptions,months:[{...point,period:'2027-01'}],quarters:[{...point,period:'2027 Q1'}],years:[point,{...point,period:'2028',balance:144000,realBalance:140000}],horizons:[{years:5,income:600000,spending:240000,balance:360000,realBalance:360000}],scenarios:[{name:'Base',balance:360000,realBalance:360000},{name:'Cautious',balance:300000,realBalance:300000}],goals:[],incomeCategories:{SALARY:120000},expenseCategories:{RENT:48000},firstYearIncome:120000,firstYearSpending:48000,insights:['First 12 months: cash surplus 72000 INR.'],notice:'Editable assumptions; actual transactions stay separate.'};
   }else if(path==='/api/finance/plans/export'){await route.fulfill({contentType:'text/csv',body:'Period,Currency,Income\r\n2027,INR,120000.00\r\n'});return;}
   else if(path==='/api/finance/reports')value={period:'MONTH',anchor:'2026-12',zone:'Asia/Kolkata',currency:'INR',income:0,spending:0,net:0,transfers:0,categories:{},incomeCategories:{},timeline:[],transactions:[]};
   await route.fulfill({json:value});
@@ -101,4 +106,19 @@ test('clicking Dashboard immediately after adding an expense waits for its accou
  await page.getByRole('link',{name:'Dashboard',exact:true}).click();await expect(page).toHaveURL(/\/dashboard$/);
  expect(state.saved()[0]?.data.items[0]?.name).toBe('Immediate navigation bill');
  await page.goto('/finance');await expect(page.getByText('Immediate navigation bill',{exact:true})).toBeVisible();
+});
+
+test('budget comparison shows all 30 years and previews a different cash outlook without saving',async({page})=>{
+ const server=await mount(page);
+ await page.getByRole('button',{name:'Calculate projections',exact:true}).click();
+ const comparison=page.getByRole('region',{name:'Compare budget plans'});
+ const table=comparison.getByRole('table');
+ await expect(table.getByRole('row')).toHaveCount(31);
+ await expect(table.getByRole('rowheader',{name:'Year 30 ? 2056'})).toBeVisible();
+ const previous=await table.getByRole('row').last().innerText();
+ await comparison.getByRole('combobox',{name:'Plan',exact:true}).selectOption('1');
+ await expect(table).toHaveAccessibleName(/Small spending cuts/);
+ await expect(table.getByRole('row').last()).not.toHaveText(previous);
+ await expect(comparison.getByText(/TRAVEL.*less spending/)).toBeVisible();
+ expect(server.saved()).toHaveLength(0);
 });

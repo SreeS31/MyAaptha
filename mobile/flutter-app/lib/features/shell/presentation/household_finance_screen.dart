@@ -55,6 +55,7 @@ class _HouseholdFinanceState extends State<HouseholdFinanceScreen> {
   Map<String, dynamic> plan = newHouseholdPlan();
   List<Map<String, dynamic>> plans = [], people = [];
   Map<String, dynamic>? selected, projection;
+  int budgetChoice = 0;
   bool busy = false, loaded = false, dirty = false, saving = false;
   int revision = 0;
   Future<void>? saveOperation;
@@ -610,6 +611,64 @@ class _HouseholdFinanceState extends State<HouseholdFinanceScreen> {
             ])));
   }
 
+  Widget budgetOptions() {
+    final result = projection!;
+    final options = result['budgetOptions'] as List? ?? [];
+    final selected = options.isEmpty ? null : options[budgetChoice] as Map;
+    final years = (selected?['years'] ?? result['years']) as List;
+    final savings = selected?['firstYearSavings'] as Map? ?? {};
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Compare budget plans',
+              style: Theme.of(context).textTheme.titleMedium),
+          if (selected != null) ...[
+            DropdownButton<int>(
+              isExpanded: true,
+              value: budgetChoice,
+              items: [
+                for (var index = 0; index < options.length; index++)
+                  DropdownMenuItem(
+                      value: index,
+                      child: Text(
+                        "${options[index]['name']} ? ${money((options[index]['years'] as List).last['balance'])} ending cash",
+                        overflow: TextOverflow.ellipsis,
+                      )),
+              ],
+              onChanged: (value) {
+                if (value != null) setState(() => budgetChoice = value);
+              },
+            ),
+            Text('${selected['action']}'),
+            Text(
+                'First-year surplus or deficit ${money(selected['firstYearNet'])}'),
+            Text(selected['firstCashShortfall'] == null
+                ? 'Cash stays nonnegative throughout this projection.'
+                : 'First projected cash shortfall in ${selected['firstCashShortfall']}.'),
+            for (final entry in savings.entries)
+              Text(
+                  '${entry.key} ? ${money(entry.value)} less spending in year 1'),
+            const Text(
+                'Review shortfalls first. Consider saving part of any surplus for emergencies and upcoming family goals. Selecting a plan previews its assumptions.'),
+          ],
+          for (var index = 0; index < years.length; index++)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(selected == null
+                  ? '${years[index]['period']}'
+                  : "Year ${index + 1} ? ${years[index]['period']}"),
+              subtitle: Text(
+                "Income ${money(years[index]['income'])} ? Expenses ${money(years[index]['spending'])}\n"
+                "Surplus or deficit ${money(years[index]['net'])}\n"
+                "Ending cash ${money(years[index]['balance'])} ? Inflation-adjusted ${money(years[index]['realBalance'])}",
+              ),
+            ),
+        ]),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final points = projection == null
@@ -844,7 +903,12 @@ class _HouseholdFinanceState extends State<HouseholdFinanceScreen> {
                       : () => run(() async {
                             final result = await widget.api
                                 .previewHouseholdPlan(plan, years);
-                            if (mounted) setState(() => projection = result);
+                            if (mounted) {
+                              setState(() {
+                                projection = result;
+                                budgetChoice = 0;
+                              });
+                            }
                           }),
                   child: const Text('Calculate projections')),
               if (projection != null) ...[
@@ -862,15 +926,8 @@ class _HouseholdFinanceState extends State<HouseholdFinanceScreen> {
                                   'First 12 months income: ${money(projection!['firstYearIncome'])}'),
                               Text(
                                   'First 12 months expenses: ${money(projection!['firstYearSpending'])}'),
-                              for (final entry
-                                  in (projection!['horizons'] as List))
-                                ListTile(
-                                    contentPadding: EdgeInsets.zero,
-                                    title: Text(
-                                        '${entry['years']} years · cash ${money(entry['balance'])}'),
-                                    subtitle: Text(
-                                        'Inflation-adjusted ${money(entry['realBalance'])}'))
                             ]))),
+                budgetOptions(),
                 for (final category in [
                   'incomeCategories',
                   'expenseCategories'
