@@ -14,7 +14,7 @@ test('shared family restores wife, spouse hearts, fixed generations and working 
   else if(path==='/api/network/shared-trees/5')data={owner,audience:'RELATIVES',readOnly:true,canAddRelationships:true,nodes,edges:[]};
   await route.fulfill({json:data});
  });
- await page.goto('/relationship-tree?view=tree');const shared=page.getByRole('region',{name:'Shared relationship trees'});await shared.getByRole('button',{name:/Vighneshwar.*shared people/}).click();await shared.getByRole('button',{name:'Expand all',exact:true}).click();
+ await page.goto('/relationship-tree?view=tree');const shared=page.getByRole('region',{name:'Shared relationship trees'});await shared.getByRole('button',{name:/Vighneshwar.*shared people/}).click();await expect(shared.locator('[data-family-person="90"]')).toHaveAttribute('data-generation','-1');await expect(shared.locator('[data-family-person="91"]')).toHaveAttribute('data-generation','-1');await shared.getByRole('button',{name:'Expand all',exact:true}).click();
  const graph=shared.locator('.family-diagram');const generation=async(id:number)=>graph.locator(`[data-family-person="${id}"]`).getAttribute('data-generation');
  await expect(graph.getByRole('button',{name:'View Sreelatha',exact:true})).toBeVisible();await expect(graph.locator('[data-parent-pair="5:88"] .family-pair-heart')).toContainText('♥');
  for(const id of [5,88,7,8])expect(await generation(id)).toBe('0');for(const id of [10,12,90,91])expect(await generation(id)).toBe('-1');expect(await generation(11)).toBe('-2');expect(await generation(13)).toBe('1');

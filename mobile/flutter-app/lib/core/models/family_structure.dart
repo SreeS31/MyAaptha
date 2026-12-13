@@ -113,16 +113,11 @@ class FamilyStructure {
         }
       }
     }
-    final ancestors = result.toList();
-    for (var i = 0; i < ancestors.length; i++) {
-      for (final parent in parents[ancestors[i]] ?? <int>{}) {
-        if (known.contains(parent) && result.add(parent)) ancestors.add(parent);
-      }
-    }
     final queue = result.toList();
     for (var i = 0; i < queue.length; i++) {
       final id = queue[i];
       for (final next in [
+        ...?parents[id],
         ...?partners[id],
         if (expanded.contains(id)) ...?children[id]
       ]) {

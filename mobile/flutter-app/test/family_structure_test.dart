@@ -35,7 +35,8 @@ void main() {
     ]);
     expect(graph.visible({-1, 2}, focus: 4, recent: [4, 6, 7]),
         containsAll([4, 6, 7]));
-    expect(graph.visible({-1, 2}).contains(6), false);
+    expect(graph.visible({-1, 2}), containsAll([5, 6, 7]));
+    expect(graph.visible({-1, 2}), isNot(contains(4)));
   });
   test('a hidden daughter is revealed in the recorded two-spouse branch', () {
     final rows = [
@@ -59,7 +60,7 @@ void main() {
       row(3, 'Mother', anchor: 2),
       row(4, 'Father', anchor: 2)
     ]);
-    expect(graph.visible({-1}).contains(3), false);
+    expect(graph.visible({}), containsAll([-1, 2, 3, 4]));
     expect(graph.visible({-1}, focus: 3), containsAll([-1, 2, 3, 4]));
   });
   test('four siblings share confirmed parents and keep individual spouses', () {

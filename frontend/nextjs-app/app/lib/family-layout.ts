@@ -46,12 +46,25 @@ export function familyPath(topology:FamilyTopology,root:number,target:number){
 export function familyVisible(topology:FamilyTopology,root:number,expanded:Set<number>,all=false,focus?:number,recent:Iterable<number>=[]){
  if(all)return new Set(topology.known);
  const seeds=[root,...Array.from(recent).flatMap(id=>familyPath(topology,root,id)),...(focus!==undefined&&focus!==root?familyPath(topology,root,focus):[])];
- const visible=new Set<number>([root,...seeds]),queue=Array.from(visible);
- // Keep the path to the root visible even when an ancestor's other branches
- // are collapsed. Never hide the signed-in person behind a parent's toggle.
- const ancestors=new Map<number,number[]>();for(const edge of topology.ancestry){const list=ancestors.get(edge.target)||[];list.push(edge.source);ancestors.set(edge.target,list);}
- for(let i=0;i<queue.length;i++)for(const p of [...Array.from(topology.parents.get(queue[i])||[]),...(ancestors.get(queue[i])||[])])if(!visible.has(p)){visible.add(p);queue.push(p);}
- const work=Array.from(visible);for(let i=0;i<work.length;i++){const person=work[i];for(const partner of topology.partners.get(person)||[])if(!visible.has(partner)){visible.add(partner);work.push(partner);}if(expanded.has(person))for(const child of topology.children.get(person)||[])if(!visible.has(child)){visible.add(child);work.push(child);}}
+ const visible=new Set<number>(seeds), pending=[...visible];
+ const ancestors=new Map<number,number[]>();
+ for(const edge of topology.ancestry){
+  const list=ancestors.get(edge.target)||[];
+  list.push(edge.source);
+  ancestors.set(edge.target,list);
+ }
+ const reveal=(id:number)=>{
+  if(!visible.has(id)){visible.add(id);pending.push(id);}
+ };
+ // Every visible person, including a spouse or newly expanded child,
+ // keeps their recorded ancestors. Only expansion reveals descendants.
+ for(let i=0;i<pending.length;i++){
+  const person=pending[i];
+  for(const parent of topology.parents.get(person)||[])reveal(parent);
+  for(const ancestor of ancestors.get(person)||[])reveal(ancestor);
+  for(const partner of topology.partners.get(person)||[])reveal(partner);
+  if(expanded.has(person))for(const child of topology.children.get(person)||[])reveal(child);
+ }
  if(topology.parents.size===0&&topology.partners.size===0)return new Set(topology.known);
  return visible;
 }
