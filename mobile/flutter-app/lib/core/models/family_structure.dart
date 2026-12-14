@@ -54,10 +54,12 @@ class FamilyStructure {
       final t = row.type.toLowerCase(),
           a = normalize(row.relativeToUserId),
           b = row.person.id;
-      if (['grandfather', 'grandmother', 'grandparent'].contains(t))
+      if (['grandfather', 'grandmother', 'grandparent'].contains(t)) {
         ancestorLinks.add((b, a));
-      if (['grandson', 'granddaughter', 'grandchild'].contains(t))
+      }
+      if (['grandson', 'granddaughter', 'grandchild'].contains(t)) {
         ancestorLinks.add((a, b));
+      }
     }
     for (final entry in roles.entries) {
       if (entry.value.length == 2 &&

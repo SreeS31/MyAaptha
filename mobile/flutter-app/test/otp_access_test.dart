@@ -9,7 +9,7 @@ class CodeApi extends AuthApi {
  @override Future<Map<String,dynamic>> otpPolicy()async=>{'enabled':enabled,'email':true,'sms':true,'smsPurposes':['REGISTER','LOGIN','RECOVER','VERIFY']};
  @override Future<String> startOtp(String channel,String purpose,String destination)async{started=[channel,purpose,destination];return '11111111-1111-1111-1111-111111111111';}
  @override Future<Map<String,dynamic>> resolveRegistration(String challenge,String code)async=>{'action':'SETUP','setupTicket':'22222222-2222-2222-2222-222222222222','savedConnection':true};
- @override Future<void> completeRegistration(String ticket,String username,String password,String name)async{submitted={'setupTicket':ticket,'username':username};}
+ @override Future<void> completeRegistration(String ticket,String username,String password,String name,{String? motherTongue})async{submitted={'setupTicket':ticket,'username':username,'motherTongue':motherTongue};}
  @override Future<AuthTokenBundle?> finishOtp(String purpose,Map<String,dynamic> body)async{if(fail){throw const AuthApiException('Invalid code');}submitted=body;return null;}
 }
 void main(){

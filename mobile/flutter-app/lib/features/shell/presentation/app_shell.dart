@@ -2427,17 +2427,6 @@ class _FamilyTreeView extends StatefulWidget {
   @override
   State<_FamilyTreeView> createState() => _FamilyTreeViewState();
 
-  static int _levelDelta(String value) {
-    final type = value.toLowerCase();
-    if (type.contains('grandparent')) return 2;
-    if (type.contains('parent') || type == 'father' || type == 'mother') {
-      return 1;
-    }
-    if (type.contains('grandchild')) return -2;
-    if (type == 'child' || type == 'son' || type == 'daughter') return -1;
-    return 0;
-  }
-
 }
 
 class _FamilyTreeViewState extends State<_FamilyTreeView> {

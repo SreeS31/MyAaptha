@@ -54,15 +54,18 @@ FamilyLevels familyGenerations(FamilyStructure tree) {
 }
 
 int? familyAge(String? birth, {DateTime? today}) {
-  if (birth == null || !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(birth))
+  if (birth == null || !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(birth)) {
     return null;
+  }
   final date = DateTime.tryParse(birth);
-  if (date == null || date.toIso8601String().substring(0, 10) != birth)
+  if (date == null || date.toIso8601String().substring(0, 10) != birth) {
     return null;
+  }
   final now = (today ?? DateTime.now()).toUtc();
   var years = now.year - date.year;
-  if (now.month < date.month || (now.month == date.month && now.day < date.day))
+  if (now.month < date.month || (now.month == date.month && now.day < date.day)) {
     years--;
+  }
   return years >= 0 && years <= 130 ? years : null;
 }
 
@@ -187,15 +190,16 @@ Map<int, String> indianFamilyLabels(
     }
     for (final sibling in siblings) {
       final sex = gender(sibling);
-      if (side == 'male' && sex == 'female')
+      if (side == 'male' && sex == 'female') {
         labels[sibling] = 'Attamma';
-      else if (side == 'female' && sex == 'male')
+      } else if (side == 'female' && sex == 'male') {
         labels[sibling] = 'Mamaiah';
-      else if (side == 'male' && sex == 'male') {
+      } else if (side == 'male' && sex == 'male') {
         final a = birth(sibling), b = birth(parent);
-        if (valid(a) && valid(b) && a != b)
+        if (valid(a) && valid(b) && a != b) {
           labels[sibling] =
               a!.compareTo(b!) < 0 ? 'Pedda Nanna' : 'Chinna Nanna';
+        }
       }
     }
   }
