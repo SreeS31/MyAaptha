@@ -86,6 +86,20 @@ class CalendarTest {
   var custom=new CalendarController.Data("Edited occasion","BIRTHDAY",LocalDate.parse("1960-12-07"),null,60,"UTC",true,"","",null,null,"u9-birth");var e=event(custom);when(events.visible(1)).thenReturn(List.of(e));
   var result=controller.suggestions(()->"1",LocalDate.parse("2026-12-01"),LocalDate.parse("2026-12-31"));assertEquals(1,result.size());assertEquals("2026-12-07",result.getFirst().date());verify(relationships,never()).save(any());
  }
+ @Test void leapDaySuggestionKeepsItsRecurrenceDateForCustomization(){
+  var relationship=new RelationshipEntity();
+  relationship.setRelatedUserId(9L);
+  relationship.setType("Brother");
+  relationship.setRelatedBirthDate("2000-02-29");
+  when(relationships.findByOwnerUserId(1L)).thenReturn(List.of(relationship));
+
+  var observed=controller.suggestions(()->"1",LocalDate.parse("2027-02-01"),LocalDate.parse("2027-02-28")).getFirst();
+  assertEquals("2027-02-28",observed.date());
+  assertEquals("2000-02-29",observed.recurrenceDate());
+  var leapYear=controller.suggestions(()->"1",LocalDate.parse("2028-02-01"),LocalDate.parse("2028-02-29")).getFirst();
+  assertEquals("2028-02-29",leapYear.date());
+  assertNull(leapYear.recurrenceDate());
+ }
  @Test void calendarExportEscapesInjectedLinesAndIsOwnerScoped()throws Exception{
   event(new CalendarController.Data("Family\nBEGIN:VEVENT","OTHER",LocalDate.parse("2027-01-01"),null,60,"UTC",true,"Line one\nLine two","Hyderabad, India",null,null,null));
   var response=controller.export(()->"1","test-event");assertEquals("no-store",response.getHeaders().getCacheControl());assertTrue(response.getBody().contains("SUMMARY:Family\\nBEGIN:VEVENT\r\n"));assertTrue(response.getBody().contains("DTEND;VALUE=DATE:20270102"));assertTrue(response.getBody().contains("Hyderabad\\, India"));

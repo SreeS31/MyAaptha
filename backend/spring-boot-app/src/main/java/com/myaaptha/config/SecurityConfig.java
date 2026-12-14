@@ -77,7 +77,7 @@ public class SecurityConfig {
         .requestMatchers(HttpMethod.GET, "/api/notifications/unsubscribe/**").permitAll()
         .requestMatchers(HttpMethod.PUT, "/api/profile/me", "/api/timeline/events/*").authenticated()
         .requestMatchers(HttpMethod.DELETE, "/api/timeline/events/*").authenticated()
-        .requestMatchers(HttpMethod.PUT, "/api/settings/me").authenticated()
+        .requestMatchers(HttpMethod.PUT, "/api/settings/me", "/api/account/mother-tongue").authenticated()
         .requestMatchers(HttpMethod.PUT, "/api/ai/preferences", "/api/ai/approvals/*/decision").authenticated()
         .requestMatchers(HttpMethod.PUT, "/api/social/posts/*", "/api/social/posts/*/reaction", "/api/social/posts/*/pin").authenticated()
         .requestMatchers(HttpMethod.PUT, "/api/network/relationships/**").authenticated()

@@ -1,3 +1,4 @@
+import {familyGenerations} from './family-explorer';
 import type {NetworkRelationship} from './api';
 export type FamilyPerson={id:number;name:string;gender?:string|null;self?:boolean;photo?:string|null;relationship?:NetworkRelationship|null;perspectiveLabel?:string};
 export type ParentGroup={key:string;parents:number[];children:number[];inferredChildren:Set<number>};
@@ -82,9 +83,9 @@ export function layoutFamily(people:FamilyPerson[],topology:FamilyTopology,visib
  function constraint(a:number,b:number,distance:number){if(!byId.has(a)||!byId.has(b))return;const x=find(a),y=find(b);if(x===y)return;const list=constraints.get(x)||new Map<number,number>();if(!list.has(y))indegree.set(y,(indegree.get(y)||0)+1);list.set(y,Math.max(distance,list.get(y)||0));constraints.set(x,list);}
  for(const [child,parents] of topology.parents)for(const parent of parents)constraint(parent,child,1);
  for(const e of topology.ancestry)constraint(e.source,e.target,e.distance);
- const levels=new Map<number,number>(Array.from(households.keys()).map(id=>[id,0])),pending=Array.from(indegree).filter(([,n])=>n===0).map(([id])=>id),processed=new Set<number>();
- for(let i=0;i<pending.length;i++){const id=pending[i];processed.add(id);for(const [child,distance] of constraints.get(id)||[]){levels.set(child,Math.max(levels.get(child)||0,(levels.get(id)||0)+distance));indegree.set(child,indegree.get(child)!-1);if(indegree.get(child)===0)pending.push(child);}}
- const selfLevel=levels.get(find(root))||0;for(const [id,level] of levels)levels.set(id,level-selfLevel);
+ const generation=familyGenerations(topology,root),levels=new Map<number,number>(Array.from(households,([house,members])=>[house,generation.levels.get(members[0])||0]));
+ const pending=Array.from(indegree).filter(([,n])=>n===0).map(([id])=>id),processed=new Set<number>();
+ for(let i=0;i<pending.length;i++){const id=pending[i];processed.add(id);for(const [child] of constraints.get(id)||[]){indegree.set(child,indegree.get(child)!-1);if(indegree.get(child)===0)pending.push(child);}}
  const ownedBy=new Map<number,number>(),childHouseholds=new Map<number,number[]>();
  for(const [house,members] of households){const priority=members.includes(root)?[root,...members.filter(id=>id!==root)]:members;let owner:number|undefined;
   for(const person of priority){for(const parent of topology.parents.get(person)||[]){if(byId.has(parent)&&find(parent)!==house&&(levels.get(find(parent))||0)<(levels.get(house)||0)){owner=find(parent);break;}}if(owner!==undefined)break;}
@@ -112,5 +113,5 @@ export function layoutFamily(people:FamilyPerson[],topology:FamilyTopology,visib
  const maxPairs=Math.max(0,...Array.from(households.values()).map(ids=>ids.reduce((n,id)=>n+Array.from(topology.partners.get(id)||[]).filter(p=>ids.includes(p)).length,0)/2));
  const levelHeight=nodeHeight+Math.max(180,maxPairs*20+maxLanes*28+70);
  for(const [house,members] of households)for(const id of members)positions.get(id)!.y=48+((levels.get(house)||0)-minLevel)*levelHeight;
- return {positions,nodeWidth,nodeHeight,width,height:Math.max(300,96+(maxLevel-minLevel)*levelHeight+nodeHeight+80),groups,groupLanes,households,levels,find,issues:processed.size!==households.size};
+ return {positions,nodeWidth,nodeHeight,width,height:Math.max(300,96+(maxLevel-minLevel)*levelHeight+nodeHeight+80),groups,groupLanes,households,levels,find,generationConflicts:generation.conflicts,issues:processed.size!==households.size||generation.conflicts.size>0};
 }

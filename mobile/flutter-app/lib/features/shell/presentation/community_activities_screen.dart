@@ -313,7 +313,9 @@ class _CommunityActivitiesScreenState extends State<CommunityActivitiesScreen> {
                             })
                         ] else ...[
                           Text(formatDateTime(item['startsAt'])),
-                          if ('${item['location']}'.isNotEmpty)
+                          if (item['endsAt'] != null)
+                            Text('Ends ${formatDateTime(item['endsAt'])}'),
+                          if ((item['location'] as String? ?? '').isNotEmpty)
                             Text('${item['location']}'),
                           Wrap(spacing: 8, children: [
                             for (final entry in const {

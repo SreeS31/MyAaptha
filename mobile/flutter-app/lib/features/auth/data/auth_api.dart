@@ -30,8 +30,8 @@ class AuthApi {
     if(!response.isSuccess)throw AuthApiException(_message(response,'Could not verify contact'));
     return Map<String,dynamic>.from(response.decodeJson() as Map);
   }
-  Future<void> completeRegistration(String ticket,String username,String password,String name) async {
-    final response=await _apiClient.post('/api/auth/otp/registration-setup',{'setupTicket':ticket,'username':username,'password':password,'name':name});
+  Future<void> completeRegistration(String ticket,String username,String password,String name,{String? motherTongue}) async {
+    final response=await _apiClient.post('/api/auth/otp/registration-setup',{'setupTicket':ticket,'username':username,'password':password,'name':name,if(motherTongue!=null)'motherTongue':motherTongue});
     if(!response.isSuccess)throw AuthApiException(_message(response,'Could not create account'));
   }
   Future<AuthTokenBundle?> finishOtp(String purpose,Map<String,dynamic> body) async {

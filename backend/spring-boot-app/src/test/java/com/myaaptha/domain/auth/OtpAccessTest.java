@@ -38,11 +38,22 @@ class OtpAccessTest {
   Map<String,Object> complete(String id,String destination){return new HashMap<>(Map.of("challengeId",id,"code",codes.get(destination)));}
   String passwordLogin(UserEntity u)throws Exception{return json.readTree(post("/api/auth/login",Map.of("identifier",u.getUsername(),"password","PreviousSecret123")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("accessToken").asText();}
   @Test void verifiedEmailRegistrationAndCookieLoginNeverExposeBearerTokensToBrowser()throws Exception{
-    String address=address(),id=start("EMAIL","REGISTER",address);var input=complete(id,address);input.put("username","member_"+UUID.randomUUID().toString().replace("-",""));input.put("password","ChosenSecret123");
-    post("/api/auth/otp/register",input).andExpect(status().isOk());var user=users.findByEmail(address).orElseThrow();assertThat(user.isEmailVerified()).isTrue();assertThat(user.getPhoneNumber()).isNull();
+    String address=address(),id=start("EMAIL","REGISTER",address);var input=complete(id,address);input.put("username","member_"+UUID.randomUUID().toString().replace("-",""));input.put("password","ChosenSecret123");input.put("motherTongue","te");
+    post("/api/auth/otp/register",input).andExpect(status().isOk());var user=users.findByEmail(address).orElseThrow();assertThat(user.isEmailVerified()).isTrue();assertThat(user.getPhoneNumber()).isNull();assertThat(user.getMotherTongue()).isEqualTo("te");
     String loginId=start("EMAIL","LOGIN",address);mvc.perform(postRequest("/api/web-auth/otp-login").header("Origin","http://localhost:3000").header("X-MyAaptha-Web","1").contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(complete(loginId,address))))
       .andExpect(status().isOk()).andExpect(header().exists("Set-Cookie")).andExpect(jsonPath("$.accessToken").doesNotExist()).andExpect(jsonPath("$.expiresIn").isNumber());
     post("/api/auth/otp/login",complete(loginId,address)).andExpect(status().isBadRequest());
+  }
+  @Test void motherTongueIsAnAccountOnlyPreference()throws Exception{
+    String path="/api/account/mother-tongue";
+    var user=person("ACTIVE",true);String token=passwordLogin(user);
+    mvc.perform(get(path)).andExpect(status().isUnauthorized());
+    mvc.perform(put(path).header("Authorization","Bearer "+token)
+        .contentType(MediaType.APPLICATION_JSON).content("{\"motherTongue\":\"bn\"}"))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.motherTongue").value("bn"));
+    mvc.perform(get(path).header("Authorization","Bearer "+token))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.motherTongue").value("bn"));
+    assertThat(users.findById(user.getId()).orElseThrow().getMotherTongue()).isEqualTo("bn");
   }
   @Test void smsClaimsExistingInvitationWithoutCreatingAnotherPerson()throws Exception{
     var user=person("INVITED",false);String id=start("SMS","REGISTER",user.getPhoneNumber());var body=complete(id,user.getPhoneNumber());body.put("username","member_"+UUID.randomUUID().toString().replace("-",""));body.put("password","ChosenSecret123");body.put("name","Should not replace tree name");

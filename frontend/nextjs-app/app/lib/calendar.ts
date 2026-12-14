@@ -1,7 +1,7 @@
 import {authenticatedRequest as request} from './api';
 export type CalendarData={title:string;kind:string;date:string;time:string|null;durationMinutes:number;zone:string;yearly:boolean;details:string;location:string;personId:number|null;circleId:number|null;sourceKey:string|null};
 export type CalendarEvent={id:string;version:number;ownerId:number;canEdit:boolean;response:string;data:CalendarData;dates:string[];responses:Record<string,number>};
-export type CalendarSuggestion={key:string;kind:string;name:string;date:string;personId:number|null;message:string};
+export type CalendarSuggestion={key:string;kind:string;name:string;date:string;personId:number|null;message:string;recurrenceDate?:string|null};
 export type CalendarOptions={people:{userId:number;name:string}[];circles:{id:number;name:string;members:number}[]};
 export const calendarEvents=(from:string,to:string)=>request<CalendarEvent[]>(`/api/calendar/events?from=${from}&to=${to}`);
 export const calendarEvent=(id:string)=>request<CalendarEvent>('/api/calendar/events/'+encodeURIComponent(id));

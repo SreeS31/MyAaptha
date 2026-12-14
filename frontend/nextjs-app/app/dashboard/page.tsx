@@ -1,4 +1,6 @@
 'use client';
+import {formatDate} from '../lib/date-display';
+import {localDateInputValue} from '../lib/date-input';
 import {familyRelationshipTypes} from '../lib/relationship-choices';
 
 import Link from 'next/link';
@@ -144,7 +146,7 @@ export default function DashboardPage() {
     setToast({ id: Date.now(), message, tone });
   };
 
-  const todayIsoDate = new Date().toISOString().slice(0, 10);
+  const todayIsoDate = localDateInputValue();
 
   const isMilestoneOverdue = (milestone: any) => (
     !!milestone.dueDate && milestone.dueDate < todayIsoDate && milestone.status !== 'Completed'
@@ -1253,7 +1255,7 @@ export default function DashboardPage() {
                         <p style={{ margin: 0, fontWeight: 700 }}>{milestone.name}</p>
                         <p style={{ margin: '0.25rem 0 0', color: '#64748b', fontSize: 'var(--text-size)' }}>{milestone.description}</p>
                         <p style={{ margin: '0.35rem 0 0', color: isOverdue ? '#b91c1c' : '#475569', fontSize: 'var(--text-size)', fontWeight: 700 }}>
-                          {milestone.dueDate ? `Due ${milestone.dueDate}${isOverdue ? ' (overdue)' : ''}` : 'No due date'}
+                          {milestone.dueDate ? `Due ${formatDate(milestone.dueDate)}${isOverdue ? ' (overdue)' : ''}` : 'No due date'}
                         </p>
                         {milestone.status === 'Blocked' && milestone.blockedReason && (
                           <p style={{ margin: '0.35rem 0 0', color: '#92400e', fontSize: 'var(--text-size)', fontWeight: 700 }}>

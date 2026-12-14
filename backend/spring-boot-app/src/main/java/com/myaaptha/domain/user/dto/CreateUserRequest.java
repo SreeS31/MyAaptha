@@ -20,6 +20,10 @@ public class CreateUserRequest {
   private String surname;
   @Size(max=255)
   private String location;
+  private String motherTongue;
+
+  public String getMotherTongue() { return motherTongue; }
+  public void setMotherTongue(String motherTongue) { this.motherTongue = motherTongue; }
 
   @Size(max=10) private String verificationCode;
   public String getVerificationCode(){return verificationCode;}

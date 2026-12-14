@@ -3,9 +3,9 @@ import {useMemo,useState} from 'react';
 import type {FamilyPerson} from '../lib/family-layout';
 import {matchesFamilySearch,type FamilySearchDetail} from '../lib/family-search';
 import './family-search.css';
-export function useFamilySearch(people:FamilyPerson[],perspective:Map<number,string>,details:Map<number,FamilySearchDetail>){
+export function useFamilySearch(people:FamilyPerson[],perspective:Map<number,string>,details:Map<number,FamilySearchDetail>,localized=perspective){
  const [query,setQuery]=useState(''),[selected,setSelected]=useState<number|null>(null);
- const matches=useMemo(()=>query.trim()?people.filter(p=>matchesFamilySearch({...p,perspectiveLabel:perspective.get(p.id)},query,details.get(p.id))):[],[people,perspective,query,details]);
+ const matches=useMemo(()=>query.trim()?people.filter(p=>matchesFamilySearch({...p,perspectiveLabel:[perspective.get(p.id),localized.get(p.id)].filter(Boolean).join(' ')},query,details.get(p.id))):[],[people,perspective,query,details,localized]);
  const ids=useMemo(()=>new Set(matches.map(p=>p.id)),[matches]);
  return {query,setQuery:(value:string)=>{setQuery(value);setSelected(null);},selected,setSelected,matches,ids};
 }

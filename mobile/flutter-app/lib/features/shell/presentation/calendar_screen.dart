@@ -144,7 +144,7 @@ class _CalendarScreenState extends State<CalendarScreen>
         ? <String, dynamic>{
             'title': suggestion?['name'] ?? '',
             'kind': suggestion?['kind'] ?? 'MEETING',
-            'date': suggestion?['date'] ??
+            'date': suggestion?['recurrenceDate'] ?? suggestion?['date'] ??
                 (selected.isEmpty ? calendarDate(DateTime.now()) : selected),
             'time': suggestion == null ? '10:00' : null,
             'durationMinutes': 60,
@@ -453,7 +453,7 @@ class _CalendarScreenState extends State<CalendarScreen>
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                               Text(
-                                  '${suggestion['name']} · ${suggestion['date']}'),
+                                  '${suggestion['name']} · ${formatDate(suggestion['date'])}'),
                               const SizedBox(height: 16),
                               if (failure != null)
                                 Text(failure!,
@@ -713,7 +713,7 @@ class _CalendarScreenState extends State<CalendarScreen>
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                  '${calendarKinds[suggestion['kind']]} · ${suggestion['date']}',
+                                  '${calendarKinds[suggestion['kind']]} · ${formatDate(suggestion['date'])}',
                                   style:
                                       Theme.of(context).textTheme.labelSmall),
                               Text('${suggestion['name']}',

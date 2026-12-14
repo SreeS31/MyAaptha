@@ -47,7 +47,17 @@ class FamilyStructure {
         }
       } else if (const ['brother', 'sister', 'sibling'].contains(t)) {
         siblings.add((a, b));
+        siblingLinks.add((a, b));
       }
+    }
+    for (final row in rows) {
+      final t = row.type.toLowerCase(),
+          a = normalize(row.relativeToUserId),
+          b = row.person.id;
+      if (['grandfather', 'grandmother', 'grandparent'].contains(t))
+        ancestorLinks.add((b, a));
+      if (['grandson', 'granddaughter', 'grandchild'].contains(t))
+        ancestorLinks.add((a, b));
     }
     for (final entry in roles.entries) {
       if (entry.value.length == 2 &&
@@ -81,6 +91,7 @@ class FamilyStructure {
     }
   }
   static String pairKey(List<int> ids) => (ids.toList()..sort()).join(':');
+  final siblingLinks = <(int, int)>[], ancestorLinks = <(int, int)>[];
   final parents = <int, Set<int>>{},
       children = <int, Set<int>>{},
       partners = <int, Set<int>>{};

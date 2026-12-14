@@ -3,6 +3,8 @@ import {useEffect,useId,useLayoutEffect,useMemo,useRef,useState,type CSSProperti
 import {familyTopology,familyVisible,layoutSharedFamily as layoutFamily,type FamilyPerson} from '../lib/shared-family-layout';
 import type {NetworkRelationship} from '../lib/api';
 import './family-diagram.css';
+import MotherTongueSelect from '../components/MotherTongueSelect';
+import {localizedFamilyLabels,useFamilyLabelLanguage} from '../lib/localized-family-labels';
 import {familyPerspective} from '../lib/family-perspective';
 import {FamilySearch,useFamilySearch} from './FamilySearch';
 import type {FamilySearchDetail} from '../lib/family-search';
@@ -12,9 +14,11 @@ export default function SharedFamilyDiagram({people,relationships,root,selfUserI
  const [showRecent,setShowRecent]=useState(true);
  const [reference,setReference]=useState(root);
  useEffect(()=>{if(!topology.known.has(reference))setReference(root);},[topology,reference,root]);
- const perspective=useMemo(()=>familyPerspective(topology,people,reference),[topology,people,reference]);
+ const english=useMemo(()=>familyPerspective(topology,people,reference),[topology,people,reference]);
+ const {language,saveLanguage,saving,error:languageError}=useFamilyLabelLanguage();
  const [details,setDetails]=useState<Map<number,FamilySearchDetail>>(new Map());
- const search=useFamilySearch(people,perspective,details);
+ const perspective=useMemo(()=>localizedFamilyLabels(language,topology,people,reference,english,details),[language,topology,people,reference,english,details]);
+ const search=useFamilySearch(people,english,details,perspective);
  const [expanded,setExpanded]=useState<Set<number>>(new Set()),[showAll,setShowAll]=useState(false),[zoom,setZoom]=useState(1),[focus,setFocus]=useState(root),[fitRequest,setFitRequest]=useState(0);
  const viewport=useRef<HTMLDivElement>(null),initialized=useRef(false),consumed=useRef<number|undefined>(undefined),expandedAllConsumed=useRef(0),marker=useId().replace(/:/g,'');
  useEffect(()=>{if(!initialized.current&&relationships.length){setExpanded(new Set([root,...Array.from(topology.parents.get(root)||[])]));initialized.current=true;setFitRequest(n=>n+1);const requested=Number(new URL(window.location.href).searchParams.get('person')),target=topology.known.has(requested)?requested:recent[0];if(target!==undefined){setFocus(target);requestAnimationFrame(()=>viewport.current?.scrollIntoView({block:'center',behavior:'auto'}));}}},[relationships.length,topology,root,recent]);
@@ -46,7 +50,7 @@ export default function SharedFamilyDiagram({people,relationships,root,selfUserI
  return <div className={`family-tree family-diagram family-view-${view}`} style={{'--family-node-height':`${layout.nodeHeight}px`} as CSSProperties}>
   <FamilySearch search={search} reveal={reveal}/>
   <div className="family-diagram-tools"><button type="button" onClick={()=>{const el=viewport.current;if(el)setZoom(Math.max(.001,Math.min(1,(el.clientWidth-32)/layout.width,(el.clientHeight-32)/layout.height)));setFocus(root);}}>Fit family</button><button type="button" onClick={()=>{setZoom(1);setFocus(reference);}}>100%</button><button type="button" aria-label="Zoom out" onClick={()=>zoomAt(zoomValue.current/1.2)}>&minus;</button><button type="button" aria-label="Zoom in" onClick={()=>zoomAt(zoomValue.current*1.2)}>+</button><label>Zoom<input type="range" min="0.001" max="2.5" step="0.001" value={zoom} onChange={event=>zoomAt(Number(event.target.value))}/><output>{Math.round(zoom*100)}%</output></label><button type="button" onClick={()=>{setShowRecent(false);setShowAll(false);setExpanded(new Set([root,...Array.from(topology.parents.get(root)||[])]));setFocus(root);setFitRequest(n=>n+1);}}>Focus tree owner</button><button type="button" onClick={()=>{setShowRecent(false);setShowAll(false);setExpanded(new Set());setFocus(root);}}>Collapse all</button><span role="status">{visible.size} of {people.length} people</span></div>
-  <div className="family-perspective-toolbar" role="group" aria-label="Relationship perspective"><span>Relationships from <strong>{people.find(p=>p.id===reference)?.name||'You'}</strong></span>{reference!==root&&<><button type="button" onClick={()=>setReference(root)}>Owner view</button><span className="family-self-perspective">Tree owner&apos;s relationship to {people.find(p=>p.id===reference)?.name}: <strong>{perspective.get(root)}</strong></span></>}</div>
+  <div className="family-perspective-toolbar" role="group" aria-label="Relationship perspective"><MotherTongueSelect value={language} onChange={saveLanguage} disabled={saving}/>{languageError&&<span role="status">{languageError}</span>}<span>Relationships from <strong>{people.find(p=>p.id===reference)?.name||'You'}</strong></span>{reference!==root&&<><button type="button" onClick={()=>setReference(root)}>Owner view</button><span className="family-self-perspective">Tree owner&apos;s relationship to {people.find(p=>p.id===reference)?.name}: <strong>{perspective.get(root)}</strong></span></>}</div>
   {!!familyGroups.length&&<details className="family-parent-families"><summary>Parent families ({familyGroups.length})</summary><ul>{familyGroups.map(group=><li key={group.key} style={{borderColor:group.parents.length===1?'#65758a':familyColor(group.key)}}>{group.parents.map(nameOf).join(' + ')}{group.parents.length===1?' + parent not specified':''}<span>{group.children.length} {group.children.length===1?'child':'children'}</span></li>)}</ul></details>}
   {!!parentReview.length&&<details className="family-parent-families"><summary>Review parent pairs ({parentReview.length})</summary><p>A sibling link alone does not choose a mother in a multi-partner family.</p><div>{parentReview.map(s=><button type="button" key={s.person} onClick={()=>reveal(s.person)}>{nameOf(s.person)}</button>)}</div></details>}
   {layout.issues&&<p role="status">Some parent links need review. No people have been removed.</p>}

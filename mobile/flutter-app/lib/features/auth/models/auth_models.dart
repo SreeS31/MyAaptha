@@ -101,6 +101,7 @@ class RegisterUserRequest {
     this.email,
     required this.password,
     this.verificationCode,
+    this.motherTongue,
   });
 
   final String username;
@@ -108,11 +109,13 @@ class RegisterUserRequest {
   final String? email;
   final String password;
   final String? verificationCode;
+  final String? motherTongue;
 
   Map<String, dynamic> toJson() {
     return {
       'username': username,
       'phoneNumber': phoneNumber,
+      if (motherTongue != null) 'motherTongue': motherTongue,
       if (email != null && email!.isNotEmpty) 'email': email,
       'password': password,
       if(verificationCode!=null&&verificationCode!.isNotEmpty)'verificationCode':verificationCode,

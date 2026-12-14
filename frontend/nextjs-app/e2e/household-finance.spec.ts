@@ -37,8 +37,10 @@ async function addItem(page:Page,direction:'income'|'expense',name:string,amount
 
 test('income and expenses persist as plans, project and export independently of actual transactions',async({page},info)=>{
  const state=await mount(page);const planner=await addItem(page,'income','Monthly salary','10000');await addItem(page,'expense','Home rent','4000');
+ await expect(planner.locator('.household-entry').filter({hasText:'Monthly salary'})).toContainText('from 01-01-2027');
  await planner.getByLabel('Plan starts',{exact:true}).fill('2027-01-01');await planner.getByRole('button',{name:'Save plan',exact:true}).click();
  await expect.poll(()=>state.saved()[0]?.data.items.length).toBe(2);await expect(planner.locator('.household-save-status')).toHaveText('All changes saved to your account.');expect(state.saved()[0].data.items.map(i=>i.direction)).toEqual(['INCOME','EXPENSE']);
+ expect(state.saved()[0].data.items[0].startDate).toBe('2027-01-01');
  await page.reload();await expect(planner.getByText('Monthly salary',{exact:true})).toBeVisible();await expect(planner.getByText('Home rent',{exact:true})).toBeVisible();
  await planner.getByRole('combobox',{name:'Projection horizon',exact:true}).selectOption('5');await planner.getByRole('button',{name:'Calculate projections',exact:true}).click();await expect(planner.getByRole('heading',{name:'5-year outlook',exact:true})).toBeVisible();expect(state.preview()?.items[0].amount).toBe(10000);
  await expect(page.getByRole('heading',{name:'Transaction activity 0'})).toBeVisible();

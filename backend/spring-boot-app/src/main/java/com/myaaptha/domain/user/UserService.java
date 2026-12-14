@@ -36,6 +36,9 @@ public class UserService {
 
   public UserDto createUser(CreateUserRequest request) {
     if(verifiedAccessEnabled)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Use verified SMS or email registration.");
+    if (request.getMotherTongue() != null && !request.getMotherTongue().matches(MotherTongue.CODES)) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose a supported mother tongue.");
+    }
     String username = requireValue(request.getUsername(), "Username");
     String email = optionalEmail(request.getEmail());
     String phoneNumber = normalizePhoneNumber(request.getPhoneNumber());
@@ -70,6 +73,7 @@ public class UserService {
     entity.setFirstName(optionalText(request.getFirstName()));
     entity.setSurname(optionalText(request.getSurname()));
     entity.setLocation(optionalText(request.getLocation()));
+    entity.setMotherTongue(request.getMotherTongue());
     entity.setAccountStatus("ACTIVE");
     if(invitedUser!=null)entity.setClaimStatus("CLAIMED");
     return toDto(userRepository.save(entity));

@@ -6,14 +6,16 @@ class Person {
       this.profilePhoto,
       this.location,
       this.identityType,
-      this.gender,this.managedCategory});
+      this.gender,
+      this.managedCategory,
+      this.surname});
   final int id;
   final String displayName;
   final String accountStatus;
   final String? profilePhoto;
   final String? location;
   final String? identityType;
-  final String? gender,managedCategory;
+  final String? gender, managedCategory, surname;
   bool get canConnect => accountStatus == 'ACTIVE' && identityType != 'MANAGED';
   factory Person.fromJson(Map<String, dynamic> json) => Person(
       id: (json['id'] as num).toInt(),
@@ -22,7 +24,9 @@ class Person {
       profilePhoto: json['profilePhoto'] as String?,
       location: json['location'] as String?,
       identityType: json['identityType'] as String?,
-      gender: json['gender'] as String?,managedCategory:json['managedCategory'] as String?);
+      surname: json['surname'] as String?,
+      gender: json['gender'] as String?,
+      managedCategory: json['managedCategory'] as String?);
 }
 
 class Relationship {
@@ -33,10 +37,14 @@ class Relationship {
       required this.visibilityScope,
       this.relativeToUserId,
       this.coParentUserId,
-      this.deceased,this.notes,this.canEditManagedProfile=false,
+      this.deceased,
+      this.notes,
+      this.canEditManagedProfile = false,
       this.contactPhone,
       this.contactEmail,
-      this.dateOfBirth, this.dateOfDeath, this.milestoneDate,
+      this.dateOfBirth,
+      this.dateOfDeath,
+      this.milestoneDate,
       this.visibilityCompany});
   final int id;
   final String type;
@@ -48,7 +56,7 @@ class Relationship {
   final String? notes;
   final bool canEditManagedProfile;
   final String? contactPhone, contactEmail, visibilityCompany;
-  final String? dateOfBirth,dateOfDeath,milestoneDate;
+  final String? dateOfBirth, dateOfDeath, milestoneDate;
   factory Relationship.fromJson(Map<String, dynamic> json) => Relationship(
       id: (json['id'] as num).toInt(),
       type: json['type'] as String? ?? 'Relation',
@@ -56,7 +64,9 @@ class Relationship {
       visibilityScope: json['visibilityScope'] as String? ?? 'FRIENDS',
       relativeToUserId: (json['relativeToUserId'] as num?)?.toInt(),
       coParentUserId: (json['coParentUserId'] as num?)?.toInt(),
-      deceased:json['deceased'] as bool?,notes:json['notes'] as String?,canEditManagedProfile:json['canEditManagedProfile']==true,
+      deceased: json['deceased'] as bool?,
+      notes: json['notes'] as String?,
+      canEditManagedProfile: json['canEditManagedProfile'] == true,
       contactPhone: json['contactPhone'] as String?,
       contactEmail: json['contactEmail'] as String?,
       dateOfBirth: json['dateOfBirth'] as String?,
@@ -115,7 +125,11 @@ class DirectConversation {
       required this.lastMessage,
       required this.lastMessageAt,
       required this.unreadCount,
-      this.profilePhoto, this.pinned = false, this.archived=false, this.muted=false, this.markedUnread=false});
+      this.profilePhoto,
+      this.pinned = false,
+      this.archived = false,
+      this.muted = false,
+      this.markedUnread = false});
   final int userId, unreadCount;
   final bool pinned, archived, muted, markedUnread;
   final String displayName, lastMessage;
@@ -136,7 +150,11 @@ class DirectConversation {
           lastMessageAt:
               DateTime.tryParse(json['lastMessageAt'] as String? ?? '') ??
                   DateTime.now(),
-          unreadCount: (json['unreadCount'] as num? ?? 0).toInt(), pinned:json['pinned']==true, archived:json['archived']==true, muted:json['muted']==true, markedUnread:json['markedUnread']==true);
+          unreadCount: (json['unreadCount'] as num? ?? 0).toInt(),
+          pinned: json['pinned'] == true,
+          archived: json['archived'] == true,
+          muted: json['muted'] == true,
+          markedUnread: json['markedUnread'] == true);
 }
 
 class ConversationMessage {
@@ -154,7 +172,12 @@ class ConversationMessage {
       this.parentMessageId,
       this.deliveredAt,
       this.readAt,
-      this.readCount = 0, this.starred=false, this.pinned=false, this.forwarded=false,this.canDeleteForAll=false,this.hiddenForMe=false});
+      this.readCount = 0,
+      this.starred = false,
+      this.pinned = false,
+      this.forwarded = false,
+      this.canDeleteForAll = false,
+      this.hiddenForMe = false});
   final int id;
   final String authorName;
   final String message;
@@ -169,7 +192,7 @@ class ConversationMessage {
   final DateTime? deliveredAt;
   final DateTime? readAt;
   final int readCount;
-  final bool starred,pinned,forwarded,canDeleteForAll,hiddenForMe;
+  final bool starred, pinned, forwarded, canDeleteForAll, hiddenForMe;
   bool get deleted => deletedAt != null;
   late final DateTime? editedAt;
   late final DateTime? deletedAt;
@@ -195,7 +218,12 @@ class ConversationMessage {
                   ?.toInt(),
           deliveredAt: DateTime.tryParse(json['deliveredAt'] as String? ?? ''),
           readAt: DateTime.tryParse(json['readAt'] as String? ?? ''),
-          readCount: (json['readCount'] as num? ?? 0).toInt(),starred:json['starred']==true,pinned:json['pinned']==true,forwarded:json['forwarded']==true,canDeleteForAll:json['canDeleteForAll']==true,hiddenForMe:json['hiddenForMe']==true)
+          readCount: (json['readCount'] as num? ?? 0).toInt(),
+          starred: json['starred'] == true,
+          pinned: json['pinned'] == true,
+          forwarded: json['forwarded'] == true,
+          canDeleteForAll: json['canDeleteForAll'] == true,
+          hiddenForMe: json['hiddenForMe'] == true)
         ..editedAt = DateTime.tryParse(json['editedAt'] as String? ?? '')
         ..deletedAt = DateTime.tryParse(json['deletedAt'] as String? ?? '')
         ..reactions = Map<String, int>.from(
@@ -248,36 +276,69 @@ class DirectCallModel {
 }
 
 class SharedConnection {
-  SharedConnection(this.userId,this.displayName,this.yourRelationship,this.sharedRelationship);
+  SharedConnection(this.userId, this.displayName, this.yourRelationship,
+      this.sharedRelationship);
   final int userId;
-  final String displayName,yourRelationship,sharedRelationship;
-  factory SharedConnection.fromJson(Map<String,dynamic> j)=>SharedConnection((j['userId'] as num).toInt(),j['displayName'] as String,j['yourRelationship'] as String,j['sharedRelationship'] as String);
+  final String displayName, yourRelationship, sharedRelationship;
+  factory SharedConnection.fromJson(Map<String, dynamic> j) => SharedConnection(
+      (j['userId'] as num).toInt(),
+      j['displayName'] as String,
+      j['yourRelationship'] as String,
+      j['sharedRelationship'] as String);
 }
+
 class PeopleMatch {
-  PeopleMatch(this.person,this.alreadyConnected,this.mutualConnections,this.sharedInterests,this.sharedEmployer,this.reasons);
+  PeopleMatch(this.person, this.alreadyConnected, this.mutualConnections,
+      this.sharedInterests, this.sharedEmployer, this.reasons);
   final Person person;
   final bool alreadyConnected;
   final List<SharedConnection> mutualConnections;
-  final List<String> sharedInterests,reasons;
+  final List<String> sharedInterests, reasons;
   final String? sharedEmployer;
-  factory PeopleMatch.fromJson(Map<String,dynamic> j)=>PeopleMatch(Person.fromJson(Map<String,dynamic>.from(j['person'] as Map)),j['alreadyConnected']==true,
-    (j['mutualConnections'] as List).map((v)=>SharedConnection.fromJson(Map<String,dynamic>.from(v as Map))).toList(),List<String>.from(j['sharedInterests'] as List),j['sharedEmployer'] as String?,List<String>.from(j['reasons'] as List));
+  factory PeopleMatch.fromJson(Map<String, dynamic> j) => PeopleMatch(
+      Person.fromJson(Map<String, dynamic>.from(j['person'] as Map)),
+      j['alreadyConnected'] == true,
+      (j['mutualConnections'] as List)
+          .map((v) =>
+              SharedConnection.fromJson(Map<String, dynamic>.from(v as Map)))
+          .toList(),
+      List<String>.from(j['sharedInterests'] as List),
+      j['sharedEmployer'] as String?,
+      List<String>.from(j['reasons'] as List));
 }
+
 class PeopleDiscovery {
-  PeopleDiscovery(this.people,this.rankingMode,this.limited,this.explanation);
+  PeopleDiscovery(
+      this.people, this.rankingMode, this.limited, this.explanation);
   final List<PeopleMatch> people;
-  final String rankingMode,explanation;
+  final String rankingMode, explanation;
   final bool limited;
-  factory PeopleDiscovery.fromJson(Map<String,dynamic> j)=>PeopleDiscovery((j['people'] as List).map((v)=>PeopleMatch.fromJson(Map<String,dynamic>.from(v as Map))).toList(),j['rankingMode'] as String,j['limited']==true,j['explanation'] as String);
+  factory PeopleDiscovery.fromJson(Map<String, dynamic> j) => PeopleDiscovery(
+      (j['people'] as List)
+          .map((v) => PeopleMatch.fromJson(Map<String, dynamic>.from(v as Map)))
+          .toList(),
+      j['rankingMode'] as String,
+      j['limited'] == true,
+      j['explanation'] as String);
 }
 
 class ChatTarget {
-  const ChatTarget({required this.type,required this.id,required this.name});
-  final String type,name; final int id;
-  String get key=>'$type:$id';
-  Map<String,dynamic> toJson()=>{'type':type,'id':id};
+  const ChatTarget({required this.type, required this.id, required this.name});
+  final String type, name;
+  final int id;
+  String get key => '$type:$id';
+  Map<String, dynamic> toJson() => {'type': type, 'id': id};
 }
+
 class CircleConversation {
-  CircleConversation.fromJson(Map<String,dynamic> json):id=(json['circleId'] as num).toInt(),name=json['displayName'] as String,lastMessage=json['lastMessage'] as String,unreadCount=(json['unreadCount'] as num).toInt(),lastMessageAt=DateTime.tryParse(json['lastMessageAt'] as String? ?? '');
-  final int id,unreadCount;final String name,lastMessage;final DateTime? lastMessageAt;
+  CircleConversation.fromJson(Map<String, dynamic> json)
+      : id = (json['circleId'] as num).toInt(),
+        name = json['displayName'] as String,
+        lastMessage = json['lastMessage'] as String,
+        unreadCount = (json['unreadCount'] as num).toInt(),
+        lastMessageAt =
+            DateTime.tryParse(json['lastMessageAt'] as String? ?? '');
+  final int id, unreadCount;
+  final String name, lastMessage;
+  final DateTime? lastMessageAt;
 }

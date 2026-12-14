@@ -135,16 +135,23 @@ public class OtpAccess {
     }else if(account(c.channel(),c.destination()).isPresent())throw invalid();
     if(!state.deleteIfValue(key,encoded))throw invalid();return c;
   }
-  @Transactional public Long registerSetup(String ticket,String username,String secret,String name){return registerInternal(null,null,ticket,username,secret,name);}
-  @Transactional public Long register(String id,String code,String username,String secret,String name){
-    return registerInternal(id,code,null,username,secret,name);
+  @Transactional public Long registerSetup(String ticket,String username,String secret,String name){return registerSetup(ticket,username,secret,name,null);}
+  @Transactional public Long registerSetup(String ticket,String username,String secret,String name,String motherTongue){
+    return registerInternal(null,null,ticket,username,secret,name,motherTongue);
   }
-  private Long registerInternal(String id,String code,String ticket,String username,String secret,String name){
+  @Transactional public Long register(String id,String code,String username,String secret,String name){
+    return register(id,code,username,secret,name,null);
+  }
+  @Transactional public Long register(String id,String code,String username,String secret,String name,String motherTongue){
+    return registerInternal(id,code,null,username,secret,name,motherTongue);
+  }
+  private Long registerInternal(String id,String code,String ticket,String username,String secret,String name,String motherTongue){
     if(username==null||!username.matches("[A-Za-z0-9._-]{3,64}"))throw error(HttpStatus.BAD_REQUEST,"Choose a valid username.");
     if(users.findByUsernameIgnoreCase(username).isPresent())throw error(HttpStatus.CONFLICT,"Choose another username.");
     String encoded=password(secret);var c=ticket==null?check(id,code,"REGISTER",null):setup(ticket);
     var user=c.userId()==null?new UserEntity():users.lockForTreeEdit(c.userId()).orElseThrow(this::invalid);
     if(c.userId()!=null&&!"INVITED".equals(user.getAccountStatus()))throw error(HttpStatus.CONFLICT,"Your account is ready. Sign in or reset your password.");
+    if(motherTongue!=null)user.setMotherTongue(motherTongue);
     user.setUsername(username);user.setPasswordHash(encoded);user.setAccountStatus("ACTIVE");
     if("EMAIL".equals(c.channel())){user.setEmail(c.destination());user.setEmailVerified(true);user.setClaimStatus("EMAIL_VERIFIED");}
     else {user.setPhoneNumber(c.destination());user.setPhoneVerified(true);if(c.userId()!=null)user.setClaimStatus("CLAIMED");}

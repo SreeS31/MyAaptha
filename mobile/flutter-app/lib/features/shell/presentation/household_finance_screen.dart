@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:math';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import '../../../core/models/date_display.dart';
 import '../../../core/network/myaaptha_api.dart';
 
 Map<String, dynamic> newHouseholdPlan() => {
@@ -602,7 +603,7 @@ class _HouseholdFinanceState extends State<HouseholdFinanceScreen> {
                       contentPadding: EdgeInsets.zero,
                       title: Text('${items[index]['name']}'),
                       subtitle: Text(
-                          '${money(items[index]['amount'])} · ${items[index]['frequency']}\nFrom ${items[index]['startDate']}${items[index]['endDate'] == null ? '' : ' to ${items[index]['endDate']}'}'),
+                          '${money(items[index]['amount'])} · ${items[index]['frequency']}\nFrom ${formatDate(items[index]['startDate'])}${items[index]['endDate'] == null ? '' : ' to ${formatDate(items[index]['endDate'])}'}'),
                       isThreeLine: true,
                       trailing: busy
                           ? null
@@ -769,7 +770,7 @@ class _HouseholdFinanceState extends State<HouseholdFinanceScreen> {
               Padding(
                   padding: const EdgeInsets.symmetric(vertical: 10),
                   child: Text(
-                      '${plan['name']} · ${plan['currency']} · starts ${plan['startDate']}\n${saving ? 'Saving to your account…' : dirty ? 'Changes not saved yet — retry Save plan.' : 'Each completed entry saves automatically.'}',
+                      '${plan['name']} · ${plan['currency']} · starts ${formatDate(plan['startDate'])}\n${saving ? 'Saving to your account…' : dirty ? 'Changes not saved yet — retry Save plan.' : 'Each completed entry saves automatically.'}',
                       style: const TextStyle(fontSize: 12))),
               entries('INCOME'),
               entries('EXPENSE'),
@@ -813,7 +814,7 @@ class _HouseholdFinanceState extends State<HouseholdFinanceScreen> {
                                                           title: Text(
                                                               '${person['name']}'),
                                                           subtitle: Text(
-                                                              '${person['relationship']} · ${person['birthDate'] ?? 'Birth date needed'}'),
+                                                              '${person['relationship']} · ${person['birthDate'] == null ? 'Birth date needed' : formatDate(person['birthDate'])}'),
                                                           onTap: () =>
                                                               Navigator.pop(
                                                                   context,

@@ -3,6 +3,8 @@ import 'package:myaaptha_mobile/core/models/date_display.dart';
 import 'private_sharing_screen.dart';
 import 'structured_profile_field.dart';
 import 'shared_relationship_trees_screen.dart';
+import '../../../core/models/family_explorer.dart';
+import '../../../core/models/mother_tongues.dart';
 import 'relationship_edit_sheet.dart';
 import '../../../core/models/family_structure.dart';
 import '../../../core/models/family_perspective.dart';
@@ -2418,7 +2420,7 @@ class _FamilyTreeView extends StatefulWidget {
   final VoidCallback onChanged;
 
   static const nodeWidth = 132.0;
-  static const nodeHeight = 98.0;
+  static const nodeHeight = 116.0;
   static const horizontalGap = 30.0;
   static const verticalGap = 180.0;
 
@@ -2474,19 +2476,52 @@ class _FamilyTreeViewState extends State<_FamilyTreeView> {
   int? selfId;
   int? focusedPerson;
   int referencePerson=-1;
-  bool showRecentPeople=true;
+  String labelLanguage = 'en';
+  bool showRecentPeople=true,searchDetailsFailed=false,languageBusy=true;
+
+  Future<void> _loadLabelLanguage() async {
+    try {
+      final saved = await widget.api.motherTongue();
+      final preferences = await SharedPreferences.getInstance();
+      if (mounted) setState(() => labelLanguage = saved ?? (preferences.getString('myaaptha.family-label-mode') == 'telugu' ? 'te' : 'en'));
+    } catch (_) {
+      // Older servers can still display English labels.
+    } finally {
+      if (mounted) setState(() => languageBusy = false);
+    }
+  }
+
+  Future<void> _saveLabelLanguage(String? value) async {
+    if (value == null) return;
+    setState(() => languageBusy = true);
+    try {
+      await widget.api.saveMotherTongue(value);
+      if (mounted) setState(() => labelLanguage = value);
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not save your language. Try again.')));
+    } finally {
+      if (mounted) setState(() => languageBusy = false);
+    }
+  }
+  String familyQuery='';
+  Map<int,Map<String,dynamic>> searchDetails={};
+  Map<String,dynamic>? _detail(int id)=>searchDetails[id==-1?selfId:id];
+  Future<void> _loadSearchDetails() async {try{final rows=await widget.api.familySearchMetadata();if(mounted)setState((){searchDetails={for(final row in rows)(row['id'] as num).toInt():row};searchDetailsFailed=false;});}catch(_){if(mounted)setState(()=>searchDetailsFailed=true);}}
+  List<Relationship> _searchMatches([String? query]){final q=query??familyQuery;if(q.trim().isEmpty)return [];final first=widget.profile?.value('firstName')??'',surname=widget.profile?.value('surname')??'';final own=Relationship(id:-1,type:'Self',visibilityScope:'RELATIVES',dateOfBirth:widget.profile?.value('dateOfBirth'),person:Person(id:-1,displayName:'${first.isEmpty?'You':first} $surname'.trim(),accountStatus:'ACTIVE',surname:surname,location:widget.profile?.value('location'),gender:widget.profile?.value('gender')));return [own,...widget.relationships].where((row)=>familySearchMatches(row,q,_detail(row.person.id))).toList();}
+  void _nextMatch(int direction){final rows=_searchMatches();if(rows.isEmpty)return;final current=rows.indexWhere((r)=>r.person.id==focusedPerson),next=(current+direction)%rows.length;setState((){focusedPerson=rows[next].person.id;lastTreeSize=null;});}
+  Widget _familyTools()=>Padding(padding:const EdgeInsets.all(10),child:Column(mainAxisSize:MainAxisSize.min,children:[TextField(decoration:const InputDecoration(prefixIcon:Icon(Icons.search),labelText:'Search this tree',hintText:'Name, surname, place, profession, age or gender',isDense:true),onChanged:(value){final rows=_searchMatches(value);setState((){familyQuery=value;if(rows.isNotEmpty)focusedPerson=rows.first.person.id;lastTreeSize=null;});}),const SizedBox(height:4),Row(children:[Expanded(child:DropdownButton<String>(isExpanded:true,value:labelLanguage,items:motherTongues.entries.map((language)=>DropdownMenuItem(value:language.key,child:Text(language.value))).toList(),onChanged:languageBusy?null:_saveLabelLanguage)),if(familyQuery.trim().isNotEmpty)...[Text('${_searchMatches().length} matches',style:const TextStyle(fontSize:12)),IconButton(tooltip:'Previous match',onPressed:()=>_nextMatch(-1),icon:const Icon(Icons.chevron_left)),IconButton(tooltip:'Next match',onPressed:()=>_nextMatch(1),icon:const Icon(Icons.chevron_right))]else const Tooltip(message:'Dotted rings mark missing saved details. Phone and email are optional.',child:Text('◌ Missing details',style:TextStyle(fontSize:12)))]),if(searchDetailsFailed)const Text('Additional search fields unavailable. Saved names and dates still work.',style:TextStyle(fontSize:11))]));
   @override
-  void didUpdateWidget(covariant _FamilyTreeView oldWidget){super.didUpdateWidget(oldWidget);if(referencePerson!=-1&&!widget.relationships.any((row)=>row.person.id==referencePerson)){referencePerson=-1;}final oldIds=oldWidget.relationships.map((row)=>row.person.id).toSet(),added=widget.relationships.where((row)=>!oldIds.contains(row.person.id)).toList()..sort((a,b)=>b.id.compareTo(a.id));if(added.isNotEmpty){showRecentPeople=true;focusedPerson=added.first.person.id;lastTreeSize=null;}}
+  void didUpdateWidget(covariant _FamilyTreeView oldWidget){super.didUpdateWidget(oldWidget);if(!identical(oldWidget.relationships,widget.relationships))_loadSearchDetails();if(referencePerson!=-1&&!widget.relationships.any((row)=>row.person.id==referencePerson)){referencePerson=-1;}final oldIds=oldWidget.relationships.map((row)=>row.person.id).toSet(),added=widget.relationships.where((row)=>!oldIds.contains(row.person.id)).toList()..sort((a,b)=>b.id.compareTo(a.id));if(added.isNotEmpty){showRecentPeople=true;focusedPerson=added.first.person.id;lastTreeSize=null;}}
   final expandedParents= <int>{-1};
   bool initialFamilyFocus=false;
   Set<int> _visiblePeople(){
     final family=FamilyStructure(widget.relationships,selfId:selfId);
     if(!initialFamilyFocus && widget.relationships.isNotEmpty){expandedParents.addAll(family.parents[-1]??<int>{});initialFamilyFocus=true;final sorted=widget.relationships.toList()..sort((a,b)=>b.id.compareTo(a.id));focusedPerson=sorted.first.person.id;}
     final recent=widget.relationships.toList()..sort((a,b)=>b.id.compareTo(a.id));
-    return family.visible(expandedParents,focus:focusedPerson,recent:showRecentPeople?recent.take(10).map((row)=>row.person.id):const <int>[]);
+    return family.visible(expandedParents,focus:focusedPerson,recent:[if(showRecentPeople)...recent.take(10).map((row)=>row.person.id),..._searchMatches().map((row)=>row.person.id)]);
   }
   @override
-  void initState() { super.initState(); widget.api.sessionProfile().then((value) {if(mounted) setState(()=>selfId=(value['id'] as num?)?.toInt());}).catchError((Object _) {}); }
+  void initState() { super.initState();_loadSearchDetails();_loadLabelLanguage(); widget.api.sessionProfile().then((value) {if(mounted) setState(()=>selfId=(value['id'] as num?)?.toInt());}).catchError((Object _) {}); }
   Size? lastViewport;
   Size? lastTreeSize;
 
@@ -2499,7 +2534,9 @@ class _FamilyTreeViewState extends State<_FamilyTreeView> {
   @override
   Widget build(BuildContext context) {
     final layout = _layout(MediaQuery.sizeOf(context).width);
-    final labels=familyPerspective(widget.relationships,reference:referencePerson,selfId:selfId,selfGender:widget.profile?.value('gender'));
+    final english=familyPerspective(widget.relationships,reference:referencePerson,selfId:selfId,selfGender:widget.profile?.value('gender'));
+    final labels=kinshipTerms.containsKey(labelLanguage)?localizeFamilyLabels(labelLanguage,english,indianFamilyLabels(FamilyStructure(widget.relationships,selfId:selfId),widget.relationships,referencePerson,english,{for(final entry in searchDetails.entries)entry.key==selfId?-1:entry.key:entry.value},selfGender:widget.profile?.value('gender'))):english;
+    final matchIds=_searchMatches().map((row)=>row.person.id).toSet();
     final latest=widget.relationships.fold<Relationship?>(null,(current,row)=>current==null||row.id>current.id?row:current);
     return Container(
         margin: const EdgeInsets.fromLTRB(12, 0, 12, 92),
@@ -2508,7 +2545,7 @@ class _FamilyTreeViewState extends State<_FamilyTreeView> {
             border: Border.all(color: const Color(0xFFEAF4F5)),
             borderRadius: BorderRadius.circular(22)),
         clipBehavior: Clip.antiAlias,
-        child: LayoutBuilder(builder: (context, constraints) {
+        child:Column(children:[_familyTools(),Expanded(child:LayoutBuilder(builder: (context, constraints) {
           final viewport = Size(constraints.maxWidth, constraints.maxHeight);
           final treeSize = Size(layout.width, layout.height);
           if (lastViewport != viewport || lastTreeSize != treeSize) {
@@ -2520,6 +2557,7 @@ class _FamilyTreeViewState extends State<_FamilyTreeView> {
           return Stack(children: [
             InteractiveViewer(
                 transformationController: transformation,
+                trackpadScrollCausesScale:true,
                 constrained: false,
                 minScale: .22,
                 maxScale: 2.8,
@@ -2547,6 +2585,7 @@ class _FamilyTreeViewState extends State<_FamilyTreeView> {
                               child: _TreePersonNode(
                                 relationship: relationship,
                                 displayRelation:labels[relationship.person.id],
+                                matched:matchIds.contains(relationship.person.id),missing:missingFamilyDetails(relationship,_detail(relationship.person.id)),
                                 onTap: () {setState(()=>referencePerson=relationship.person.id);RelationshipTile(
                                         relationship: relationship,
                                         api: widget.api,
@@ -2613,7 +2652,7 @@ class _FamilyTreeViewState extends State<_FamilyTreeView> {
                         child:const Text('My view'))
                     ])))
           ]);
-        }));
+        }))]));
   }
 
   Widget _treeControl(IconData icon, String tooltip, VoidCallback action) =>
@@ -2629,8 +2668,8 @@ class _FamilyTreeViewState extends State<_FamilyTreeView> {
     final current = transformation.value.getMaxScaleOnAxis();
     final target = (current * factor).clamp(.22, 2.8);
     final ratio = target / current;
-    transformation.value = transformation.value.clone()
-      ..scaleByDouble(ratio, ratio, ratio, 1);
+    final t=transformation.value.getTranslation(),center=Offset((lastViewport?.width??0)/2,(lastViewport?.height??0)/2);
+    transformation.value=Matrix4.identity()..translateByDouble(center.dx+(t.x-center.dx)*ratio,center.dy+(t.y-center.dy)*ratio,0,1)..scaleByDouble(target,target,target,1);
   }
 
   void _fit(_TreeLayout layout, Size viewport,{bool centerFocus=true}) {
@@ -2649,36 +2688,8 @@ class _FamilyTreeViewState extends State<_FamilyTreeView> {
 
   _TreeLayout _layout(double viewportWidth) {
     final visible=_visiblePeople();
-    final visibleRows=widget.relationships.where((r)=>visible.contains(r.person.id)).toList();
-    final personIds =
-        widget.relationships.map((item) => item.person.id).toSet();
-    final levels = <int, int>{-1: 0};
-    for (var pass = 0; pass < widget.relationships.length + 2; pass++) {
-      var changed = false;
-      for (final item in visibleRows) {
-        if (levels.containsKey(item.person.id)) continue;
-        final anchor = item.relativeToUserId;
-        final anchorId =
-            anchor != null && personIds.contains(anchor) ? anchor : -1;
-        final anchorLevel = levels[anchorId];
-        if (anchorLevel == null) continue;
-        levels[item.person.id] =
-            anchorLevel + _FamilyTreeView._levelDelta(item.type);
-        changed = true;
-      }
-      if (!changed) break;
-    }
-    for (final item in visibleRows) {
-      levels.putIfAbsent(item.person.id, () => 0);
-    }
-
-    final structure=FamilyStructure(widget.relationships,selfId:selfId);
-    for(var pass=0;pass<widget.relationships.length+1;pass++){
-      var changed=false;
-      for(final entry in structure.partners.entries){for(final partner in entry.value){if(visible.contains(partner) && levels[entry.key]!=null && levels[partner]!=levels[entry.key]){levels[partner]=levels[entry.key]!;changed=true;}}}
-      for(final entry in structure.parents.entries){for(final parent in entry.value){if(visible.contains(entry.key) && levels[parent]!=null && levels[entry.key]!=levels[parent]!-1){levels[entry.key]=levels[parent]!-1;changed=true;}}}
-      if(!changed)break;
-    }
+    final generation=familyGenerations(FamilyStructure(widget.relationships,selfId:selfId));
+    final levels=<int,int>{for(final entry in generation.levels.entries)if(visible.contains(entry.key))entry.key:-entry.value};
     final byLevel = <int, List<int>>{};
     levels.forEach((id, level) => byLevel.putIfAbsent(level, () => []).add(id));
     final minLevel = levels.values.reduce(math.min);
@@ -2852,19 +2863,20 @@ class _BirthDateReviewPainter extends CustomPainter {
 }
 
 class _TreePersonNode extends StatelessWidget {
-  const _TreePersonNode({required this.relationship, required this.onTap,this.displayRelation});
+  const _TreePersonNode({required this.relationship, required this.onTap,this.displayRelation,this.matched=false,this.missing=const []});
   final String? displayRelation;
+  final bool matched;final List<String> missing;
   final Relationship relationship;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final gender = (relationship.person.gender ?? '').toUpperCase();
-    final border = gender == 'FEMALE'
-        ? const Color(0xFFFFF1F3)
+    final border = matched?const Color(0xFFB76B07):gender == 'FEMALE'
+        ? const Color(0xFFD63080)
         : gender == 'MALE'
-            ? const Color(0xFF256F7B)
-            : const Color(0xFF805B12);
+            ? const Color(0xFF3477D7)
+            : const Color(0xFF66788F);
     return SizedBox(
         width: _FamilyTreeView.nodeWidth,
         height: _FamilyTreeView.nodeHeight,
@@ -2883,7 +2895,7 @@ class _TreePersonNode extends StatelessWidget {
                     child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          _Avatar(relationship.person, radius: 25),
+                          Tooltip(message:missing.isEmpty?'Saved details complete':'Missing: ${missing.join(', ')}',child:CustomPaint(foregroundPainter:_FamilyDetailRing(color:border,dotted:missing.isNotEmpty),child:_Avatar(relationship.person, radius: 25))),
                           const SizedBox(height: 5),
                           Text(relationship.person.displayName,
                               maxLines: 1,
@@ -2898,6 +2910,12 @@ class _TreePersonNode extends StatelessWidget {
                                   fontWeight: FontWeight.w500)))
                         ])))));
   }
+}
+
+class _FamilyDetailRing extends CustomPainter {
+ const _FamilyDetailRing({required this.color,required this.dotted});final Color color;final bool dotted;
+ @override void paint(Canvas canvas,Size size){final paint=Paint()..color=color..style=PaintingStyle.stroke..strokeWidth=2;final rect=Rect.fromCircle(center:Offset(size.width/2,size.height/2),radius:size.shortestSide/2+2);if(!dotted){canvas.drawOval(rect,paint);return;}for(var i=0;i<24;i++){canvas.drawArc(rect,2*math.pi*i/24,math.pi/24,false,paint);}}
+ @override bool shouldRepaint(covariant _FamilyDetailRing old)=>old.color!=color||old.dotted!=dotted;
 }
 
 class _SelfTreeNode extends StatelessWidget {

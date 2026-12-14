@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import '../../../core/models/mother_tongues.dart';
 import 'package:myaaptha_mobile/core/models/shared_family_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:myaaptha_mobile/core/config/app_config.dart';
@@ -22,7 +23,7 @@ class _SharedTreesState extends State<SharedRelationshipTreesScreen> {
       baseUrl: AppConfig.apiBaseUrl,
       accessTokenProvider: () =>
           SessionRefresher.shared.accessToken(widget.api.session));
-  String view = 'ALL', error = '';
+  String view = 'ALL', error = '', labelLanguage = 'en';
   bool busy = false;
   List<dynamic> items = [];
   int? next, viewerId;
@@ -31,6 +32,9 @@ class _SharedTreesState extends State<SharedRelationshipTreesScreen> {
   void initState() {
     super.initState();
     load();
+    widget.api.motherTongue().then((value) {
+      if (mounted && value != null) setState(() => labelLanguage = value);
+    }).catchError((Object _) {});
     get('/api/auth/me').then((me) {
       if (mounted) setState(() => viewerId = (me['id'] as num?)?.toInt());
     }).catchError((Object _) {});
@@ -174,6 +178,7 @@ class _SharedTreesState extends State<SharedRelationshipTreesScreen> {
             if (tree?['owner']['id'] == item['owner']['id'])
               SharedFamilyGraph(
                   tree: tree!,
+                  labelLanguage: labelLanguage,
                   onAdd:
                       tree?['canAddRelationships'] == true && viewerId != null
                           ? (id) {
@@ -196,7 +201,9 @@ class SharedFamilyGraph extends StatefulWidget {
       required this.tree,
       this.onMessage,
       this.viewerId,
-      this.onAdd});
+      this.onAdd,
+      this.labelLanguage = 'en'});
+  final String labelLanguage;
   final Map<String, dynamic> tree;
   final int? viewerId;
   final ValueChanged<int>? onAdd;
@@ -232,6 +239,8 @@ class _SharedGraphState extends State<SharedFamilyGraph> {
   @override
   Widget build(BuildContext context) {
     final layout = SharedFamilyLayout(widget.tree, compact: compact);
+    final recorded = layout.records.map((id, row) => MapEntry(id, row['relationship'] as String? ?? ''));
+    final labels = localizeFamilyLabels(widget.labelLanguage, recorded, const {});
     void fit() {
       final scale = math
           .min(
@@ -402,10 +411,7 @@ class _SharedGraphState extends State<SharedFamilyGraph> {
                                         padding: const EdgeInsets.all(8),
                                         child: Column(children: [
                                           Text(
-                                              layout.records[entry.key]
-                                                          ?['relationship']
-                                                      as String? ??
-                                                  'Tree owner',
+                                              labels[entry.key] ?? 'Tree owner',
                                               style: Theme.of(context)
                                                   .textTheme
                                                   .labelSmall,

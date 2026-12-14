@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/models/mother_tongues.dart';
 import '../data/auth_api.dart';
 import '../models/auth_models.dart';
 
@@ -16,6 +17,7 @@ class OtpAccessScreen extends StatefulWidget {
 }
 
 class _OtpAccessState extends State<OtpAccessScreen> {
+  String? motherTongue;
   final form = GlobalKey<FormState>();
   final destination = TextEditingController(),
       code = TextEditingController(),
@@ -103,7 +105,7 @@ class _OtpAccessState extends State<OtpAccessScreen> {
         setState(() {code.clear();if(route['action']=='SIGN_IN'){done=true;message='Welcome back. Your account is ready. Return to sign in, or choose Forgot password.';}else{setupTicket=route['setupTicket'] as String;message=route['savedConnection']==true?'Your contact was saved in a relationship. You have not joined yet. Choose your own login.':'Contact verified. Choose your login.';}});
       } else {
         if(purpose=='REGISTER'){
-          await widget.api.completeRegistration(setupTicket,username.text,password.text,name.text);
+          await widget.api.completeRegistration(setupTicket,username.text,password.text,name.text,motherTongue:motherTongue);
           if(!mounted)return;
           setState(() {done=true;password.clear();message='Account ready. Your relationship links are preserved. Return to sign in.';});return;
         }
@@ -253,6 +255,15 @@ class _OtpAccessState extends State<OtpAccessScreen> {
                                     maxLength: 100,
                                     decoration: const InputDecoration(
                                         labelText: 'Name (optional)')),
+                                DropdownButtonFormField<String>(
+                  initialValue: motherTongue,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Mother tongue (optional)'),
+                  items: motherTongues.entries.map((language) => DropdownMenuItem(
+                    value: language.key, child: Text(language.value),
+                  )).toList(),
+                  onChanged: (value) => setState(() => motherTongue = value),
+                ),
                               ],
                               if (purpose == 'REGISTER' && setupTicket.isNotEmpty || purpose == 'RECOVER')
                                 TextFormField(

@@ -34,6 +34,12 @@ public class UserEntity {
   private String surname;
   private String location;
 
+  @Column(name = "mother_tongue", length = 5)
+  private String motherTongue;
+
+  public String getMotherTongue() { return motherTongue; }
+  public void setMotherTongue(String motherTongue) { this.motherTongue = motherTongue; }
+
   @Column(name = "account_status", nullable = false)
   private String accountStatus = "ACTIVE";
 

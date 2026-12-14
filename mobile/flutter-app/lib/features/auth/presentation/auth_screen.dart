@@ -2,6 +2,7 @@ import 'package:myaaptha_mobile/features/auth/data/auth_api.dart';
 import 'package:myaaptha_mobile/features/auth/data/session_store.dart';
 import 'package:myaaptha_mobile/features/auth/models/auth_models.dart';
 import 'package:flutter/material.dart';
+import '../../../core/models/mother_tongues.dart';
 import 'account_recovery_screen.dart';
 import 'email_invitation_screen.dart';
 import 'otp_access_screen.dart';
@@ -19,6 +20,7 @@ class AuthScreen extends StatefulWidget {
 }
 
 class _AuthScreenState extends State<AuthScreen> {
+  String? motherTongue;
   late final AuthApi _authApi;
   late final SessionStore _sessionStore;
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
@@ -204,6 +206,7 @@ class _AuthScreenState extends State<AuthScreen> {
       if (_authMode == AuthMode.signUp) {
         final result = await _authApi.registerUser(
           RegisterUserRequest(
+            motherTongue: motherTongue,
             username: _usernameController.text.trim(),
             phoneNumber: _phoneController.text.trim(),
             email: _emailController.text.trim().isEmpty
@@ -404,6 +407,15 @@ class _AuthScreenState extends State<AuthScreen> {
                 },
               ),
               const SizedBox(height: 16),
+              if (isSignUp) DropdownButtonFormField<String>(
+                  initialValue: motherTongue,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Mother tongue (optional)'),
+                  items: motherTongues.entries.map((language) => DropdownMenuItem(
+                    value: language.key, child: Text(language.value),
+                  )).toList(),
+                  onChanged: (value) => setState(() => motherTongue = value),
+                ),
               if(isSignUp&&_policyError!=null)...[Text(_policyError!),TextButton(onPressed:_loadPolicy,child:const Text('Retry security policy'))],
               if(isSignUp&&_policy==null&&_policyError==null)const Text('Loading account security policy…'),
               if(isSignUp&&_policy?.required==true)...[

@@ -16,6 +16,7 @@ export function matchesFamilySearch(person:FamilyPerson,query:string,detail?:Fam
  return tokens.every(raw=>{const token=raw.replaceAll('"',''),m=token.match(/^age:?(>=|<=|>|<|=)?(\d+)(?:-(\d+))?$/);
   if(m){if(age===undefined)return false;const a=Number(m[2]),b=m[3]?Number(m[3]):undefined;return b!==undefined?age>=a&&age<=b:m[1]==='>'?age>a:m[1]==='<'?age<a:m[1]==='>='?age>=a:m[1]==='<='?age<=a:age===a;}
   const field=token.match(/^([a-z]+):(.+)$/);if(field){const key=aliases[field[1]]||field[1];if(!(key in fields))return false;return key==='gender'?normalize(fields[key])===field[2]:normalize(fields[key]).includes(field[2]);}
+  if(/^\d{1,3}$/.test(token))return age===Number(token)||normalize(Object.values(fields).join(' ')).includes(token);
   if(['male','female','other'].includes(token))return normalize(fields.gender)===token;
   return normalize(Object.values(fields).join(' ')).includes(token);
  });
