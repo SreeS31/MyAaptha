@@ -10,6 +10,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.security.Principal;
 import java.time.*;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import org.springframework.http.*;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -19,6 +20,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestController @RequestMapping("/api/calendar") @Transactional
 public class CalendarController {
+ private static final DateTimeFormatter INVITATION_DATE = DateTimeFormatter.ofPattern("dd-MM-uuuu", Locale.ROOT);
+ private static final DateTimeFormatter INVITATION_TIME = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT);
  public record Data(@NotBlank @Size(max=200) String title,@NotNull @Pattern(regexp="BIRTHDAY|ANNIVERSARY|REMEMBRANCE|MEETING|OTHER") String kind,
    @NotNull LocalDate date,LocalTime time,@Min(15) @Max(1440) int durationMinutes,@NotBlank @Size(max=80) String zone,
    boolean yearly,@Size(max=2000) String details,@Size(max=300) String location,@Positive Long personId,@Positive Long circleId,@Size(max=100) String sourceKey){}
@@ -63,9 +66,17 @@ public class CalendarController {
  private void range(LocalDate from,LocalDate to){try{CalendarDates.occurrences(from,false,from,to);}catch(IllegalArgumentException e){bad(e.getMessage());}}
  @GetMapping("/events") public List<View> list(Principal p,@RequestParam LocalDate from,@RequestParam LocalDate to){range(from,to);List<View> result=new ArrayList<>();for(var e:events.visible(owner(p))){try{accessible(owner(p),e.id);var v=view(owner(p),e,from,to);if(!v.dates().isEmpty())result.add(v);}catch(ResponseStatusException ignored){/* Invitations never override revoked circle membership. */}}result.sort(Comparator.comparing(v->v.dates().getFirst()));return result;}
  @GetMapping("/events/{eventKey}") public View get(Principal p,@PathVariable("eventKey") String id){var event=accessible(owner(p),id);var d=data(event);return view(owner(p),event,d.date(),d.date());}
- @PostMapping("/events") @Transactional public View create(Principal p,@Valid @RequestBody Input input){validate(owner(p),input.data());var event=new CalendarEventEntity();event.id=UUID.randomUUID().toString();event.ownerUserId=owner(p);store(event,input.data());events.saveAndFlush(event);return view(owner(p),event,input.data().date(),input.data().date());}
+ private void checkSuggestionSource(long owner,String sourceKey,String eventId){
+  if(sourceKey==null)return;
+  // Serialize saves of the same suggestion across devices before writing any event.
+  db.queryForObject("SELECT id FROM users WHERE id=? FOR UPDATE",Long.class,owner);
+  boolean exists=events.visible(owner).stream().anyMatch(event->event.ownerUserId==owner
+    &&!event.id.equals(eventId)&&sourceKey.equals(data(event).sourceKey()));
+  if(exists)throw error(HttpStatus.CONFLICT,"This suggested occasion already has a saved event. Refresh the calendar to find it.");
+ }
+ @PostMapping("/events") @Transactional public View create(Principal p,@Valid @RequestBody Input input){validate(owner(p),input.data());checkSuggestionSource(owner(p),input.data().sourceKey(),null);var event=new CalendarEventEntity();event.id=UUID.randomUUID().toString();event.ownerUserId=owner(p);store(event,input.data());events.saveAndFlush(event);return view(owner(p),event,input.data().date(),input.data().date());}
  private CalendarEventEntity locked(long user,String id,long version){var event=events.lockOwned(id,user).orElseThrow(()->error(HttpStatus.NOT_FOUND,"Event not found"));if(event.version!=version)throw error(HttpStatus.CONFLICT,"Event changed on another device. Reload it before saving; your draft has been kept.");return event;}
- @PutMapping("/events/{eventKey}") @Transactional public View update(Principal p,@PathVariable("eventKey") String id,@Valid @RequestBody Input input){var event=locked(owner(p),id,input.version());validate(owner(p),input.data());var targets=targets(owner(p),input.data());for(Long user:db.queryForList("SELECT user_id FROM calendar_invitations WHERE event_id=?",Long.class,id))if(!targets.contains(user))db.update("DELETE FROM calendar_invitations WHERE event_id=? AND user_id=?",id,user);store(event,input.data());events.saveAndFlush(event);return view(owner(p),event,input.data().date(),input.data().date());}
+ @PutMapping("/events/{eventKey}") @Transactional public View update(Principal p,@PathVariable("eventKey") String id,@Valid @RequestBody Input input){var event=locked(owner(p),id,input.version());validate(owner(p),input.data());if(!Objects.equals(data(event).sourceKey(),input.data().sourceKey()))checkSuggestionSource(owner(p),input.data().sourceKey(),id);var targets=targets(owner(p),input.data());for(Long user:db.queryForList("SELECT user_id FROM calendar_invitations WHERE event_id=?",Long.class,id))if(!targets.contains(user))db.update("DELETE FROM calendar_invitations WHERE event_id=? AND user_id=?",id,user);store(event,input.data());events.saveAndFlush(event);return view(owner(p),event,input.data().date(),input.data().date());}
  @DeleteMapping("/events/{eventKey}") @Transactional public ResponseEntity<Void> delete(Principal p,@PathVariable("eventKey") String id,@RequestParam long version){events.delete(locked(owner(p),id,version));events.flush();return ResponseEntity.noContent().build();}
  @GetMapping("/options") public Options options(Principal p){return optionsFor(owner(p));}
  private Options optionsFor(long owner){Set<Long> ids=new LinkedHashSet<>();relationships.findByOwnerUserId(owner).stream().filter(r->!Boolean.TRUE.equals(r.getRelatedDeceased())&&(r.getRelatedDeathDate()==null||r.getRelatedDeathDate().isBlank())).map(r->r.getRelatedUserId()).filter(Objects::nonNull).filter(id->id!=owner).forEach(ids::add);
@@ -75,7 +86,7 @@ public class CalendarController {
   return new Options(people,ownCircles);
  }
  @PostMapping("/events/{eventKey}/invite") @Transactional public Map<String,Integer> invite(Principal p,@PathVariable("eventKey") String id,@RequestParam long version){var event=locked(owner(p),id,version);var d=data(event);int sent=0;for(long user:targets(owner(p),d)){if(user==owner(p)||blocks.blockedEitherWay(user,owner(p)))continue;db.update("INSERT INTO calendar_invitations(event_id,user_id) VALUES (?,?) ON CONFLICT DO NOTHING",id,user);
-   if(db.update("UPDATE calendar_invitations SET notified_version=? WHERE event_id=? AND user_id=? AND notified_version<?",event.version,id,user,event.version)>0){notifications.notify(new NotificationCommand(user,"INVITATION",d.title(),"You are invited: "+nextDate(d)+" "+(d.time()==null?"All day":d.time())+" ("+d.zone()+")","/calendar?event="+id,"CALENDAR",null));sent++;}}
+   if(db.update("UPDATE calendar_invitations SET notified_version=? WHERE event_id=? AND user_id=? AND notified_version<?",event.version,id,user,event.version)>0){notifications.notify(new NotificationCommand(user,"INVITATION",d.title(),"You are invited: "+nextDate(d).format(INVITATION_DATE)+" "+(d.time()==null?"All day":d.time().format(INVITATION_TIME))+" ("+d.zone()+")","/calendar?event="+id,"CALENDAR",null));sent++;}}
   return Map.of("sent",sent);
  }
  @PostMapping("/events/{eventKey}/response") @Transactional public View respond(Principal p,@PathVariable("eventKey") String id,@Valid @RequestBody Response input){var event=accessible(owner(p),id);if(event.ownerUserId==owner(p))bad("The organizer does not need to RSVP");db.update("UPDATE calendar_invitations SET response=? WHERE event_id=? AND user_id=?",input.response(),id,owner(p));var d=data(event);return view(owner(p),event,d.date(),d.date());}

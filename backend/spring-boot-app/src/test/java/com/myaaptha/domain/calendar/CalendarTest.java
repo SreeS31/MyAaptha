@@ -61,6 +61,7 @@ class CalendarTest {
   var e=event(data("MEETING","2027-01-01","10:00",false,8L));when(events.lockOwned(e.id,1)).thenReturn(Optional.of(e));var circle=new CircleEntity();circle.getMemberUserIds().addAll(List.of(1L,2L));when(circles.findById(8L)).thenReturn(Optional.of(circle));
   when(db.update(eq("UPDATE calendar_invitations SET notified_version=? WHERE event_id=? AND user_id=? AND notified_version<?"),any(),any(),any(),any())).thenReturn(1,0);
   assertEquals(1,controller.invite(()->"1",e.id,3).get("sent"));assertEquals(0,controller.invite(()->"1",e.id,3).get("sent"));var command=org.mockito.ArgumentCaptor.forClass(com.myaaptha.domain.notification.NotificationCommand.class);verify(notifications,times(1)).notify(command.capture());assertEquals("INVITATION",command.getValue().type());
+  assertEquals("You are invited: 01-01-2027 10:00 (Asia/Kolkata)",command.getValue().body());
  }
  @Test void explicitGreetingRetriesCannotSendTheMessageTwice()throws Exception{
   var d=new CalendarController.Data("Anand","BIRTHDAY",LocalDate.parse("1990-12-06"),null,60,"UTC",true,"","",2L,null,null);var e=event(d);when(events.visible(1)).thenReturn(List.of(e));
@@ -85,6 +86,20 @@ class CalendarTest {
   var r=new RelationshipEntity();r.setRelatedUserId(9L);r.setContactName("Private person");r.setType("Brother");r.setRelatedBirthDate("1960-12-06");when(relationships.findByOwnerUserId(1L)).thenReturn(new ArrayList<>(List.of(r)));
   var custom=new CalendarController.Data("Edited occasion","BIRTHDAY",LocalDate.parse("1960-12-07"),null,60,"UTC",true,"","",null,null,"u9-birth");var e=event(custom);when(events.visible(1)).thenReturn(List.of(e));
   var result=controller.suggestions(()->"1",LocalDate.parse("2026-12-01"),LocalDate.parse("2026-12-31"));assertEquals(1,result.size());assertEquals("2026-12-07",result.getFirst().date());verify(relationships,never()).save(any());
+ }
+ @Test void retryingASuggestionCannotCreateADuplicateCalendarEvent()throws Exception{
+  var input=new CalendarController.Data("Birthday","BIRTHDAY",LocalDate.parse("2027-01-01"),null,60,"Asia/Kolkata",true,"","",null,null,"u9-birth");
+  var saved=event(input);
+  when(events.visible(1L)).thenReturn(List.of(saved));
+
+  var duplicate=assertThrows(ResponseStatusException.class,
+    ()->controller.create(()->"1",new CalendarController.Input(0,input)));
+
+  assertEquals(409,duplicate.getStatusCode().value());
+  var order=inOrder(db,events);
+  order.verify(db).queryForObject("SELECT id FROM users WHERE id=? FOR UPDATE",Long.class,1L);
+  order.verify(events).visible(1L);
+  verify(events,never()).saveAndFlush(any());
  }
  @Test void leapDaySuggestionKeepsItsRecurrenceDateForCustomization(){
   var relationship=new RelationshipEntity();
