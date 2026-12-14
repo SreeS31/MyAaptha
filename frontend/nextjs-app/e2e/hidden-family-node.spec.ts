@@ -61,19 +61,26 @@ test('owner wheel zoom keeps the same tree point under the pointer',async({page}
  const viewport=graph.getByLabel('Family tree canvas');
  const canvas=viewport.locator('.family-graph-canvas');
  const slider=graph.getByRole('slider',{name:'Zoom'});
+ await viewport.evaluate(el=>{el.style.maxWidth='380px';el.style.height='420px';});
  await graph.getByRole('button',{name:'100%',exact:true}).click();
  await expect(slider).toHaveValue('1');
- await viewport.evaluate(el=>el.scrollTo((el.scrollWidth-el.clientWidth)/2,(el.scrollHeight-el.clientHeight)/2));
- const box=(await viewport.boundingBox())!;
- const before=(await canvas.boundingBox())!;
- const x=box.x+box.width*.65,y=box.y+box.height*.65;
- await viewport.dispatchEvent('wheel',{clientX:x,clientY:y,ctrlKey:true,deltaY:-100,cancelable:true,bubbles:true});
+ const before=await viewport.evaluate(async el=>{
+  await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
+  el.scrollTo({left:(el.scrollWidth-el.clientWidth)/2,top:(el.scrollHeight-el.clientHeight)/2,behavior:'instant'});
+  const view=el.getBoundingClientRect(),scene=el.querySelector('.family-graph-canvas')!.getBoundingClientRect();
+  const x=el.clientWidth*.65,y=el.clientHeight*.65;
+  el.dispatchEvent(new WheelEvent('wheel',{clientX:view.left+x,clientY:view.top+y,ctrlKey:true,deltaY:-100,cancelable:true,bubbles:true}));
+  return {x,y,left:scene.left-view.left,top:scene.top-view.top,width:scene.width};
+ });
  await expect(slider).not.toHaveValue('1');
- const after=(await canvas.boundingBox())!;
+ const after=await canvas.evaluate(el=>{
+  const scene=el.getBoundingClientRect(),view=el.closest('.family-diagram-viewport')!.getBoundingClientRect();
+  return {left:scene.left-view.left,top:scene.top-view.top,width:scene.width};
+ });
  const scale=after.width/before.width;
  expect(scale).toBeGreaterThan(1);
- expect(Math.abs((x-after.x)/scale-(x-before.x))).toBeLessThan(2);
- expect(Math.abs((y-after.y)/scale-(y-before.y))).toBeLessThan(2);
+ expect(Math.abs((before.x-after.left)/scale-(before.x-before.left))).toBeLessThan(2);
+ expect(Math.abs((before.y-after.top)/scale-(before.y-before.top))).toBeLessThan(2);
 });
 
 test('AI tree review requires consent and sends only temporary IDs and links',async({page})=>{
