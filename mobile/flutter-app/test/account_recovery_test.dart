@@ -53,7 +53,10 @@ void main(){
   });
   testWidgets('policy failure blocks registration until a successful retry',(tester)async{
     final api=VerificationAuth()..failPolicy=true;await tester.pumpWidget(MaterialApp(home:AuthScreen(onAuthenticated:(_){},authApi:api,sessionStore:MemorySessions())));await tester.pumpAndSettle();await tester.tap(find.text('Sign Up'));await tester.pumpAndSettle();
-    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton,'Create Account')).onPressed,isNull);
+    final createAccount = find.widgetWithText(FilledButton, 'Create Account');
+    await tester.scrollUntilVisible(createAccount, 150,
+        scrollable: find.byType(Scrollable).first);
+    expect(tester.widget<FilledButton>(createAccount).onPressed,isNull);
     api.failPolicy=false;await tester.ensureVisible(find.text('Retry security policy'));await tester.tap(find.text('Retry security policy'));await tester.pumpAndSettle();expect(find.text('Request SMS code'),findsOneWidget);
   });
   testWidgets('recovery validates inputs, keeps failures visible and clears sensitive fields after success',(tester)async{
