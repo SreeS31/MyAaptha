@@ -55,9 +55,10 @@ export async function removeGalleryPhoto(index: number) { return authenticatedRe
 export async function fetchPersonProfile(id:number){return authenticatedRequest<PersonProfile>(`/api/people/${id}/profile`);}
 export async function uploadPersonProfilePhoto(id:number,file:File){if(file.size>5*1024*1024)throw new Error('Profile photo must be 5 MB or smaller.');if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Choose a JPG, PNG, or WebP photo.');const body=new FormData();body.append('file',file);return authenticatedRequest<PersonProfile>(`/api/people/${id}/photo`,{method:'POST',body});}
 export async function savePersonRecord(id:number,value:PersonRecord){return authenticatedRequest<PersonProfile>(`/api/people/${id}/record`,{method:'PUT',body:JSON.stringify(value)});}
-export async function addPersonMemory(id:number,title:string,note:string,file?:File){
+export async function addPersonMemory(id:number,title:string,note:string,file?:File,treeOwnerId?:number){
   if(file&&file.size>25*1024*1024)throw new Error('Attachment must be 25 MB or smaller.');
   const body=new FormData();if(title)body.append('title',title);if(note)body.append('note',note);if(file)body.append('file',file);
+  if(treeOwnerId)body.append('treeOwnerId',String(treeOwnerId));
   const upload=(mayRefresh:boolean):Promise<PersonMemory>=>new Promise<PersonMemory>((resolve,reject)=>{
     const session=getStoredAuthSession();const request=new XMLHttpRequest();request.open('POST',`${API_BASE_URL}/api/people/${id}/memories`);request.withCredentials=true;request.setRequestHeader('X-MyAaptha-Web','1');
     const announce=(progress:number,status:'uploading'|'processing'|'complete'|'error',message:string)=>window.dispatchEvent(new CustomEvent('myaaptha:upload-progress',{detail:{progress,status,message,fileName:file?.name||'Memory'}}));
