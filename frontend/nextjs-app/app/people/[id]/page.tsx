@@ -49,7 +49,7 @@ function MemoryTile({ item, personName, onOpen, onDelete }: { item:PersonMemory;
     </button>
     <div className="memory-tile-copy"><time>{formatDate(item.createdAt)}</time><h3>{item.title||item.mediaName||'Memory'}</h3>{item.note&&<p>{item.note}</p>}<footer>{item.mediaSize&&<span>{formatMediaSize(item.mediaSize)}</span>}{url&&!visual&&<a href={url} target="_blank" rel="noreferrer">Open</a>}<button disabled={sharing} onClick={onDelete}>Delete</button></footer>
       <details><summary>Share memory</summary>
-        <p>Post a copy with {personName}'s name, the story and any attachment. Deleting the original keeps the post.</p>
+        <div>The post includes the name {personName}, the story and any attachment. Deleting the original keeps the post.</div>
         <label>Share with <select disabled={sharing} value={audience} onChange={event=>{setAudience(event.target.value as typeof audience);setStatus('');}}>
           <option value="">Choose audience</option><option value="FRIENDS">Friends</option><option value="RELATIVES">Relatives</option>
           <option value="CLOSE_FRIENDS">Close friends</option><option value="RELATIONSHIPS">All relationships</option>
