@@ -1,4 +1,5 @@
 'use client';
+import {formatReportPeriod} from '../lib/date-display';
 import {useState,type ReactNode} from 'react';
 import type {Projection,ProjectionPoint} from '../lib/household-finance';
 
@@ -27,7 +28,7 @@ export default function BudgetOptions({projection,money,chart}:{
    <div className="household-table-wrap" tabIndex={0}><table>
      <caption>Year-by-year cash outlook · {selected?.name ?? 'Current budget'}</caption>
      <thead><tr><th>Year</th><th>Income</th><th>Expenses</th><th>Surplus or deficit</th><th>Ending cash</th><th>Inflation-adjusted cash</th></tr></thead>
-     <tbody>{rows.map((row,index)=><tr key={row.period}><th scope="row">{selected&&`Year ${index+1} · `}{row.period}</th><td>{money(row.income)}</td><td>{money(row.spending)}</td><td>{money(row.net)}</td><td>{money(row.balance)}</td><td>{money(row.realBalance)}</td></tr>)}</tbody>
+     <tbody>{rows.map((row,index)=><tr key={row.period}><th scope="row">{selected&&`Year ${index+1} · `}{formatReportPeriod(row.period)}</th><td>{money(row.income)}</td><td>{money(row.spending)}</td><td>{money(row.net)}</td><td>{money(row.balance)}</td><td>{money(row.realBalance)}</td></tr>)}</tbody>
    </table></div>
  </section>;
 }

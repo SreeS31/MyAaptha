@@ -36,6 +36,17 @@ String formatMonth(Object? value) {
   return date == null ? '' : '${_two(date.month)}-${date.year}';
 }
 
+String formatReportPeriod(Object? value) {
+  final label = value?.toString() ?? '';
+  final range = RegExp(r'^(\d{4}-\d{2}) \? (\d{4}-\d{2})$').firstMatch(label);
+  if (range != null) {
+    return '${formatPartialDate(range[1]!)} – ${formatPartialDate(range[2]!)}';
+  }
+  return RegExp(r'^\d{4}-\d{2}(-\d{2})?$').hasMatch(label)
+      ? formatPartialDate(label)
+      : label;
+}
+
 String formatPartialDate(String value) {
   if (RegExp(r'^\d{4}$').hasMatch(value)) return value;
   if (RegExp(r'^\d{4}-\d{2}$').hasMatch(value)) {

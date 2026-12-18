@@ -29,6 +29,11 @@ const statementCategories = [
   'TRANSFER',
   'OTHER'
 ];
+String statementTimestamp(Object? value) {
+  final display = formatDateTime(value);
+  return display.isEmpty ? 'Date not read' : '$display (device time)';
+}
+
 const reportZones = [
   'Asia/Kolkata',
   'UTC',
@@ -256,7 +261,7 @@ class _FinanceStatementsState extends State<FinanceStatementsScreen> {
                       load();
                     }
                   },
-            child: Text('Month: $anchor')),
+            child: Text('Month: ${formatReportPeriod(anchor)}')),
         SizedBox(
             width: 200,
             child: DropdownButtonFormField<String>(
@@ -309,7 +314,7 @@ class _FinanceStatementsState extends State<FinanceStatementsScreen> {
       if ((report!['transfers'] as num? ?? 0) > 0)
         Text("${money(report!['transfers'])} transfer movements excluded."),
       ...((report!['timeline'] as List? ?? []).cast<Map>()).map((point) => ListTile(
-          title: Text("${point['label']}"),
+          title: Text(formatReportPeriod(point['label'])),
           subtitle: Text(
               "Received ${money(point['income'])}; spent ${money(point['spending'])}"),
           trailing: Text(money(point['net'])))),
@@ -402,7 +407,7 @@ class _FinanceStatementsState extends State<FinanceStatementsScreen> {
                       CheckboxListTile(
                           title: Text("${row['description']}"),
                           subtitle: Text(
-                              "${row['occurredAt'] ?? 'Date not read'}; ${row['direction']}; ${money(row['amount'])}${row['duplicate'] == true ? ' ; Already imported' : row['possibleDuplicate'] == true ? ' ; May match SMS/manual entry' : ''}"),
+                              "${statementTimestamp(row['occurredAt'])} · ${row['direction']} · ${money(row['amount'])}${row['duplicate'] == true ? ' · Already imported' : row['possibleDuplicate'] == true ? ' · May match SMS/manual entry' : ''}"),
                           value: selected.contains(row['sourceKey']),
                           onChanged: disabled
                               ? null
@@ -444,7 +449,7 @@ class _FinanceStatementsState extends State<FinanceStatementsScreen> {
                   children: [
                     Text(
                         "${row['merchant'] ?? row['category']}; ${money(row['amount'])}"),
-                    Text("${row['direction']}; ${formatDateTime(row['occurredAt'])}"),
+                    Text("${row['direction']} · ${statementTimestamp(row['occurredAt'])}"),
                     purpose(
                         row['category'] as String,
                         busy

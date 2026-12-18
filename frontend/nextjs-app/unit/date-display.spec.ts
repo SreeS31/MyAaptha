@@ -1,6 +1,13 @@
 import {test,expect} from '@playwright/test';
-import {formatDate,formatTime,formatDateTime,formatMonth,formatPartialDate} from '../app/lib/date-display';
+import {formatDate,formatTime,formatDateTime,formatMonth,formatPartialDate,formatReportPeriod} from '../app/lib/date-display';
 import {localDateInputValue} from '../app/lib/date-input';
+
+test('finance report periods preserve quarters and distinguish month ranges',()=>{
+  expect(formatReportPeriod('2026-12 ? 2027-11')).toBe('12-2026 – 11-2027');
+  expect(formatReportPeriod('2026-12')).toBe('12-2026');
+  expect(formatReportPeriod('2026-12-19')).toBe('19-12-2026');
+  expect(formatReportPeriod('2026 Q4')).toBe('2026 Q4');
+});
 
 test('dates use day-month-year and midnight uses 00 rather than 12 or 24',()=>{
   expect(formatDateTime('2026-12-05T00:05:00Z',{timeZone:'UTC'})).toBe('05-12-2026 00:05');

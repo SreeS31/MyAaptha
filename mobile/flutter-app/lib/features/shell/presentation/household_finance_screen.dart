@@ -657,8 +657,8 @@ class _HouseholdFinanceState extends State<HouseholdFinanceScreen> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(selected == null
-                  ? '${years[index]['period']}'
-                  : "Year ${index + 1} ? ${years[index]['period']}"),
+                  ? formatReportPeriod(years[index]['period'])
+                  : "Year ${index + 1} · ${formatReportPeriod(years[index]['period'])}"),
               subtitle: Text(
                 "Income ${money(years[index]['income'])} ? Expenses ${money(years[index]['spending'])}\n"
                 "Surplus or deficit ${money(years[index]['net'])}\n"
@@ -995,7 +995,7 @@ class _HouseholdFinanceState extends State<HouseholdFinanceScreen> {
                       ], rows: [
                         for (final point in points)
                           DataRow(cells: [
-                            DataCell(Text('${point['period']}')),
+                            DataCell(Text(formatReportPeriod(point['period']))),
                             for (final key in [
                               'income',
                               'spending',

@@ -36,6 +36,11 @@ class ReportsApi extends MyAapthaApi {
 }
 
 void main() {
+  test('statement dates identify device time and preserve missing dates', () {
+    expect(statementTimestamp(DateTime(2026, 12, 18, 17, 5)),
+        '18-12-2026 17:05 (device time)');
+    expect(statementTimestamp(null), 'Date not read');
+  });
   test('statement preview does not request media storage or retention consent',
       () async {
     ApiClient.retentionChooser =

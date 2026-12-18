@@ -2,6 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:myaaptha_mobile/core/models/date_display.dart';
 
 void main() {
+  test('finance reports distinguish month ranges and preserve quarters', () {
+    expect(formatReportPeriod('2026-12 ? 2027-11'), '12-2026 – 11-2027');
+    expect(formatReportPeriod('2026-12'), '12-2026');
+    expect(formatReportPeriod('2026-12-19'), '19-12-2026');
+    expect(formatReportPeriod('2026 Q4'), '2026 Q4');
+  });
   test('Indian display order, 24-hour midnight and afternoon', () {
     expect(formatDateTime(DateTime(2026, 12, 5, 0, 5)), '05-12-2026 00:05');
     expect(formatTime(DateTime(2026, 12, 5, 13, 4)), '13:04');
