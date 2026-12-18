@@ -472,7 +472,7 @@ export async function addMyRelationship(relatedUserId: number, type: string, vis
   });
 }
 
-export async function addPersonToMyNetwork(payload: { fullName: string; phoneNumber?: string; email?: string; type: string; visibilityScope: VisibilityScope; visibilityCompany?: string; identityType?: 'ACCOUNT' | 'MANAGED'; managedCategory?: 'CHILD' | 'MEMORIAL' | 'OTHER'; dateOfBirth?: string; dateOfDeath?: string; milestoneDate?: string; notes?: string; relativeToUserId?: number; gender?: string; coParentUserId?:number; otherParentUnknown?:boolean }) {
+export async function addPersonToMyNetwork(payload: { invitationOnly?:boolean; fullName: string; phoneNumber?: string; email?: string; type: string; visibilityScope: VisibilityScope; visibilityCompany?: string; identityType?: 'ACCOUNT' | 'MANAGED'; managedCategory?: 'CHILD' | 'MEMORIAL' | 'OTHER'; dateOfBirth?: string; dateOfDeath?: string; milestoneDate?: string; notes?: string; relativeToUserId?: number; gender?: string; coParentUserId?:number; otherParentUnknown?:boolean }) {
   return authenticatedRequest<NetworkRelationship>('/api/network/relationships/add-person', {
     method: 'POST', body: JSON.stringify(payload),
   });

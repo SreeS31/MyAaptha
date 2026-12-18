@@ -229,8 +229,9 @@ public class NetworkService {
     if(request.gender()!=null)relationship.setRelatedGender(cleanGender(request.gender()));
     relationship.setRelatedDeathDate(cleanDate(request.dateOfDeath(), "Date of death"));
     relationship.setContactName(fullName);
-    relationship.setContactPhone(phoneNumber);
-    relationship.setContactEmail(cleanEmail(request.email()));
+    boolean keepContact = actor.equals(currentUserId) && !Boolean.TRUE.equals(request.invitationOnly());
+    relationship.setContactPhone(keepContact ? phoneNumber : null);
+    relationship.setContactEmail(keepContact ? cleanEmail(request.email()) : null);
     applyVisibility(currentUserId, relationship, request.visibilityScope(), request.visibilityCompany());
     relationship = relationshipRepository.save(relationship);
     if("ACCOUNT".equals(identityType)){

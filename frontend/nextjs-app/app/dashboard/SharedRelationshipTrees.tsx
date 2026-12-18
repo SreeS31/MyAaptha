@@ -6,6 +6,18 @@ import {sharedFamilyModel,type SharedTree,type SharedTreePage,type SharedPerson}
 import SharedFamilyDiagram from './SharedFamilyDiagram';
 import SharedTreeAddRelationship from './SharedTreeAddRelationship';
 import './shared-trees.css';
+function ContributorContact({owner,relationship}:{owner:number;relationship:number}){
+ const [contact,setContact]=useState<{phone?:string;email?:string}|null>(null);
+ useEffect(()=>{
+   let active=true;
+   authenticatedRequest<{phone?:string;email?:string}>(`/api/network/shared-trees/${owner}/contacts/${relationship}`)
+     .then(value=>{if(active)setContact(value);}).catch(()=>{if(active)setContact(null);});
+   return ()=>{active=false;};
+ },[owner,relationship]);
+ if(!contact?.phone&&!contact?.email)return null;
+ return <details><summary>Your private contact</summary><div>{contact.phone}</div><div>{contact.email}</div></details>;
+}
+
 export default function SharedRelationshipTrees(){
  const [adding,setAdding]=useState<number|null>(null),[notice,setNotice]=useState('');
  const [viewer,setViewer]=useState<number|null>(null);
@@ -28,7 +40,8 @@ export default function SharedRelationshipTrees(){
  const data=person.id===tree.owner.id?tree.owner:tree.nodes.find(n=>n.person.id===person.id)!.person,recorded=tree.nodes.find(n=>n.person.id===person.id),gender=(person.gender||'').toUpperCase(),label=person.perspectiveLabel==='You'?'Tree owner':person.perspectiveLabel||recorded?.relationship||'Tree owner',anchor=recorded?.anchorId===tree.owner.id?tree.owner.displayName:tree.nodes.find(n=>n.person.id===recorded?.anchorId)?.person.displayName;
  return <article role="button" tabIndex={0} aria-label={`View ${person.name}`} className={`shared-family-person ${gender==='MALE'?'man':gender==='FEMALE'?'woman':''} ${selected?.id===person.id?'chosen':''}`} onClick={()=>setSelected(data)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setSelected(data);}}}><span className="shared-family-role" title={label}>{label}</span><span className="shared-family-avatar">{person.name.trim().slice(0,1).toUpperCase()}</span><strong title={person.name}>{person.name}</strong><small title={recorded?`${recorded.relationship}${anchor?' of '+anchor:''}`:'Tree owner'}>{recorded?`${recorded.relationship}${anchor?' of '+anchor:''}`:'Tree owner'}</small></article>;
  }}/>{selected&&<aside className="shared-person-details"><header><h3>{selected.displayName}</h3><button aria-label="Close person details" onClick={()=>setSelected(null)}>&times;</button></header><dl><dt>Tree owner</dt><dd>{tree.owner.displayName}</dd>{node&&<><dt>Recorded relationship</dt><dd>{node.relationship}{node.anchorId&&` of ${model.people.find(p=>p.id===node.anchorId)?.name||'a shared person'}`}</dd></>}<dt>Member status</dt><dd>{selected.accountStatus==='ACTIVE'?'Joined':'Not joined yet'}</dd></dl><p>Contact details are private.</p>
- {tree.canAddRelationships&&viewer!==null&&selected.id!==viewer&&<Link className="btn btn-secondary" href={`/people/${selected.id}?treeOwnerId=${tree.owner.id}#memories`}>Add or share a memory</Link>}
+ {tree.canAddRelationships&&node&&<ContributorContact key={node.relationshipId} owner={tree.owner.id} relationship={node.relationshipId}/>}
+ {tree.canAddRelationships&&viewer!==null&&<Link className="btn btn-secondary" href={`/people/${selected.id}?treeOwnerId=${tree.owner.id}#memories`}>+ Memory</Link>}
  {tree.canAddRelationships&&viewer!==null&&<button className="btn btn-primary" onClick={()=>{setAdding(selected.id);setNotice('');}}>Add relationship to {selected.displayName}</button>}{(tree.canAddRelationships||viewer===tree.owner.id)&&viewer!==null&&selected.id!==viewer&&selected.accountStatus==='ACTIVE'&&selected.identityType!=='MANAGED'&&<Link className="btn btn-primary" href={`/messages?person=${selected.id}&sharedTreeOwnerId=${tree.owner.id}`}>Message</Link>}</aside>}</div></>}
  </article>)}
  {page.nextCursor!==null&&<button disabled={busy} onClick={()=>void load(page.nextCursor!)}>Load more trees</button>}

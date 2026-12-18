@@ -83,6 +83,13 @@ class SharedTreeContributionsTest {
   add(wife,owner,input).andExpect(status().isNotFound());assertThat(relationships.findByOwnerUserIdAndRelatedUserId(owner.getId(),other.getId())).isEmpty();
   blocks.delete(block);blocks.flush();long count=users.count();
   var result=json.readTree(add(wife,owner,input).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
+  long relationshipId = result.path("relationshipId").asLong();
+  assertThat(jdbc.queryForObject("SELECT contact_email FROM relationships WHERE id=?", String.class, relationshipId)).isNull();
+  String path = "/api/network/shared-trees/"+owner.getId()+"/contacts/"+relationshipId;
+  mvc.perform(get(path).header("Authorization","Bearer "+token(wife)))
+      .andExpect(status().isOk()).andExpect(jsonPath("$.email").value(email));
+  mvc.perform(get(path).header("Authorization","Bearer "+token(other)))
+      .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString(email))));
   assertThat(result.path("person").path("id").asLong()).isEqualTo(other.getId());assertThat(users.count()).isEqualTo(count);assertThat(result.toString()).doesNotContain(email,"contactEmail","phoneNumber");
  }
  @Test void parentChoicesIncludeRecordedParentPairsAndExcludeHiddenPartners()throws Exception{

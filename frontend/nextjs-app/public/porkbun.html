@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Connect www.myaaptha.com · MyAaptha</title>
+<style>
+*{box-sizing:border-box}body{background:#f2f7f6;color:#183349;margin:0;font:17px/1.55 system-ui,sans-serif}
+main{max-width:980px;margin:auto;padding:36px 18px 70px}header{background:#10384a;color:white;padding:clamp(18px,4vw,44px);border-radius:22px}
+h1{font-size:clamp(23px,5vw,43px);line-height:1.2;overflow-wrap:anywhere;margin:12px 0}
+h2{font-size:22px;line-height:1.3;margin:0 0 12px}strong,a{color:#00695f}header a,button{background:#aeefdb;color:#10384a;padding:10px 16px;border-radius:9px;display:inline-block;text-decoration:none;font-weight:650}
+section{background:white;border:1px solid #d7e4e1;border-radius:16px;margin-top:18px;padding:clamp(16px,3vw,30px)}
+figure{margin:0}img{width:100%;height:auto;border-radius:7px;border:1px solid #d7e4e1}
+figcaption,small{font-size:14px;color:#475e6a}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px}
+article{background:#f2f7f6;padding:18px;border-radius:12px}dl{display:grid;grid-template-columns:auto 1fr;gap:12px}dd{margin:0;text-align:right;font-weight:650}button{cursor:pointer;border:0;font-size:15px}code{overflow-wrap:anywhere}li{margin:9px 0}aside{border-left:4px solid #d08c27;padding:12px;background:#fff7e8;margin-top:18px}
+</style>
+<main>
+<header>MyAaptha &nbsp; / &nbsp; Porkbun DNS setup
+<h1>Connect www.myaaptha.com</h1>
+<p>Use the reserved Google Cloud beta address. Keep this guide open while you edit DNS in another tab.</p>
+<a target="_blank" rel="noopener" href="https://porkbun.com/account/domains">Open Porkbun ↗</a></header>
+<aside>Coordinate with the server administrator before switching traffic. The gateway needs to accept the new names and issue HTTPS certificates. Keep the current beta URL available during the switch.</aside>
+<section><h2>1. Open the DNS panel</h2>
+<p>Sign in, find <strong>myaaptha.com</strong> in Domain Management and open DNS Records from Details. The existing Porkbun nameservers are correct.</p>
+<div class="grid">
+<figure><a href="https://porkbun-media.s3.us-west-2.amazonaws.com/knowledgebase/details-menu-dnsrecords.png"><img src="https://porkbun-media.s3.us-west-2.amazonaws.com/knowledgebase/details-menu-dnsrecords.png" alt="Porkbun Details menu showing DNS Records"></a><figcaption>Find DNS Records. Tap any screenshot to enlarge.</figcaption></figure>
+<figure><a href="https://porkbun-media.s3.us-west-2.amazonaws.com/knowledgebase/dns-records-addbtn.png"><img src="https://porkbun-media.s3.us-west-2.amazonaws.com/knowledgebase/dns-records-addbtn.png" alt="Porkbun DNS panel with Add Record"></a><figcaption>Use Add Record for missing entries.</figcaption></figure>
+</div></section>
+<section><h2>2. Replace the parking records</h2>
+<p>Save a screenshot of the current records for rollback. On 18 December 2026, www pointed to <code>pixie.porkbun.com</code> and the root resolved to <code>207.207.210.229</code> and <code>207.207.210.107</code>.</p>
+<p>For <strong>www</strong>, replace the parking CNAME with the A record below. If changing the type is unavailable, remove that parking CNAME first. For the root, replace the parking ALIAS or parking A records only if you also want the bare domain connected.</p>
+<div class="grid">
+<article><strong>www.myaaptha.com</strong><dl><dt>Type</dt><dd>A</dd><dt>Host</dt><dd>www</dd><dt>Answer</dt><dd>35.244.31.192</dd><dt>TTL</dt><dd>600 seconds</dd></dl><button>Copy IP address</button></article>
+<article><strong>myaaptha.com · optional</strong><dl><dt>Type</dt><dd>A</dd><dt>Host</dt><dd>Leave empty</dd><dt>Answer</dt><dd>35.244.31.192</dd><dt>TTL</dt><dd>600 seconds</dd></dl><button>Copy IP address</button></article>
+</div>
+<p>Leave priority blank. Save each entry with Add or Save. Keep mail, TXT, MX, verification and unrelated subdomain records. Check for conflicting AAAA records before switching.</p>
+<div class="grid">
+<figure><a href="https://porkbun-media.s3.us-west-2.amazonaws.com/knowledgebase/dns-records-addexample.png"><img src="https://porkbun-media.s3.us-west-2.amazonaws.com/knowledgebase/dns-records-addexample.png" alt="Example of Porkbun’s A record editor"></a><figcaption>Example only. Enter the values above.</figcaption></figure>
+<figure><a href="https://porkbun-media.s3.us-west-2.amazonaws.com/knowledgebase/dns-records-current.png"><img src="https://porkbun-media.s3.us-west-2.amazonaws.com/knowledgebase/dns-records-current.png" alt="Example of saved DNS records"></a><figcaption>Review the saved names and answers.</figcaption></figure>
+</div><small>Screenshots courtesy of <a href="https://kb.porkbun.com/article/231-how-to-add-dns-records-on-porkbun">Porkbun’s DNS guide</a>.</small></section>
+<section><h2>3. Verify DNS and HTTPS</h2>
+<ol><li>Allow the previous TTL to expire. Check <a href="https://dns.google/resolve?name=www.myaaptha.com&amp;type=A">www DNS</a> and, if configured, <a href="https://dns.google/resolve?name=myaaptha.com&amp;type=A">root DNS</a>. Look for <code>35.244.31.192</code> under Answer.</li>
+<li>Server administrator: configure Caddy for www.myaaptha.com, allow ports 80 and 443, verify certificate issuance and update trusted origins, login callbacks and invitation URLs. If the root was connected, redirect it to HTTPS www while preserving the path and query.</li>
+<li>Open <a href="https://www.myaaptha.com">www.myaaptha.com</a> in a private window. Verify a valid certificate, sign-in and the relationship tree before sharing the link. If the switch fails, restore the previous records from your screenshot.</li></ol></section>
+</main>
+<script>
+for (const button of document.querySelectorAll('button')) {
+  button.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText('35.244.31.192');
+      button.textContent = 'IP copied';
+    } catch {
+      button.textContent = 'Select and copy 35.244.31.192';
+    }
+  };
+}
+</script>
+</html>

@@ -21,6 +21,23 @@ public class SharedTreeContributions {
   private final UserBlockRepository blocks;private final JdbcTemplate jdbc;
   public SharedTreeContributions(SharedRelationshipTrees trees,NetworkService network,UserRepository users,RelationshipRepository relationships,UserBlockRepository blocks,JdbcTemplate jdbc){this.trees=trees;this.network=network;this.users=users;this.relationships=relationships;this.blocks=blocks;this.jdbc=jdbc;}
 
+  @org.springframework.beans.factory.annotation.Autowired
+  private com.myaaptha.platform.security.EncryptedTextConverter encryption;
+
+  public record PrivateContact(String phone, String email) {}
+
+  @GetMapping("/{ownerId}/contacts/{relationshipId}") @Transactional(readOnly=true)
+  public ResponseEntity<PrivateContact> contact(Principal principal, @PathVariable Long ownerId, @PathVariable Long relationshipId) {
+    var tree = trees.tree(principal, ownerId, false).getBody();
+    if (!tree.canAddRelationships() || tree.nodes().stream().noneMatch(node -> relationshipId.equals(node.relationshipId()))) {
+      throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+    }
+    var contacts = jdbc.query("SELECT private_phone, private_email FROM shared_tree_contributions WHERE tree_owner_user_id=? AND relationship_id=? AND author_user_id=?",
+        (row, index) -> new PrivateContact(encryption.convertToEntityAttribute(row.getString(1)),
+            encryption.convertToEntityAttribute(row.getString(2))), ownerId, relationshipId, Long.valueOf(principal.getName()));
+    return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(contacts.isEmpty() ? new PrivateContact(null, null) : contacts.get(0));
+  }
+
   @PostMapping("/{ownerId}/relationships") @Transactional
   public ResponseEntity<SharedRelationshipTrees.Node> add(Principal principal,@PathVariable Long ownerId,@Valid @RequestBody AddPersonRequest input){
     long actor=Long.parseLong(principal.getName());users.lockForTreeEdit(ownerId);
@@ -50,6 +67,10 @@ public class SharedTreeContributions {
     if(blocks.blockedEitherWay(actor,added.person().id()))throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Person is unavailable");
     if(jdbc.queryForObject("SELECT COUNT(*) FROM shared_tree_contributions WHERE relationship_id=?",Integer.class,added.id())!=0)throw new ResponseStatusException(HttpStatus.CONFLICT,"This person is already in the tree");
     jdbc.update("INSERT INTO shared_tree_contributions(relationship_id,tree_owner_user_id,author_user_id) VALUES(?,?,?)",added.id(),ownerId,actor);
+    if (!Boolean.TRUE.equals(input.invitationOnly())) {
+      jdbc.update("UPDATE shared_tree_contributions SET private_phone=?, private_email=? WHERE relationship_id=? AND author_user_id=?",
+          encryption.convertToDatabaseColumn(input.phoneNumber()), encryption.convertToDatabaseColumn(input.email()), added.id(), actor);
+    }
     var node=trees.tree(principal,ownerId,false).getBody().nodes().stream().filter(n->n.relationshipId()==added.id()).findFirst().orElseThrow(()->new ResponseStatusException(HttpStatus.BAD_REQUEST,"Choose a view shared with your relationship category"));
     return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore()).body(node);
   }
