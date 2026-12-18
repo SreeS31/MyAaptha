@@ -607,8 +607,13 @@ export default function UserNetworkDashboard({ username, treeOnly=false }: { use
         <fieldset className="quick-add-identity person-type-choice"><legend>Person type<InfoTip label="Adding relationships"><p>Choose a MyAaptha account for someone who can sign in, or a managed profile for a child, dependent or memorial. Contact details stay private. Select a relationship and who may view it.</p>{addingRelativeTo&&<p>This relationship belongs to {addingRelativeTo.displayName}. Choose Use me instead to add to your own network.</p>}</InfoTip></legend><label><input type="radio" name="identityType" value="ACCOUNT" checked={identityType === 'ACCOUNT'} onChange={() => setIdentityType('ACCOUNT')}/><span><strong>MyAaptha account</strong></span></label><label><input type="radio" name="identityType" value="MANAGED" checked={identityType === 'MANAGED'} onChange={() => setIdentityType('MANAGED')}/><span><strong>Managed person</strong></span></label></fieldset>
         <input className="quick-add-name" type="text" required value={fullNameToAdd} onChange={e => setFullNameToAdd(e.target.value)} placeholder="Full name" />
         <CountryPhoneInput className="quick-add-mobile" required={identityType === 'ACCOUNT' && !emailToAdd.trim()} value={mobileToAdd} onChange={setMobileToAdd} placeholder={identityType === 'ACCOUNT' ? 'Mobile number' : 'Mobile number (optional)'}/>
-        <label>Phone and email<select name="contactPrivacy" value={contactPrivacy} onChange={event=>setContactPrivacy(event.target.value)}><option value="private">Private - only me</option><option value="invite">Account matching and invitation only</option></select></label>
         <input className="quick-add-email" type="email" value={emailToAdd} onChange={e => setEmailToAdd(e.target.value)} placeholder="Email address (optional)" />
+        <label className="contact-privacy">Phone and email
+          <select name="contactPrivacy" value={contactPrivacy} onChange={event=>setContactPrivacy(event.target.value)}>
+            <option value="private">Private - only me</option>
+            <option value="invite">Account matching and invitation only</option>
+          </select>
+        </label>
         <SearchableSelect className="quick-add-relationship" value={directRelationshipType} placeholder="Relation" options={relationshipTypes} onChange={setDirectRelationshipType}/>
         <SearchableSelect className="quick-add-visibility" value={visibilityLabel(directVisibility)} placeholder="View" options={visibilityLabels} onChange={label => setDirectVisibility(visibilityValue(label) as VisibilityScope)}/>
         {['Wife','Husband'].includes(directRelationshipType)&&<label className="relationship-date-field"><span>Marriage date</span><input type="date" value={relationshipMilestoneDate} onChange={event=>setRelationshipMilestoneDate(event.target.value)}/></label>}
