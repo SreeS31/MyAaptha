@@ -11,7 +11,8 @@ class CompanionControllerTest {
   final HelpChatProvider provider=mock(HelpChatProvider.class);
   final AiPreferenceService preferences=mock(AiPreferenceService.class);
   final EphemeralState state=mock(EphemeralState.class);
-  final CompanionController controller=new CompanionController(provider,preferences,state);
+  final CompanionMemory memory=mock(CompanionMemory.class);
+  final CompanionController controller=new CompanionController(provider,preferences,state,memory);
   final CompanionController.Chat chat=new CompanionController.Chat("What next?",List.of(
       new CompanionController.Turn("user","I want a career change"),
       new CompanionController.Turn("assistant","What do you enjoy?")),true);
@@ -39,6 +40,17 @@ class CompanionControllerTest {
     var response=controller.chat(()->"1",chat);
     assertEquals("no-store",response.getHeaders().getCacheControl());
     assertEquals("Try a short project.",response.getBody().answer());
+    verifyNoInteractions(memory);
+  }
+  @Test void memoryIsExplicitAndScopedToPrincipal() throws Exception {
+    when(provider.configured()).thenReturn(true);
+    when(memory.context(42L,"v1")).thenReturn("I study at night");
+    when(provider.companion(anyString(),anyList())).thenReturn("OK");
+    controller.chat(()->"42",new CompanionController.Chat("Plan",List.of(),true,"v1"));
+    verify(provider).companion(anyString(),argThat(input->input.size()==2 &&
+        input.getFirst().get("role").equals("user")&&input.getFirst().get("content").endsWith("I study at night")));
+    controller.forget(()->"42");
+    verify(memory).forget(42L);
   }
   @Test void enforcesQuotaAndHidesUpstreamErrors() throws Exception {
     when(provider.configured()).thenReturn(true);

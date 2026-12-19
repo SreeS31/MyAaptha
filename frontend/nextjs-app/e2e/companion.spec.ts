@@ -2,6 +2,7 @@ import {test,expect,type Page} from '@playwright/test';
 
 async function setup(page:Page,enabled=true){
  const sent:unknown[]=[];
+ let note:{text:string|null;revision:string|null}={text:null,revision:null};
  await page.addInitScript(()=>localStorage.setItem('myaaptha.web-session.metadata',JSON.stringify({expiresIn:3600,receivedAtEpochMs:Date.now(),expiresAtEpochMs:Date.now()+3600000})));
  await page.route('**/api/**',async route=>{
   const req=route.request(),path=new URL(req.url()).pathname;
@@ -10,7 +11,12 @@ async function setup(page:Page,enabled=true){
   if(path==='/api/profile/me')json={photos:[],gender:'OTHER'};
   if(path==='/api/settings/me')json={};
   if(path.includes('unread'))json={count:0};
-  if(path==='/api/ai/preferences')json={aiEnabled:true,allowSensitiveData:enabled};
+  if(path==='/api/ai/preferences')json={aiEnabled:true,allowSensitiveData:enabled,allowPersonalization:enabled};
+  if(path==='/api/ai/companion/memory'){
+   if(req.method()==='PUT')note={text:req.postDataJSON().text,revision:'rev1'};
+   if(req.method()==='DELETE')note={text:null,revision:null};
+   json=note;
+  }
   if(path==='/api/ai/help')json={aiConfigured:true};
   if(path==='/api/ai/companion'){
    sent.push(req.postDataJSON());
@@ -54,4 +60,59 @@ test('companion respects disabled sensitive processing',async({page})=>{
  await expect(area.getByRole('link',{name:'AI controls'})).toHaveAttribute('href','/ai-activity');
  await expect(area.getByRole('button',{name:'Send',exact:true})).toBeDisabled();
  expect(sent).toHaveLength(0);
+});
+
+test('memory is saved separately, shared by choice and deletable',async({page})=>{
+ const sent=await setup(page);
+ const area=page.locator('section[aria-labelledby="companion-title"]');
+ await area.locator('summary').click();
+ await area.getByText('View or create note').click();
+ await area.getByLabel('My saved context').fill('I study at night');
+ await area.getByText('Save to my account').click();
+ const share=area.getByLabel(/Include this note/);
+ await expect(share).not.toBeChecked();
+ await share.check();
+ await area.getByLabel(/I agree/).check();
+ await area.getByLabel('Your message').fill('Plan my week');
+ await area.getByRole('button',{name:'Send',exact:true}).click();
+ await expect(area.getByRole('log')).toContainText('What would you like');
+ expect(sent[0]).toEqual({message:'Plan my week',consent:true,history:[],memoryRevision:'rev1'});
+ await area.getByRole('button',{name:'Clear chat',exact:true}).click();
+ await area.locator('summary').click();
+ await area.getByText('View or create note').click();
+ await expect(share).not.toBeChecked();
+ await expect(area.getByLabel('My saved context')).toHaveValue('I study at night');
+ await area.getByText('Delete saved note').click();
+ await area.getByText('Confirm deletion').click();
+ await expect(area.getByLabel('My saved context')).toHaveValue('');
+});
+
+test('voice reviews text before sending and speaks the answer locally',async({page})=>{
+ await page.addInitScript(()=>{
+  class Recognition {
+   onresult?:(event:unknown)=>void;
+   onend?:()=>void;
+   start(){this.onresult?.({results:[[{transcript:'My voice draft'}]]});this.onend?.();}
+   abort(){}
+  }
+  Object.defineProperty(window,'SpeechRecognition',{value:Recognition});
+  Object.defineProperty(window,'SpeechSynthesisUtterance',{value:class {constructor(public text:string){}}});
+  Object.defineProperty(window,'speechSynthesis',{value:{
+   getVoices:()=>[{lang:'en-IN',localService:true}],cancel:()=>{},
+   speak:(reply:{text:string})=>{document.body.dataset.spoken=reply.text;}
+  }});
+ });
+ const sent=await setup(page);
+ const area=page.locator('section[aria-labelledby="companion-title"]');
+ const talk=area.getByText('Tap to speak');
+ await expect(talk).toBeDisabled();
+ await area.getByLabel(/I agree/).check();
+ await area.getByLabel('Voice language').selectOption('en-IN');
+ await talk.click();
+ await expect(area.getByLabel('Your message')).toHaveValue('My voice draft');
+ expect(sent).toHaveLength(0);
+ await area.getByLabel('Your message').fill('Edited transcript');
+ await area.getByRole('button',{name:'Send',exact:true}).click();
+ await expect(page.locator('body')).toHaveAttribute('data-spoken','What would you like to change?');
+ expect(sent[0]).toEqual({message:'Edited transcript',history:[],consent:true});
 });

@@ -1,3 +1,10 @@
+.memory{padding:14px clamp(14px,3vw,30px);border-top:1px solid #dce6eb;background:#f6fbfb}
+.memory summary{cursor:pointer;color:#125b61;font-weight:600}
+.memory fieldset,.voice{display:flex;flex-wrap:wrap;align-items:center;gap:10px;min-width:0;border:0;padding:0;margin:0}
+.memory label,.voice small{width:100%}
+.memory textarea,.voice select{padding:10px;border:1px solid #9cbac1;border-radius:10px;background:white;color:#163344;font:inherit}
+.memory textarea{display:block;width:100%;box-sizing:border-box;margin-top:5px}
+.voice select{max-width:100%}
 .page{max-width:920px;margin:1rem auto;color:#163344;line-height:1.5}
 .header,.row,.consent{display:flex;align-items:center;gap:12px}
 .header{justify-content:space-between;margin-bottom:18px}
