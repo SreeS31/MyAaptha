@@ -96,10 +96,11 @@ public class NetworkService {
       userRepository.findAllById(batch).forEach(person -> people.put(person.getId(), person));
       profileRepository.findAllById(batch).forEach(profile -> profiles.put(profile.getUserId(), profile));
     }
+    var displayParents = FamilyParentagePolicy.displayParents(currentUserId,owned);
     return owned.stream().map(entity -> {
       var person = people.get(entity.getRelatedUserId());
       if (person == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Related person is unavailable");
-      return relationshipDto(entity, person, profiles.get(person.getId()));
+      return relationshipDto(entity, person, profiles.get(person.getId()), displayParents.get(person.getId()));
     }).toList();
   }
 
@@ -263,6 +264,7 @@ public class NetworkService {
       if(otherPrimary!=primary&&!java.util.Objects.equals(chosen,otherPrimary))throw new ResponseStatusException(HttpStatus.CONFLICT,"This person has another separately recorded parent. Review that parent relationship before replacing it");
       if(otherPrimary==primary){
         if(other.getCoParentUserId()!=null&&!java.util.Objects.equals(other.getCoParentUserId(),input.expectedCoParentUserId())&&!other.getCoParentUserId().equals(chosen))throw new ResponseStatusException(HttpStatus.CONFLICT,"This person's parent pair changed in another relationship. Review those links first");
+        other.setOtherParentUnknown(edge.isOtherParentUnknown());
         other.setCoParentUserId(chosen);relationshipRepository.save(other);
       }else if(other.getCoParentUserId()!=null&&!other.getCoParentUserId().equals(primary)&&!other.getCoParentUserId().equals(chosen))throw new ResponseStatusException(HttpStatus.CONFLICT,"This person has a different parent pair in another relationship. Review those links first");
     }
@@ -497,6 +499,10 @@ public class NetworkService {
   }
 
   private NetworkRelationshipDto relationshipDto(RelationshipEntity relationship, UserEntity person, UserProfileEntity profile) {
+    return relationshipDto(relationship,person,profile,null);
+  }
+
+  private NetworkRelationshipDto relationshipDto(RelationshipEntity relationship, UserEntity person, UserProfileEntity profile, Long displayParent) {
     String profileBirth=profile == null ? null : profile.getDateOfBirth();
     String birth=relationship.getRelatedBirthDate()!=null?relationship.getRelatedBirthDate():(profileBirth!=null&&!profileBirth.isBlank()?profileBirth:person.getManagedDateOfBirth());
     String death=relationship.getRelatedDeathDate()!=null?relationship.getRelatedDeathDate():person.getManagedDateOfDeath();
@@ -504,7 +510,7 @@ public class NetworkService {
     boolean deceased=relationship.getRelatedDeceased()!=null?relationship.getRelatedDeceased():((death!=null&&!death.isBlank())||"MEMORIAL".equals(person.getManagedCategory()));
     String notes=relationship.getContactNotes()!=null?relationship.getContactNotes():(guardian?person.getManagedNotes():null);
     return new NetworkRelationshipDto(relationship.getId(), relationship.getType(), relationship.getVisibilityScope(), relationship.getContactPhone(), relationship.getContactEmail(),
-        relationship.getVisibilityCompany(), relationship.getRelativeToUserId(), relationship.getMilestoneDate(), birth, death, toPerson(person, relationship.getContactName(), profile,relationship.getRelatedGender()),relationship.getCoParentUserId(),deceased,notes,guardian);
+        relationship.getVisibilityCompany(), relationship.getRelativeToUserId(), relationship.getMilestoneDate(), birth, death, toPerson(person, relationship.getContactName(), profile,relationship.getRelatedGender()),relationship.getCoParentUserId(),deceased,notes,guardian,displayParent);
   }
 
   public List<NetworkPersonDto> parentOptions(Long owner,Long parentUserId){
@@ -523,6 +529,10 @@ public class NetworkService {
     else chosen=FamilyParentagePolicy.choose(owner,FamilyParentagePolicy.child(type)?anchor:related,FamilyParentagePolicy.child(type)?related:anchor,requested,unknown,rows);
     if(chosen!=null&&blockRepository.blockedEitherWay(owner,chosen))throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Other parent is unavailable");
     FamilyParentagePolicy.validate(owner,related,type,relativeTo,chosen,existing.getId(),rows);
+    if (requested!=null || unknown!=null || !type.equalsIgnoreCase(existing.getType())
+        || !java.util.Objects.equals(relativeTo,existing.getRelativeToUserId())) {
+      existing.setOtherParentUnknown(Boolean.TRUE.equals(unknown));
+    }
     return chosen;
   }
 

@@ -66,7 +66,8 @@ void main() {
     expect(child[2], 'Grandfather');
     expect(child[4], 'Uncle');
     expect(child[8], 'Cousin');
-    expect(familyPerspective(rows, reference: 2)[3], 'Co-parent');
+    expect(familyPerspective(rows, reference: 2)[3], 'Wife');
+    expect(familyPerspective(rows, reference: 3)[2], 'Husband');
     expect(FamilyStructure(rows).explicitPairs.contains('2:3'), false);
     expect(rows.first.type, 'Father');
   });

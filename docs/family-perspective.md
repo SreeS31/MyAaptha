@@ -30,9 +30,12 @@ relationship to that person. Long badges keep their full text in a tooltip.
 
 A heart marks each recorded spouse pair or pair of parents connected to a
 shared child, including a separately entered Father and Mother. A web tooltip
-distinguishes co-parenthood from a recorded partnership. No spouse record is
-created from co-parenthood. Multiple-spouse child assignments continue to use
-the exact recorded parent IDs; an unspecified other parent stays unspecified.
+shows a couple for a sole Father and Mother of the same child. They see Husband
+or Wife labels without creating a marriage record or granting permissions.
+Other shared parents retain co-parent labels. Legacy children without a second
+parent may display under a sole unambiguous spouse. Explicit unknown choices
+saved since migration V98 suppress this fallback. Older unknown choices cannot
+be distinguished from missing information.
 
 This is a client display change. Existing authenticated relationship APIs and
 schema remain unchanged. Contact-based saved trees that contain only generic

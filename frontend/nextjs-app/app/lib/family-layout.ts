@@ -14,7 +14,7 @@ export function familyTopology(people:FamilyPerson[],rows:NetworkRelationship[],
  const ancestry:{source:number;target:number;distance:number;label:string}[]=[],other:{source:number;target:number}[]=[],siblings:{anchor:number;person:number}[]=[],confirmedPairs=new Set<number>(),parentRoles=new Map<number,string[]>();
  const id=(value:number)=>value===selfUserId?root:value,anchor=(row:NetworkRelationship)=>row.relativeToUserId?id(row.relativeToUserId):root;
  const parentLink=(parent:number,child:number)=>{if(known.has(parent)&&known.has(child)&&parent!==child)add(parents,child,parent);};
- for(const row of rows){const a=anchor(row),b=row.person.id,k=kind(row.type),co=row.coParentUserId?id(row.coParentUserId):null;
+ for(const row of rows){const a=anchor(row),b=row.person.id,k=kind(row.type),second=row.coParentUserId??row.displayCoParentUserId,co=second!=null?id(second):null;
   if(isPartner(k)&&known.has(a)&&known.has(b)){add(partners,a,b);add(partners,b,a);explicitPartners.add(pairKey([a,b]));}
   else if(isChild(k)){parentLink(a,b);if(co!==null){parentLink(co,b);confirmedPairs.add(b);}}
   else if(isParent(k)){parentLink(b,a);const roles=parentRoles.get(a)||[];roles.push(k);parentRoles.set(a,roles);if(co!==null){parentLink(co,a);confirmedPairs.add(a);}}
@@ -24,7 +24,14 @@ export function familyTopology(people:FamilyPerson[],rows:NetworkRelationship[],
  }
  // Only a uniquely recorded parent pair is shared with a direct sibling. An
  // explicit one-parent or two-parent record for that sibling always wins.
- for(const [child,roles] of parentRoles)if(roles.length===2&&roles.includes('father')&&roles.includes('mother'))confirmedPairs.add(child);
+ const spousePairs=new Set(explicitPartners);
+ for(const [child,roles] of parentRoles){
+  const pair=parents.get(child);
+  if(pair?.size===2&&roles.length===2&&roles.includes('father')&&roles.includes('mother')){
+   confirmedPairs.add(child);
+   spousePairs.add(pairKey([...pair]));
+  }
+ }
  // Count recorded co-parent pairs as well as spouses before inferring sibling parents.
  for(const set of parents.values())if(set.size===2){const [a,b]=Array.from(set);add(partners,a,b);add(partners,b,a);}
  for(const sibling of siblings){const source=parents.get(sibling.anchor);if(!parents.has(sibling.person)&&source?.size===2&&confirmedPairs.has(sibling.anchor)&&!Array.from(source).some(p=>(partners.get(p)?.size||0)>1)){for(const p of source)parentLink(p,sibling.person);inferred.add(sibling.person);}}
@@ -34,7 +41,7 @@ export function familyTopology(people:FamilyPerson[],rows:NetworkRelationship[],
   if(ids.length===2){add(partners,ids[0],ids[1]);add(partners,ids[1],ids[0]);}
  }
  const edges=[...Array.from(parents).flatMap(([child,list])=>Array.from(list).map(parent=>({source:parent,target:child}))),...Array.from(explicitPartners).map(key=>{const [source,target]=key.split(':').map(Number);return {source,target};}),...ancestry,...other,...siblings.filter(s=>!parents.has(s.person)).map(s=>({source:s.anchor,target:s.person}))];
- return {known,parents,children,partners,explicitPartners,groups:Array.from(groups.values()),ancestry,other,siblings,edges};
+ return {known,parents,children,partners,explicitPartners,spousePairs,groups:Array.from(groups.values()),ancestry,other,siblings,edges};
 }
 export type FamilyTopology=ReturnType<typeof familyTopology>;
 

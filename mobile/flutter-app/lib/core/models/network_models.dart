@@ -37,6 +37,7 @@ class Relationship {
       required this.visibilityScope,
       this.relativeToUserId,
       this.coParentUserId,
+      this.displayCoParentUserId,
       this.deceased,
       this.notes,
       this.canEditManagedProfile = false,
@@ -52,6 +53,7 @@ class Relationship {
   final String visibilityScope;
   final int? relativeToUserId;
   final int? coParentUserId;
+  final int? displayCoParentUserId;
   final bool? deceased;
   final String? notes;
   final bool canEditManagedProfile;
@@ -64,6 +66,7 @@ class Relationship {
       visibilityScope: json['visibilityScope'] as String? ?? 'FRIENDS',
       relativeToUserId: (json['relativeToUserId'] as num?)?.toInt(),
       coParentUserId: (json['coParentUserId'] as num?)?.toInt(),
+      displayCoParentUserId: (json['displayCoParentUserId'] as num?)?.toInt(),
       deceased: json['deceased'] as bool?,
       notes: json['notes'] as String?,
       canEditManagedProfile: json['canEditManagedProfile'] == true,

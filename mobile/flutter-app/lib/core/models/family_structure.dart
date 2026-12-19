@@ -39,10 +39,11 @@ class FamilyStructure {
         final parent = child == a ? b : a;
         link(parents, child, parent);
         if (child == a) (roles[child] ??= []).add(t);
-        if (row.coParentUserId != null) {
-          link(connections, normalize(row.coParentUserId), child);
-          link(connections, child, normalize(row.coParentUserId));
-          link(parents, child, normalize(row.coParentUserId));
+        final second = row.coParentUserId ?? row.displayCoParentUserId;
+        if (second != null) {
+          link(connections, normalize(second), child);
+          link(connections, child, normalize(second));
+          link(parents, child, normalize(second));
           confirmed.add(child);
         }
       } else if (const ['brother', 'sister', 'sibling'].contains(t)) {
@@ -61,11 +62,16 @@ class FamilyStructure {
         ancestorLinks.add((a, b));
       }
     }
+    spousePairs.addAll(explicitPairs);
     for (final entry in roles.entries) {
       if (entry.value.length == 2 &&
           entry.value.contains('father') &&
           entry.value.contains('mother')) {
-        confirmed.add(entry.key);
+        final pair = parents[entry.key];
+        if (pair != null && pair.length == 2) {
+          confirmed.add(entry.key);
+          spousePairs.add(pairKey(pair.toList()));
+        }
       }
     }
     for (final recorded in parents.values) {
@@ -99,6 +105,7 @@ class FamilyStructure {
       partners = <int, Set<int>>{};
   final groups = <String, FamilyParentGroup>{};
   final explicitPairs = <String>{};
+  final spousePairs = <String>{};
   final known = <int>{};
   final connections = <int, Set<int>>{};
   Set<int> visible(Set<int> expanded,

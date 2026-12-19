@@ -27,6 +27,32 @@ public final class FamilyParentagePolicy {
     for(var group:parents.values())if(group.size()==2){var father=group.stream().filter(r->r.getType().equalsIgnoreCase("Father")).toList();var mother=group.stream().filter(r->r.getType().equalsIgnoreCase("Mother")).toList();if(father.size()==1&&mother.size()==1)pair(partners,father.getFirst().getRelatedUserId(),mother.getFirst().getRelatedUserId());}
     for(var entry:partners.entrySet()){entry.getValue().retainAll(known);entry.getValue().remove(entry.getKey());}return partners;
   }
+  public static Map<Long,Long> displayParents(long owner,List<RelationshipEntity> rows) {
+    var candidates = allOptions(owner,rows);
+    Map<Long,Long> spouses = new HashMap<>();
+    Set<Long> hasParentRecord = new HashSet<>();
+    for (var row : rows) {
+      long primary = anchor(owner,row);
+      if (parent(row.getType())) hasParentRecord.add(primary);
+      if (Set.of("wife","husband","spouse").contains(row.getType().toLowerCase(Locale.ROOT))) {
+        spouses.put(primary,row.getRelatedUserId());
+        spouses.put(row.getRelatedUserId(),primary);
+      }
+    }
+    Map<Long,Long> result = new HashMap<>();
+    for (var row : rows) {
+      if (!child(row.getType()) || row.getCoParentUserId()!=null || row.isOtherParentUnknown()
+          || hasParentRecord.contains(row.getRelatedUserId())) continue;
+      long primary = anchor(owner,row);
+      Long spouse = spouses.get(primary);
+      if (spouse!=null && !spouse.equals(row.getRelatedUserId())
+          && candidates.getOrDefault(primary,Set.of()).size()==1) {
+        result.put(row.getRelatedUserId(),spouse);
+      }
+    }
+    return result;
+  }
+
   public static Long choose(long owner,long primary,long child,Long requested,Boolean unknown,List<RelationshipEntity> rows){
     var candidates=options(owner,primary,rows);candidates.remove(child);
     if(Boolean.TRUE.equals(unknown)){if(requested!=null)throw bad("Choose an other parent or mark the parent as unspecified, not both.");return null;}

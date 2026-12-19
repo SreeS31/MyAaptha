@@ -5,6 +5,17 @@ import java.util.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.server.ResponseStatusException;
 class FamilyParentagePolicyTest {
+ @Test void childrenAddedBeforeSpousesUseOnlyTheUniquePairForDisplay(){
+   var older=row(4,"Son",null,null);
+   var unknown=row(5,"Daughter",null,null);
+   unknown.setOtherParentUnknown(true);
+   var rows=new ArrayList<>(List.of(older,unknown,row(2,"Wife",null,null),
+       row(6,"Brother",null,null),row(7,"Husband",6L,null),row(8,"Daughter",6L,null)));
+   assertEquals(Map.of(4L,2L,8L,7L),FamilyParentagePolicy.displayParents(1,rows));
+   assertNull(older.getCoParentUserId());
+   rows.add(row(3,"Wife",null,null));
+   assertEquals(Map.of(8L,7L),FamilyParentagePolicy.displayParents(1,rows));
+ }
  private RelationshipEntity row(long person,String type,Long anchor,Long co){var r=new RelationshipEntity();r.setOwnerUserId(1L);r.setRelatedUserId(person);r.setType(type);r.setRelativeToUserId(anchor);r.setCoParentUserId(co);return r;}
  @Test void multiplePartnersRequireAnExplicitChoiceAndNeverGuessByGender(){
   var rows=List.of(row(2,"Wife",null,null),row(3,"Wife",null,null));

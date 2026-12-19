@@ -3,6 +3,12 @@ import {familyTopology,familyVisible,layoutFamily,familyPath,type FamilyPerson} 
 import type {NetworkRelationship} from '../app/lib/api';
 function row(id:number,type:string,anchor?:number,co?:number):NetworkRelationship{return {id,type,relativeToUserId:anchor,coParentUserId:co,visibilityScope:'RELATIVES',person:{id,displayName:`Person ${id}`,accountStatus:'MANAGED'}};}
 function people(rows:NetworkRelationship[]):FamilyPerson[]{return [{id:1,name:'You',self:true},...rows.map(r=>({id:r.person.id,name:r.person.displayName,relationship:r}))];}
+test('legacy children share the owner couple junction without changing saved parents',()=>{
+ const rows=[row(2,'Wife'),{...row(4,'Son'),displayCoParentUserId:2},{...row(5,'Daughter'),displayCoParentUserId:2}];
+ const top=familyTopology(people(rows),rows,1);
+ expect(top.groups.find(g=>g.key==='1:2')?.children).toEqual([4,5]);
+ expect(rows[1].coParentUserId).toBeUndefined();
+});
 test('parents connect to all four children and each sibling spouse stays in its household',()=>{
  const rows=[row(2,'Father'),row(3,'Mother'),row(4,'Brother'),row(5,'Brother'),row(6,'Sister'),row(7,'Wife'),row(8,'Wife',4),row(9,'Wife',5),row(10,'Husband',6),row(11,'Son',undefined,7),row(12,'Daughter',undefined,7)];
  const nodes=people(rows),top=familyTopology(nodes,rows,1),visible=familyVisible(top,1,new Set([1,2,3])),layout=layoutFamily(nodes,top,visible,1);

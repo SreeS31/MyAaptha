@@ -53,9 +53,11 @@ public class SharedRelationshipTrees {
     Map<Long,String> genders=new HashMap<>();
     for(int offset=0;offset<ids.size();offset+=500){var batch=ids.subList(offset,Math.min(ids.size(),offset+500));users.findAllById(batch).forEach(p->people.put(p.getId(),p));profiles.findAllById(batch).forEach(p->{if(p.getGender()!=null)genders.put(p.getUserId(),p.getGender());});}
     Set<Long> included=new HashSet<>(people.keySet());included.add(ownerId);List<Node> nodes=new ArrayList<>();
+    var displayParents = FamilyParentagePolicy.displayParents(ownerId,rows);
     for(var row:visible){var p=people.get(row.getRelatedUserId());if(p==null)continue;
       Long original=row.getRelativeToUserId()==null?ownerId:row.getRelativeToUserId();boolean anchorVisible=included.contains(original);
       Long co=row.getCoParentUserId();
+      if(co==null && anchorVisible)co=displayParents.get(row.getRelatedUserId());
       nodes.add(new Node(row.getId(),person(p,row.getRelatedGender()!=null?row.getRelatedGender():genders.get(p.getId())),row.getType(),row.getVisibilityScope(),anchorVisible?original:null,anchorVisible,co!=null&&included.contains(co)?co:null));
     }
     if(nodes.isEmpty())throw missing();

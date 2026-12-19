@@ -1,6 +1,6 @@
 import type {FamilyPerson, FamilyTopology} from './family-layout';
 type Hop = {id: number; step: string};
-/** Display-only kinship. Shared children never establish a marriage. */
+/** Display-only kinship. A unique father and mother share spouse labels in the diagram. */
 export function familyPerspective(topology: FamilyTopology, people: FamilyPerson[], reference: number) {
   const gender = new Map<number, string>(), links = new Map<number, Hop[]>();
   for (const person of people) {
@@ -19,7 +19,7 @@ export function familyPerspective(topology: FamilyTopology, people: FamilyPerson
   };
   for (const [child, parents] of topology.parents) for (const parent of parents) { link(child, parent, 'U'); link(parent, child, 'D'); }
   for (const edge of topology.ancestry) { link(edge.target, edge.source, 'UU'); link(edge.source, edge.target, 'DD'); }
-  for (const key of topology.explicitPartners) { const [a, b] = key.split(':').map(Number); link(a, b, 'S'); link(b, a, 'S'); }
+  for (const key of topology.spousePairs) { const [a, b] = key.split(':').map(Number); link(a, b, 'S'); link(b, a, 'S'); }
   for (const pair of topology.siblings) { link(pair.anchor, pair.person, 'B'); link(pair.person, pair.anchor, 'B'); }
   const choose = (id: number, male: string, female: string, neutral: string) => gender.get(id) === 'male' ? male : gender.get(id) === 'female' ? female : neutral;
   const great = (count: number, word: string) => count === 0 ? word : count > 3 ? `${count}× great-${word.toLowerCase()}` : `Great-${'great-'.repeat(count - 1)}${word.toLowerCase()}`;
@@ -77,8 +77,8 @@ export function familyPerspective(topology: FamilyTopology, people: FamilyPerson
     if (!labels.has(next.id)) labels.set(next.id, describe(hops));
   }
   for (const partner of topology.partners.get(reference) || []) {
-    const explicit = topology.explicitPartners.has([reference, partner].sort((a, b) => a - b).join(':'));
-    if (explicit) labels.set(partner, choose(partner, 'Husband', 'Wife', 'Spouse'));
+    const spouse = topology.spousePairs.has([reference, partner].sort((a, b) => a - b).join(':'));
+    if (spouse) labels.set(partner, choose(partner, 'Husband', 'Wife', 'Spouse'));
     else if (!bloodSeen.has(`${partner}:up`) && !bloodSeen.has(`${partner}:down`) && !bloodSeen.has(`${partner}:across`)) labels.set(partner, 'Co-parent');
   }
   labels.set(reference, people.find(person => person.id === reference)?.self ? 'You' : 'Selected person');

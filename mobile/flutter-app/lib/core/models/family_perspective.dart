@@ -1,7 +1,7 @@
 import 'family_structure.dart';
 import 'network_models.dart';
 
-/// View-only kinship; a shared child does not assert that two parents married.
+/// View-only kinship; a unique father and mother share spouse labels.
 Map<int, String> familyPerspective(List<Relationship> rows,
     {int reference = -1, int? selfId, String? selfGender}) {
   final family = FamilyStructure(rows, selfId: selfId),
@@ -32,7 +32,7 @@ Map<int, String> familyPerspective(List<Relationship> rows,
       link(parent, entry.key, 'D');
     }
   }
-  for (final key in family.explicitPairs) {
+  for (final key in family.spousePairs) {
     final ids = key.split(':').map(int.parse).toList();
     link(ids[0], ids[1], 'S');
     link(ids[1], ids[0], 'S');
@@ -176,9 +176,9 @@ Map<int, String> familyPerspective(List<Relationship> rows,
     }
   }
   for (final partner in family.partners[reference] ?? <int>{}) {
-    final explicit = family.explicitPairs
+    final spouse = family.spousePairs
         .contains(FamilyStructure.pairKey([reference, partner]));
-    if (explicit) {
+    if (spouse) {
       labels[partner] = choose(partner, 'Husband', 'Wife', 'Spouse');
     } else if (!['up', 'down', 'across']
         .any((phase) => bloodSeen.contains('$partner:$phase'))) {

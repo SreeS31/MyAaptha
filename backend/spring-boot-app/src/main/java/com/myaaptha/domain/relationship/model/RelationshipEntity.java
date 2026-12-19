@@ -57,6 +57,9 @@ public class RelationshipEntity {
   public void setRelatedGender(String value){relatedGender=value;}
 
   @Column(name="co_parent_user_id") private Long coParentUserId;
+  @Column(name="other_parent_unknown", nullable=false) private boolean otherParentUnknown;
+  public boolean isOtherParentUnknown(){return otherParentUnknown;}
+  public void setOtherParentUnknown(boolean value){otherParentUnknown=value;}
   public Long getCoParentUserId(){return coParentUserId;}
   public void setCoParentUserId(Long value){coParentUserId=value;}
 

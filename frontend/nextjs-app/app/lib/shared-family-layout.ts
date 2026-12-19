@@ -3,7 +3,7 @@ export {familyTopology,familyVisible};
 export type {FamilyPerson,FamilyTopology};
 export function sharedGenerations(topology:FamilyTopology,root:number){
  const levels=new Map<number,number>(),conflicts=new Set<string>(),links=new Map<number,{id:number;delta:number}[]>();
- const link=(a:number,b:number,delta:number)=>{if(!topology.known.has(a)||!topology.known.has(b))return;links.set(a,[...(links.get(a)||[]),{id:b,delta}]);links.set(b,[...(links.get(b)||[]),{id:a,delta:-delta}]);};
+ const link=(a:number,b:number,delta:number)=>{if(!topology.known.has(a)||!topology.known.has(b))return;if(!links.has(a))links.set(a,[]);if(!links.has(b))links.set(b,[]);links.get(a)!.push({id:b,delta});links.get(b)!.push({id:a,delta:-delta});};
  for(const [person,list] of topology.partners)for(const partner of list)if(person<partner)link(person,partner,0);
  for(const sibling of topology.siblings)link(sibling.anchor,sibling.person,0);
  for(const [child,list] of topology.parents)for(const parent of list)link(parent,child,1);

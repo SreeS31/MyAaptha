@@ -10,7 +10,7 @@ test('each selected person gets their own kinship labels without changing stored
  expect(mine.get(2)).toBe('Father');expect(mine.get(8)).toBe('Niece');
  expect(wife.get(1)).toBe('Husband');expect(wife.get(2)).toBe('Father-in-law');expect(wife.get(3)).toBe('Mother-in-law');expect(wife.get(4)).toBe('Brother-in-law');expect(wife.get(7)).toBe('Son');
  expect(child.get(1)).toBe('Father');expect(child.get(6)).toBe('Mother');expect(child.get(2)).toBe('Grandfather');expect(child.get(4)).toBe('Uncle');expect(child.get(8)).toBe('Cousin');
- expect(familyPerspective(top,people,2).get(3)).toBe('Co-parent');expect(top.explicitPartners.has('2:3')).toBe(false);expect(JSON.stringify(rows)).toBe(before);
+ expect(familyPerspective(top,people,2).get(3)).toBe('Wife');expect(familyPerspective(top,people,3).get(2)).toBe('Husband');expect(top.explicitPartners.has('2:3')).toBe(false);expect(JSON.stringify(rows)).toBe(before);
 });
 test('two spouses retain their own children and unknown parentage stays unknown',()=>{
  const rows=[row(2,'Wife'),row(3,'Wife'),row(4,'Son',undefined,2),row(5,'Daughter',undefined,3),row(6,'Son')],{people,top}=fixture(rows),labels=familyPerspective(top,people,2);

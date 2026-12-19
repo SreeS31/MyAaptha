@@ -13,7 +13,7 @@ async function mount(page:Page,distant=false){
 }
 test('selecting any person changes kinship labels and both parents have a heart',async({page},info)=>{
  const writes=await mount(page),graph=page.locator('.family-diagram'),wife=graph.locator('[data-family-person="5"]'),dad=graph.locator('[data-family-person="2"]'),mum=graph.locator('[data-family-person="3"]');
- await expect(dad.locator('.compact-relationship-label')).toHaveText('Father');await expect(graph.locator('[data-parent-pair="2:3"] .family-pair-heart')).toHaveText('Co-parents; marriage not recorded♥');
+ await expect(dad.locator('.compact-relationship-label')).toHaveText('Father');await expect(graph.locator('[data-parent-pair="2:3"] .family-pair-heart')).toHaveText('Partners♥');
  await wife.locator('article').focus();await wife.locator('article').press('Enter');
  await expect(wife).toHaveAttribute('data-family-reference','true');await expect(dad.locator('.compact-relationship-label')).toHaveText('Father-in-law');await expect(mum.locator('.compact-relationship-label')).toHaveText('Mother-in-law');
  await expect(graph.locator('[data-family-self] [data-self-relationship]')).toHaveText('Husband');
