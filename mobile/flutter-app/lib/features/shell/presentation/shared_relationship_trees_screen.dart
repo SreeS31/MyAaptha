@@ -7,6 +7,7 @@ import 'package:myaaptha_mobile/core/network/api_client.dart';
 import 'package:myaaptha_mobile/core/network/myaaptha_api.dart';
 import 'package:myaaptha_mobile/features/auth/data/session_refresher.dart';
 import 'shared_tree_relationship_form.dart';
+import 'tree_memories.dart';
 
 /// Uses only the server's audience-filtered projection, never private owner rows.
 class SharedRelationshipTreesScreen extends StatefulWidget {
@@ -186,6 +187,11 @@ class _SharedTreesState extends State<SharedRelationshipTreesScreen> {
                             }
                           : null,
                   onMessage: widget.onMessage,
+                  onMemory: tree?['canAddRelationships'] == true && viewerId != null
+                      ? (id, name) => Navigator.of(context).push(MaterialPageRoute(
+                          builder: (_) => TreeMemories(api: widget.api,
+                              personId: id, name: name, ownerId: tree!['owner']['id'])))
+                      : null,
                   viewerId: viewerId)
           ])),
         if (next != null)
@@ -202,11 +208,13 @@ class SharedFamilyGraph extends StatefulWidget {
       this.onMessage,
       this.viewerId,
       this.onAdd,
+      this.onMemory,
       this.labelLanguage = 'en'});
   final String labelLanguage;
   final Map<String, dynamic> tree;
   final int? viewerId;
   final ValueChanged<int>? onAdd;
+  final void Function(int, String)? onMemory;
   final void Function(Map<String, dynamic>, int)? onMessage;
   @override
   State<SharedFamilyGraph> createState() => _SharedGraphState();
@@ -328,7 +336,7 @@ class _SharedGraphState extends State<SharedFamilyGraph> {
                                     onTap: () => showModalBottomSheet<void>(
                                         context: context,
                                         showDragHandle: true,
-                                        builder: (c) => SafeArea(
+                                        builder: (c) => SafeArea(child: SingleChildScrollView(
                                             child: Padding(
                                                 padding:
                                                     const EdgeInsets.all(20),
@@ -362,6 +370,14 @@ class _SharedGraphState extends State<SharedFamilyGraph> {
                                                           : 'Not joined yet'),
                                                       const Text(
                                                           'Contact details are private.'),
+                                                      if (widget.onMemory != null)
+                                                        OutlinedButton(
+                                                          onPressed: () {
+                                                            Navigator.pop(c);
+                                                            widget.onMemory!(entry.key, entry.value['displayName']);
+                                                          },
+                                                          child: const Text('+ Memory'),
+                                                        ),
                                                       if (widget.onAdd != null)
                                                         FilledButton(
                                                           onPressed: () {
@@ -406,7 +422,7 @@ class _SharedGraphState extends State<SharedFamilyGraph> {
                                                             },
                                                             child: const Text(
                                                                 'Message'))
-                                                    ])))),
+                                                    ]))))),
                                     child: Padding(
                                         padding: const EdgeInsets.all(8),
                                         child: Column(children: [

@@ -24,6 +24,7 @@ class _SharedAddState extends State<SharedTreeRelationshipForm> {
   late int anchor = widget.anchorId ?? widget.viewerId;
   String type = '',
       identity = 'ACCOUNT',
+      contactPrivacy = 'PRIVATE',
       category = 'OTHER',
       gender = '',
       scope = 'FRIENDS_RELATIVES',
@@ -106,6 +107,7 @@ class _SharedAddState extends State<SharedTreeRelationshipForm> {
         'relativeToUserId': anchor,
         'visibilityScope': scope,
         'identityType': identity,
+        if (identity == 'ACCOUNT') 'invitationOnly': contactPrivacy == 'INVITE',
         if (identity == 'MANAGED') 'managedCategory': category,
         if (phone.text.trim().isNotEmpty && identity == 'ACCOUNT')
           'phoneNumber': phone.text.trim(),
@@ -261,6 +263,10 @@ class _SharedAddState extends State<SharedTreeRelationshipForm> {
                                           .hasMatch(v.trim())
                                   ? 'Enter a valid email'
                                   : null),
+                          select('Phone and email', contactPrivacy, {
+                            'PRIVATE': 'Private - only me',
+                            'INVITE': 'Matching and invitation only',
+                          }, (value) => contactPrivacy = value),
                           const Text(
                               'Enter a mobile number or email to link an existing account or invite someone.')
                         ],

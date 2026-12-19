@@ -31,6 +31,27 @@ Future<void> choose(WidgetTester tester, String label, String value) async {
 }
 
 void main() {
+  testWidgets('an account can be linked without retaining contact details', (tester) async {
+    Map<String, dynamic>? saved;
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: Builder(
+      builder: (context) => TextButton(
+        onPressed: () => showDialog<void>(context: context,
+          builder: (_) => SharedTreeRelationshipForm(tree: tree, viewerId: 88,
+            onSave: (body) async { saved = body; })),
+        child: const Text('Open')),
+    ))));
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    await choose(tester, 'Relationship', 'Mother');
+    await tester.enterText(find.byType(TextFormField).first, 'Mother name');
+    await tester.enterText(find.byType(TextFormField).last, 'parent@example.test');
+    expect(find.text('Private - only me'), findsOneWidget);
+    await choose(tester, 'Phone and email', 'Matching and invitation only');
+    await tester.tap(find.widgetWithText(FilledButton, 'Add relationship'));
+    await tester.pumpAndSettle();
+    expect(saved?['invitationOnly'], true);
+    expect(saved?['email'], 'parent@example.test');
+  });
   testWidgets(
       'API parent options include inferred partners without explicit spouse edges',
       (tester) async {

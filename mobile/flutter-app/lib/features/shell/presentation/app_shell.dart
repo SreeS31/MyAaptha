@@ -3,6 +3,7 @@ import 'package:myaaptha_mobile/core/models/date_display.dart';
 import 'private_sharing_screen.dart';
 import 'structured_profile_field.dart';
 import 'shared_relationship_trees_screen.dart';
+import 'tree_memories.dart';
 import '../../../core/models/family_explorer.dart';
 import '../../../core/models/mother_tongues.dart';
 import 'relationship_edit_sheet.dart';
@@ -2585,7 +2586,22 @@ class _FamilyTreeViewState extends State<_FamilyTreeView> {
                       Positioned(
                           left: layout.positions[-1]!.dx,
                           top: layout.positions[-1]!.dy,
-                          child: GestureDetector(onTap:()=>setState(()=>referencePerson=-1),child:_SelfTreeNode(profile:widget.profile,displayRelation:labels[-1])))
+                          child: Stack(children: [
+                            GestureDetector(onTap:()=>setState(()=>referencePerson=-1),child:_SelfTreeNode(profile:widget.profile,displayRelation:labels[-1])),
+                            if (selfId != null)
+                              Positioned(right: 0, top: 0, child: IconButton(
+                                tooltip: '+ Memory',
+                                color: Colors.white,
+                                icon: const Icon(Icons.photo_album_outlined),
+                                onPressed: () {
+                                  final name = [widget.profile?.value('firstName'), widget.profile?.value('surname')]
+                                      .whereType<String>().join(' ').trim();
+                                  Navigator.of(context).push(MaterialPageRoute(builder: (_) =>
+                                      TreeMemories(api: widget.api, personId: selfId!,
+                                          name: name.isEmpty ? 'Me' : name)));
+                                },
+                              )),
+                          ]))
                     ]))),
             if(latest!=null&&!layout.positions.containsKey(latest.person.id)) Positioned(top:12,left:12,right:12,child:Align(alignment:Alignment.topLeft,child:Material(color:Colors.white,borderRadius:BorderRadius.circular(10),child:TextButton.icon(onPressed:()=>setState((){focusedPerson=latest.person.id;lastTreeSize=null;}),icon:const Icon(Icons.person_search_outlined),label:Text('Show latest addition: ${latest.person.displayName}',overflow:TextOverflow.ellipsis))))),
             Positioned(
@@ -3067,6 +3083,17 @@ class RelationshipTile extends StatelessWidget {
                             ? _startCall(context, 'VIDEO')
                             : _showCommunicationUnavailable(context)),
                     const Divider(height: 22),
+                    _ConnectAction(
+                        icon: Icons.photo_album_outlined,
+                        label: '+ Memory',
+                        color: AppTheme.primary,
+                        onTap: () {
+                          final navigator = Navigator.of(context);
+                          navigator.pop();
+                          navigator.push(MaterialPageRoute(builder: (_) => TreeMemories(
+                              api: api, personId: relationship.person.id,
+                              name: relationship.person.displayName)));
+                        }),
                     _ConnectAction(
                         icon: Icons.person_add_alt_1_rounded,
                         label: 'Add relationship to this person',

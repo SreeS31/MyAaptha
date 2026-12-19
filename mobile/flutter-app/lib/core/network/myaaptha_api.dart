@@ -335,6 +335,24 @@ class MyAapthaApi {
       Map<String, dynamic>.from(await _json(_client.post(
               '/api/social/stories/$id/view', const {}, bearerToken: _token))
           as Map);
+  Future<List<Map<String, dynamic>>> personMemories(int personId) async {
+    final profile = await _json(_client.get('/api/people/$personId/profile',
+        bearerToken: _token)) as Map;
+    return (profile['memories'] as List).cast<Map<String, dynamic>>();
+  }
+
+  Future<Map<String, dynamic>> savePersonMemory(int personId, String note,
+      {int? treeOwnerId, Uint8List? bytes, String? fileName}) async {
+    final response = await _json(_client.postMultipart(
+        '/api/people/$personId/memories',
+        {
+          if (treeOwnerId != null) 'treeOwnerId': '$treeOwnerId',
+          if (note.trim().isNotEmpty) 'note': note.trim(),
+        },
+        bearerToken: _token, fileBytes: bytes, fileName: fileName));
+    return Map<String, dynamic>.from(response as Map);
+  }
+
   Future<void> createSocialPost(String caption, String audience,
           {int? circleId, Uint8List? bytes, String? fileName}) async =>
       _json(_client.postMultipart(
