@@ -1,0 +1,29 @@
+.page{max-width:920px;margin:1rem auto;color:#163344;line-height:1.5}
+.header,.row,.consent{display:flex;align-items:center;gap:12px}
+.header{justify-content:space-between;margin-bottom:18px}
+.header h1,.welcome h2{margin:0;letter-spacing:-.03em;font-size:clamp(1.45rem,3vw,2rem)}
+.header span,.page footer,.compose small,.welcome p{color:#476075}
+.page button{border:1px solid #bad2d7;background:white;color:#174c56;padding:10px 14px;border-radius:12px;cursor:pointer;font:inherit}
+.page button:disabled{cursor:default;opacity:.68}
+.page button:enabled:hover{border-color:#167572;background:#effbf9}
+.panel{border:1px solid #d1e1e5;border-radius:22px;overflow:hidden;background:white;box-shadow:0 8px 30px #13334409}
+.welcome,.log,.compose{padding:clamp(14px,3vw,30px)}
+.welcome{background:linear-gradient(145deg,#e5f7f2,#f4f6ff)}
+.welcome p{margin:.35rem 0 1rem}
+.topics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:10px}
+.topics button{text-align:left;font-size:.91rem;line-height:1.45;color:#365268}
+.topics strong,.log strong{display:block;color:#116462;margin-bottom:4px}
+.log{max-height:48dvh;overflow:auto;overscroll-behavior:contain;background:#f6f9fc}
+.log>div{width:fit-content;max-width:88%;border-radius:16px;padding:12px 16px;margin-bottom:14px;overflow-wrap:anywhere}
+.user{margin-left:auto;background:#dcf5ec}
+.assistant{background:white;border:1px solid #dce6eb}
+.log p{white-space:pre-wrap;margin:0}
+.compose{display:grid;gap:12px;border-top:1px solid #dde8ed}
+.compose p{margin:0}
+.consent{font-size:.93rem;cursor:pointer}
+.consent input{flex:none;width:20px;height:20px;accent-color:#12605f}
+.row textarea{flex:1;min-width:0;padding:12px;font:inherit;border:1px solid #9cbac1;border-radius:12px;resize:vertical}
+.row button,.row button:enabled:hover{background:#125b61;color:white;padding:13px 20px}
+.page footer{margin:14px 4px;font-size:.88rem}
+.page a{text-decoration:underline;color:#075c68}
+@media(max-width:560px){.topics{grid-template-columns:repeat(2,minmax(0,1fr))}.topics button{font-size:.82rem;padding:9px}.row button{padding:10px}.header button{font-size:.88rem}}

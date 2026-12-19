@@ -26,6 +26,7 @@ const paths:Record<string,string>={
  '/messages':'M3 3h18v14H8l-5 4V3Zm4 5h10M7 12h7',
  '/online-feed':'M4 16v5h5M4 11a10 10 0 0 1 10 10M4 4a17 17 0 0 1 17 17',
  '/contacts':'M4 21v-3a6 6 0 0 1 12 0v3M10 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM18 4a4 4 0 0 1 0 7M19 15a5 5 0 0 1 3 5',
+ '/myaaptha-ai':'M21 11a9 9 0 0 1-9 9H3l2-4a9 9 0 1 1 16-5ZM12 6l1.5 3.5L17 11l-3.5 1.5L12 16l-1.5-3.5L7 11l3.5-1.5Z',
  '/help':'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM9 8a3 3 0 1 1 4 3c-1 .5-1 1-1 3M12 17h.01',
  '/settings':'M3 6h7M14 6h7M10 3v6M3 12h13M20 12h1M16 9v6M3 18h3M10 18h11M6 15v6',
  '/menu-comparison':'M3 7h18l-4-4M21 17H3l4 4',

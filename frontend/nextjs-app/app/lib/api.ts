@@ -185,7 +185,7 @@ async function request<T>(path: string, init?: RequestOptions): Promise<T> {
 
   let response: Response;
   const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), path==='/api/finance/statements/preview'?90000:12000);
+  const timeout = window.setTimeout(() => controller.abort(), path==='/api/finance/statements/preview'?90000:path==='/api/ai/companion'?30000:12000);
   if (init?.signal) init.signal.addEventListener('abort', () => controller.abort(), { once: true });
   try {
     response = await fetch(`${API_BASE_URL}${path}`, { ...init, headers, credentials:'include', signal: controller.signal });

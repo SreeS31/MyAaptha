@@ -80,6 +80,10 @@ export const primaryNavigation:WorkspaceSection[] = [
         "href": "/health"
       },
       {
+        "label": "MyAaptha AI",
+        "href": "/myaaptha-ai"
+      },
+      {
         "label": "Finance",
         "href": "/finance"
       },
