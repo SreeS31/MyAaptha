@@ -1,5 +1,6 @@
 'use client';
-import {useCallback,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,type CSSProperties,type ReactNode} from 'react';
+import {useFamilyZoom} from './useFamilyZoom';
+import {useEffect,useId,useLayoutEffect,useMemo,useRef,useState,type CSSProperties,type ReactNode} from 'react';
 import {familyTopology,familyVisible,layoutFamily,type FamilyPerson} from '../lib/family-layout';
 import type {NetworkRelationship} from '../lib/api';
 import './family-diagram.css';
@@ -46,58 +47,7 @@ export default function FamilyDiagram({people,relationships,root,selfUserId,view
  const visible=useMemo(()=>familyVisible(topology,root,expanded,showAll,focus,showRecent?recent:[]),[topology,root,expanded,showAll,focus,showRecent,recent]);
  const layout=useMemo(()=>layoutFamily(people,topology,visible,root,view==='compact'),[people,topology,visible,root,view]);
  useLayoutEffect(()=>{const frame=requestAnimationFrame(()=>{const el=viewport.current;if(!el)return;const next=matchMedia('(max-width:760px)').matches ? .85 : Math.max(.9,Math.min(1,(el.clientWidth-40)/layout.width,(el.clientHeight-40)/layout.height));setZoom(next);});return()=>cancelAnimationFrame(frame);},[fitRequest,view]);
- const zoomValue=useRef(zoom);
- const renderedZoom=useRef(zoom);
- const canvas=useRef<HTMLDivElement>(null);
- const zoomAnchor=useRef<{x:number;y:number;sceneX:number;sceneY:number}|null>(null);
- useLayoutEffect(()=>{
-  zoomValue.current=zoom;
-  renderedZoom.current=zoom;
-  const el=viewport.current;
-  const anchor=zoomAnchor.current;
-  zoomAnchor.current=null;
-  if(el&&canvas.current&&anchor){
-   const view=el.getBoundingClientRect(),scene=canvas.current.getBoundingClientRect();
-   el.scrollTo({
-    left:el.scrollLeft+scene.left-view.left+anchor.sceneX*zoom-anchor.x,
-    top:el.scrollTop+scene.top-view.top+anchor.sceneY*zoom-anchor.y,
-    behavior:'instant',
-   });
-   return;
-  }
-  const frame=requestAnimationFrame(()=>{
-   const el=viewport.current,point=layout.positions.get(focus);
-   if(el&&point)el.scrollTo({left:Math.max(0,(point.x+layout.nodeWidth/2)*zoom-el.clientWidth/2),top:Math.max(0,(point.y+layout.nodeHeight/2)*zoom-el.clientHeight*.55),behavior:'auto'});
-  });
-  return()=>cancelAnimationFrame(frame);
- },[layout,focus,zoom]);
- const zoomAt=useCallback((next:number,pointer?:{x:number;y:number})=>{
-  const el=viewport.current;
-  if(!el||!canvas.current)return;
-  const old=zoomValue.current,value=Math.max(.08,Math.min(1.5,next));
-  if(old===value)return;
-  const view=el.getBoundingClientRect(),scene=canvas.current.getBoundingClientRect();
-  const x=pointer?.x??el.clientLeft+el.clientWidth/2,y=pointer?.y??el.clientTop+el.clientHeight/2;
-  zoomAnchor.current=value===renderedZoom.current?null:{
-   x,y,sceneX:(x+view.left-scene.left)/renderedZoom.current,sceneY:(y+view.top-scene.top)/renderedZoom.current,
-  };
-  zoomValue.current=value;
-  setZoom(value);
- },[]);
- useEffect(()=>{
-  const el=viewport.current;
-  if(!el)return;
-  const onWheel=(event:WheelEvent)=>{
-   if(!event.ctrlKey&&!event.metaKey)return;
-   if(event.target instanceof Element&&event.target.closest('input,select,textarea'))return;
-   event.preventDefault();
-   const bounds=el.getBoundingClientRect();
-   const unit=event.deltaMode===1?16:event.deltaMode===2?el.clientHeight:1;
-   zoomAt(zoomValue.current*Math.exp(-event.deltaY*unit*.002),{x:event.clientX-bounds.left,y:event.clientY-bounds.top});
-  };
-  el.addEventListener('wheel',onWheel,{passive:false});
-  return()=>el.removeEventListener('wheel',onWheel);
- },[zoomAt]);
+ const {canvas,zoomAt,zoomValue}=useFamilyZoom(viewport,layout,focus,zoom,setZoom,.08,1.5,.55);
  function reveal(id:number){setFocus(id);requestAnimationFrame(()=>viewport.current?.scrollIntoView({block:'center',behavior:'auto'}));}
  const latestRow=relationships.reduce<NetworkRelationship|undefined>((latest,row)=>!latest||row.id>latest.id?row:latest,undefined),latest=people.find(person=>person.id===latestRow?.person.id);
  const centers=(ids:number[])=>ids.map(id=>layout.positions.get(id)).filter((p):p is {x:number;y:number}=>!!p).map(p=>({x:p.x+layout.nodeWidth/2,y:p.y+layout.nodeHeight}));

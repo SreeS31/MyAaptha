@@ -6,7 +6,7 @@ import './family-diagram.css';
 import MotherTongueSelect from '../components/MotherTongueSelect';
 import {localizedFamilyLabels,useFamilyLabelLanguage} from '../lib/localized-family-labels';
 import {familyPerspective} from '../lib/family-perspective';
-import {pointerZoom} from '../lib/family-explorer';
+import {useFamilyZoom} from './useFamilyZoom';
 import {FamilySearch,useFamilySearch} from './FamilySearch';
 import type {FamilySearchDetail} from '../lib/family-search';
 export default function SharedFamilyDiagram({people,relationships,root,selfUserId,view,expandAllToken,revealRequest,renderPerson}:{people:FamilyPerson[];relationships:NetworkRelationship[];root:number;selfUserId?:number;view:string;expandAllToken:number;revealRequest?:{personId:number;token:number};renderPerson:(person:FamilyPerson)=>ReactNode}){
@@ -28,10 +28,7 @@ export default function SharedFamilyDiagram({people,relationships,root,selfUserI
  const visible=useMemo(()=>familyVisible(topology,root,expanded,showAll,focus,showRecent?recent:[]),[topology,root,expanded,showAll,focus,showRecent,recent]);
  const layout=useMemo(()=>layoutFamily(people,topology,visible,root,view==='compact'),[people,topology,visible,root,view]);
  useLayoutEffect(()=>{const frame=requestAnimationFrame(()=>{const el=viewport.current;if(!el)return;const next=matchMedia('(max-width:760px)').matches ? .85 : Math.max(.9,Math.min(1,(el.clientWidth-40)/layout.width,(el.clientHeight-40)/layout.height));setZoom(next);});return()=>cancelAnimationFrame(frame);},[fitRequest,view]);
- const zoomValue=useRef(zoom),zoomAnchor=useRef<{left:number;top:number}|null>(null);
- useLayoutEffect(()=>{zoomValue.current=zoom;const el=viewport.current;if(el&&zoomAnchor.current){el.scrollTo(zoomAnchor.current);zoomAnchor.current=null;return;}const frame=requestAnimationFrame(()=>{const el=viewport.current,point=layout.positions.get(focus);if(el&&point)el.scrollTo({left:Math.max(0,(point.x+layout.nodeWidth/2)*zoom-el.clientWidth/2),top:Math.max(0,(point.y+layout.nodeHeight/2)*zoom-el.clientHeight/2)});});return()=>cancelAnimationFrame(frame);},[layout,focus,zoom]);
- function zoomAt(next:number,x?:number,y?:number){const el=viewport.current;if(!el)return;const old=zoomValue.current,value=Math.max(.001,Math.min(2.5,next)),px=x??el.clientWidth/2,py=y??el.clientHeight/2,scroll=zoomAnchor.current||{left:el.scrollLeft,top:el.scrollTop},oldOffset=Math.max(0,(el.clientWidth-layout.width*old)/2),nextOffset=Math.max(0,(el.clientWidth-layout.width*value)/2);zoomAnchor.current=pointerZoom(old,value,scroll,{x:px,y:py},oldOffset,nextOffset);zoomValue.current=value;setZoom(value);}
- useEffect(()=>{const el=viewport.current;if(!el)return;const wheel=(event:WheelEvent)=>{if(!event.ctrlKey&&!event.metaKey)return;if((event.target as Element).closest('input,select,textarea'))return;event.preventDefault();const bounds=el.getBoundingClientRect();zoomAt(zoomValue.current*Math.exp(-event.deltaY*.002),event.clientX-bounds.left,event.clientY-bounds.top);};el.addEventListener('wheel',wheel,{passive:false});return()=>el.removeEventListener('wheel',wheel);},[layout.width]);
+ const {canvas,zoomAt,zoomValue}=useFamilyZoom(viewport,layout,focus,zoom,setZoom,.001,2.5,.5);
  function selectReference(id:number){setReference(id);setFocus(id);}
  function reveal(id:number){setFocus(id);requestAnimationFrame(()=>viewport.current?.scrollIntoView({block:'center',behavior:'auto'}));}
  const latestRow=relationships.reduce<NetworkRelationship|undefined>((latest,row)=>!latest||row.id>latest.id?row:latest,undefined),latest=people.find(person=>person.id===latestRow?.person.id);
@@ -55,8 +52,8 @@ export default function SharedFamilyDiagram({people,relationships,root,selfUserI
   {!!familyGroups.length&&<details className="family-parent-families"><summary>Parent families ({familyGroups.length})</summary><ul>{familyGroups.map(group=><li key={group.key} style={{borderColor:group.parents.length===1?'#65758a':familyColor(group.key)}}>{group.parents.map(nameOf).join(' + ')}{group.parents.length===1?' + parent not specified':''}<span>{group.children.length} {group.children.length===1?'child':'children'}</span></li>)}</ul></details>}
   {!!parentReview.length&&<details className="family-parent-families"><summary>Review parent pairs ({parentReview.length})</summary><p>A sibling link alone does not choose a mother in a multi-partner family.</p><div>{parentReview.map(s=><button type="button" key={s.person} onClick={()=>reveal(s.person)}>{nameOf(s.person)}</button>)}</div></details>}
   {layout.issues&&<p role="status">Some parent links need review. No people have been removed.</p>}
-  <div ref={viewport} className="family-diagram-viewport" aria-label="Family tree canvas" tabIndex={0}>
-   <div style={{width:layout.width*zoom,height:layout.height*zoom,position:'relative',margin:'0 auto'}}><div className="family-graph-canvas" style={{width:layout.width,height:layout.height,transform:`scale(${zoom})`,transformOrigin:'top left'}}>
+  <div ref={viewport} style={{overflowAnchor:'none'}} className="family-diagram-viewport" aria-label="Family tree canvas" tabIndex={0}>
+   <div style={{width:layout.width*zoom,height:layout.height*zoom,position:'relative',margin:'0 auto'}}><div ref={canvas} className="family-graph-canvas" style={{width:layout.width,height:layout.height,transform:`scale(${zoom})`,transformOrigin:'top left'}}>
     <svg className="family-graph-edges" width={layout.width} height={layout.height} aria-hidden="true"><defs><marker id={marker} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z"/></marker></defs>{pairLines}
     {layout.groups.flatMap(group=>{const sources=centers(group.parents);if(!sources.length)return [];const port=group.parents.length===2?pairPorts.get(group.key):undefined;const source=port||{x:sources.reduce((n,p)=>n+p.x,0)/sources.length,y:Math.max(...sources.map(p=>p.y))+24+Math.max(0,...group.parents.map(id=>topology.partners.get(id)?.size||0))*18};
      const rows=new Map<number,number[]>();for(const id of group.children){const y=layout.positions.get(id)!.y,list=rows.get(y)||[];list.push(id);rows.set(y,list);}

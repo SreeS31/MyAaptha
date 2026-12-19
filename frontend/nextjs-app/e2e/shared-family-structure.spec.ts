@@ -21,6 +21,17 @@ test('shared family restores wife, spouse hearts, fixed generations and working 
  await expect(graph.locator('[data-parent-group="5:88"]')).toHaveAttribute('data-children','13');
  const slider=graph.getByRole('slider');const old=Number(await slider.inputValue());await graph.getByRole('button',{name:'Zoom in',exact:true}).click();await expect.poll(async()=>Number(await slider.inputValue())).toBeGreaterThan(old);const bigger=Number(await slider.inputValue());await graph.getByRole('button',{name:'Zoom out',exact:true}).click();await expect.poll(async()=>Number(await slider.inputValue())).toBeLessThan(bigger);
  await graph.getByRole('button',{name:'100%',exact:true}).click();await expect(slider).toHaveValue('1');
+ const viewport=graph.locator('.family-diagram-viewport');
+ const wheel=(ctrlKey:boolean)=>viewport.evaluate((el,ctrlKey)=>{
+  const box=el.getBoundingClientRect();
+  return el.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,ctrlKey,
+   deltaMode:1,deltaY:-6,clientX:box.left+el.clientWidth*.4,clientY:box.top+el.clientHeight*.4}));
+ },ctrlKey);
+ expect(await wheel(false)).toBe(true);
+ await expect(slider).toHaveValue('1');
+ expect(await wheel(true)).toBe(false);
+ await expect.poll(async()=>Number(await slider.inputValue())).toBeCloseTo(Math.exp(6*16*.002),2);
+ await graph.getByRole('button',{name:'100%',exact:true}).click();
  for(const mode of ['Compact','Heritage','Modern']){await shared.getByRole('group',{name:'Shared family display'}).getByRole('button',{name:mode,exact:true}).click();await expect.poll(async()=>graph.locator('.shared-family-person').evaluateAll(elements=>new Set(elements.map(e=>(e as HTMLElement).offsetHeight)).size)).toBe(1);for(const id of [5,88,7,8])expect(await generation(id)).toBe('0');}
  const positions=await graph.locator('[data-family-person]').evaluateAll(nodes=>nodes.map(n=>[n.getAttribute('data-family-person'),n.getAttribute('style'),n.getAttribute('data-generation')]));
  const keyword=graph.getByRole('searchbox',{name:'Search tree keywords'});await keyword.fill('gender:female');

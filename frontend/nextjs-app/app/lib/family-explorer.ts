@@ -21,4 +21,6 @@ export function missingFamilyDetails(person:FamilyPerson,detail:FamilySearchDeta
  if(!detail.occupation?.trim())fields.push('Profession');
  return fields;
 }
-export function pointerZoom(oldZoom:number,nextZoom:number,scroll:{left:number;top:number},pointer:{x:number;y:number},oldOffset=0,newOffset=0){return {left:Math.max(0,(scroll.left+pointer.x-oldOffset)*nextZoom/oldZoom+newOffset-pointer.x),top:Math.max(0,(scroll.top+pointer.y)*nextZoom/oldZoom-pointer.y)};}
+export function pointerZoom(zoom:number,anchor:{x:number;y:number;sceneX:number;sceneY:number},origin:{left:number;top:number}){
+ return {left:origin.left+anchor.sceneX*zoom-anchor.x,top:origin.top+anchor.sceneY*zoom-anchor.y};
+}
