@@ -1,6 +1,25 @@
 import {test,expect} from '@playwright/test';
 import {formatDate,formatTime,formatDateTime,formatMonth,formatPartialDate,formatReportPeriod} from '../app/lib/date-display';
 import {localDateInputValue} from '../app/lib/date-input';
+import {familyAge} from '../app/lib/family-search';
+
+test('birthday changes at local midnight even when UTC is still yesterday',()=>{
+  const midnight=new Date('2026-12-31T18:30:00Z');
+  midnight.getFullYear=()=>2027;
+  midnight.getMonth=()=>0;
+  midnight.getDate=()=>1;
+  expect(familyAge('2000-01-01',midnight)).toBe(27);
+  expect(familyAge('2000-01-02',midnight)).toBe(26);
+});
+test('calendar days have no invented time and remain fixed across report zones',()=>{
+  for(const timeZone of ['Pacific/Kiritimati','Pacific/Pago_Pago','Asia/Kolkata']){
+    expect(formatDateTime('2024-02-29',{timeZone})).toBe('29-02-2024');
+    expect(formatTime('2024-02-29',{timeZone})).toBe('');
+    expect(formatMonth('2026-12-31',{timeZone})).toBe('12-2026');
+  }
+  expect(formatReportPeriod('2026-12-31 to 2027-01-02')).toBe('31-12-2026 – 02-01-2027');
+  expect(formatReportPeriod('2026-12 – 2027-01')).toBe('12-2026 – 01-2027');
+});
 
 test('finance report periods preserve quarters and distinguish month ranges',()=>{
   expect(formatReportPeriod('2026-12 ? 2027-11')).toBe('12-2026 – 11-2027');

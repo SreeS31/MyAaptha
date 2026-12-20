@@ -4,7 +4,9 @@ const normalize=(s:string)=>s.normalize('NFKC').toLocaleLowerCase().replace(/\s+
 export function familyAge(birth?:string|null,today=new Date()){
  if(!birth||!/^\d{4}-\d{2}-\d{2}$/.test(birth))return undefined;
  const d=new Date(birth+'T00:00:00Z');if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==birth)return undefined;
- let age=today.getUTCFullYear()-d.getUTCFullYear();if(today.getUTCMonth()<d.getUTCMonth()||(today.getUTCMonth()===d.getUTCMonth()&&today.getUTCDate()<d.getUTCDate()))age--;
+ // The birthday is a calendar date. Compare it to the viewer's local day.
+ let age=today.getFullYear()-d.getUTCFullYear();
+ if(today.getMonth()<d.getUTCMonth()||(today.getMonth()===d.getUTCMonth()&&today.getDate()<d.getUTCDate()))age--;
  return age>=0&&age<=130?age:undefined;
 }
 /** Pure matching over already-authorised fields. Never changes the graph or infers missing data. */

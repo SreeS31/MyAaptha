@@ -22,13 +22,17 @@ String formatDate(Object? value) {
 }
 
 String formatTime(Object? value) {
+  if (value is String && RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value)) {
+    return '';
+  }
   final date = _displayDate(value);
   return date == null ? '' : '${_two(date.hour)}:${_two(date.minute)}';
 }
 
 String formatDateTime(Object? value) {
   final date = formatDate(value);
-  return date.isEmpty ? '' : '$date ${formatTime(value)}';
+  final time = formatTime(value);
+  return date.isEmpty || time.isEmpty ? date : '$date $time';
 }
 
 String formatMonth(Object? value) {
@@ -38,7 +42,10 @@ String formatMonth(Object? value) {
 
 String formatReportPeriod(Object? value) {
   final label = value?.toString() ?? '';
-  final range = RegExp(r'^(\d{4}-\d{2}) \? (\d{4}-\d{2})$').firstMatch(label);
+  final range = RegExp(
+    r'^(\d{4}-\d{2}(?:-\d{2})?)\s+(?:[?–—-]|to)\s+(\d{4}-\d{2}(?:-\d{2})?)$',
+    caseSensitive: false,
+  ).firstMatch(label);
   if (range != null) {
     return '${formatPartialDate(range[1]!)} – ${formatPartialDate(range[2]!)}';
   }

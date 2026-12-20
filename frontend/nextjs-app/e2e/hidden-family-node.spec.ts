@@ -14,6 +14,21 @@ async function mount(page:Page,url='/relationship-tree'){
   await route.fulfill({json:data});
  });await page.goto(url);return page.locator('.family-diagram');
 }
+test.describe('local birthday boundary',()=>{
+ test.use({timezoneId:'Asia/Kolkata'});
+ test('age search refreshes at Indian midnight without reloading',async({page})=>{
+  await page.clock.install({time:new Date('2026-12-31T18:25:00Z')});
+  const graph=await mount(page);
+  const search=graph.getByRole('searchbox',{name:'Search tree keywords'});
+  const person=graph.locator('[data-family-person="9"]');
+  await search.fill('age:66');
+  await expect(person).toHaveAttribute('data-search-match','true');
+  await page.clock.fastForward(6*60*1000);
+  await expect(person).not.toHaveAttribute('data-search-match','true');
+  await search.fill('age:67');
+  await expect(person).toHaveAttribute('data-search-match','true');
+ });
+});
 test('latest hidden addition and person links reveal collapsed branches',async({page})=>{
  const graph=await mount(page);for(const id of [7,9,10])await expect(graph.locator(`[data-family-person="${id}"]`)).toBeVisible();await page.reload();for(const id of [7,9,10])await expect(graph.locator(`[data-family-person="${id}"]`)).toBeVisible();await graph.getByRole('button',{name:'Focus my family',exact:true}).click();await expect(graph.locator('[data-family-person="10"]')).toBeVisible();await graph.getByRole('button',{name:'Show latest addition: Person 10',exact:true}).click();await expect(graph.locator('[data-family-person="10"]')).toBeVisible();
  await page.goto('/relationship-tree?person=7');await expect(graph.locator('[data-family-person="7"]')).toBeVisible();await expect(graph.locator('[data-parent-group="4:5"]')).toHaveAttribute('data-children','7');

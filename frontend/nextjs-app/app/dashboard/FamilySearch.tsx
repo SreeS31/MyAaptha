@@ -1,11 +1,27 @@
 'use client';
-import {useMemo,useState} from 'react';
+import {useEffect,useMemo,useState} from 'react';
 import type {FamilyPerson} from '../lib/family-layout';
 import {matchesFamilySearch,type FamilySearchDetail} from '../lib/family-search';
 import './family-search.css';
 export function useFamilySearch(people:FamilyPerson[],perspective:Map<number,string>,details:Map<number,FamilySearchDetail>,localized=perspective){
  const [query,setQuery]=useState(''),[selected,setSelected]=useState<number|null>(null);
- const matches=useMemo(()=>query.trim()?people.filter(p=>matchesFamilySearch({...p,perspectiveLabel:[perspective.get(p.id),localized.get(p.id)].filter(Boolean).join(' ')},query,details.get(p.id))):[],[people,perspective,query,details,localized]);
+ const [today,setToday]=useState(()=>new Date());
+ const active=!!query.trim();
+ useEffect(()=>{
+  if(!active)return;
+  let timer:number;
+  function refresh(){
+   window.clearTimeout(timer);
+   const now=new Date();
+   setToday(now);
+   const midnight=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
+   timer=window.setTimeout(refresh,midnight.getTime()-now.getTime()+50);
+  }
+  refresh();
+  document.addEventListener('visibilitychange',refresh);
+  return ()=>{window.clearTimeout(timer);document.removeEventListener('visibilitychange',refresh);};
+ },[active]);
+ const matches=useMemo(()=>query.trim()?people.filter(p=>matchesFamilySearch({...p,perspectiveLabel:[perspective.get(p.id),localized.get(p.id)].filter(Boolean).join(' ')},query,details.get(p.id),today)):[],[people,perspective,query,details,localized,today]);
  const ids=useMemo(()=>new Set(matches.map(p=>p.id)),[matches]);
  return {query,setQuery:(value:string)=>{setQuery(value);setSelected(null);},selected,setSelected,matches,ids};
 }

@@ -61,7 +61,7 @@ int? familyAge(String? birth, {DateTime? today}) {
   if (date == null || date.toIso8601String().substring(0, 10) != birth) {
     return null;
   }
-  final now = (today ?? DateTime.now()).toUtc();
+  final now = (today ?? DateTime.now()).toLocal();
   var years = now.year - date.year;
   if (now.month < date.month || (now.month == date.month && now.day < date.day)) {
     years--;
