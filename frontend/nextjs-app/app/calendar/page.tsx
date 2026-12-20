@@ -13,6 +13,14 @@ const localZone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Kolk
 const empty=(date:string):api.CalendarData=>({title:'',kind:'MEETING',date,time:'10:00',durationMinutes:60,zone:localZone(),yearly:false,details:'',location:'',personId:null,circleId:null,sourceKey:null});
 function focusDate(data:api.CalendarData){const original=new Date(data.date+'T12:00:00');if(!data.yearly)return original;const now=new Date(),make=(year:number)=>new Date(year,original.getMonth(),Math.min(original.getDate(),new Date(year,original.getMonth()+1,0).getDate()),12);let date=make(now.getFullYear());if(date<new Date(now.getFullYear(),now.getMonth(),now.getDate()))date=make(now.getFullYear()+1);return date;}
 export default function CalendarPage(){
+ useEffect(()=>{
+  const params=new URLSearchParams(window.location.search);
+  const value=params.get('day');
+  if(params.has('event')||!value||!/^\d{4}-\d{2}-\d{2}$/.test(value)||!formatDate(value))return;
+  const target=new Date(value+'T12:00:00');
+  setMonth(new Date(target.getFullYear(),target.getMonth(),1));
+  setDay(value);
+ },[]);
  const [month,setMonth]=useState(()=>new Date(new Date().getFullYear(),new Date().getMonth(),1)),[events,setEvents]=useState<api.CalendarEvent[]>([]),[suggestions,setSuggestions]=useState<api.CalendarSuggestion[]>([]),[options,setOptions]=useState<api.CalendarOptions>({people:[],circles:[]}),[loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[day,setDay]=useState('');
  const [editor,setEditor]=useState<{data:api.CalendarData;id?:string;version?:number}|null>(null),[greeting,setGreeting]=useState<{suggestion:api.CalendarSuggestion;recipient:string;message:string}|null>(null),[dialogError,setDialogError]=useState('');
  const dialog=useRef<HTMLDialogElement>(null),generation=useRef(0),calling=useMessagingCalls();
