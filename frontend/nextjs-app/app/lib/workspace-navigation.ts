@@ -60,6 +60,10 @@ export const primaryNavigation:WorkspaceSection[] = [
         "href": "/messages"
       },
       {
+        "label": "Introductions",
+        "href": "/introductions"
+      },
+      {
         "label": "My circles",
         "href": "/circles"
       },

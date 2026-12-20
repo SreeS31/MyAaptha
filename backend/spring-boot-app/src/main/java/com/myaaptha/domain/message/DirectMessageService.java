@@ -69,7 +69,15 @@ public class DirectMessageService {
     UserEntity recipient=assertConversationParticipant(senderId,recipientId);
     if(blocks.blockedEitherWay(senderId,recipientId))throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Messaging is unavailable for this account");
     if(!"ACTIVE".equals(recipient.getAccountStatus())||"MANAGED".equals(recipient.getIdentityType()))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"This person does not have an active MyAaptha account and cannot receive private messages");
-    if(relationships.findByOwnerUserIdAndRelatedUserId(senderId,recipientId).isEmpty()&&messages.page(senderId,recipientId,Long.MAX_VALUE,org.springframework.data.domain.PageRequest.of(0,1)).isEmpty()&&(contactId==null||!recipientId.equals(contactMessages.match(senderId,contactId).userId()))&&(sharedTreeOwnerId==null||!sharedTrees.canMessage(senderId,sharedTreeOwnerId,recipientId)))throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Add this person to your relationships before sending a private message");
+    if(!messages.page(senderId,recipientId,Long.MAX_VALUE,org.springframework.data.domain.PageRequest.of(0,1)).isEmpty())return;
+    String status=messages.introductionStatus(Math.min(senderId,recipientId),Math.max(senderId,recipientId));
+    if("ACCEPTED".equals(status))return;
+    if(status!=null)throw new ResponseStatusException(HttpStatus.FORBIDDEN,"An accepted introduction is required");
+    if(relationships.findByOwnerUserIdAndRelatedUserId(senderId,recipientId).isPresent()
+        &&(!messages.requiresIntroduction(recipientId)||relationships.findByOwnerUserIdAndRelatedUserId(recipientId,senderId).isPresent()))return;
+    if(contactId!=null&&recipientId.equals(contactMessages.match(senderId,contactId).userId()))return;
+    if(sharedTreeOwnerId!=null&&sharedTrees.canMessage(senderId,sharedTreeOwnerId,recipientId))return;
+    throw new ResponseStatusException(HttpStatus.FORBIDDEN,"A connection or accepted introduction is required");
   }
   public DirectMessageDto forwardSource(Long user,Long other,Long id){
     var source=participantMessage(user,other,id);
@@ -165,6 +173,6 @@ public class DirectMessageService {
   }
   public record Attachment(Resource resource,String name,String type){}
   private int pageSize(int size){if(size<1||size>100)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Limit must be between 1 and 100");return size;}
-  private String name(UserEntity user){String value=((user.getFirstName()==null?"":user.getFirstName())+" "+(user.getSurname()==null?"":user.getSurname())).trim();return value.isBlank()?user.getUsername():value;}
+  private String name(UserEntity user){return ChatDisplayName.of(user);}
   private String photo(UserEntity user){return profiles.findById(user.getId()).map(profile->profile.getProfilePhoto()).orElse(null);}
 }

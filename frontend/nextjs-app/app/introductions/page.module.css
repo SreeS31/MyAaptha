@@ -1,0 +1,16 @@
+.page{max-width:900px;padding:22px 16px 90px;color:#18364a;line-height:1.55;overflow-wrap:anywhere}
+.page h1,.page h2{margin:0;letter-spacing:-.025em}
+.page h2{font-size:1.18rem}
+.page section{margin-top:20px;padding:clamp(14px,3vw,24px);border:1px solid #d4e3e7;border-radius:18px;background:white}
+.page .banner{background:linear-gradient(120deg,#e6f7f2,#f0f5ff)}
+.row,.buttons{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.row{justify-content:space-between}
+.page article{padding:15px 0;border-top:1px solid #dfebee}
+.page small{display:block;color:#425e70;margin-top:6px}
+.page button,.page select,.page input{border:1px solid #a7c5cd;border-radius:10px;background:white;padding:10px 14px;color:#154a58;font:inherit;max-width:100%}
+.page button{cursor:pointer}
+.page button:hover{border-color:#096061}
+.page button:disabled{opacity:.6;cursor:default}
+.page .primary{background:#125c61;color:white;border-color:#125c61}
+.page a{color:#095966;text-decoration:underline}
+.page input{width:100%;margin-bottom:10px;box-sizing:border-box}

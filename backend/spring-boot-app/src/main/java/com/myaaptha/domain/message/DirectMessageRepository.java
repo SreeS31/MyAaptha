@@ -7,6 +7,11 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface DirectMessageRepository extends JpaRepository<DirectMessageEntity,Long> {
+  @Query(value="SELECT status FROM member_introductions WHERE low_id=:low AND high_id=:high",nativeQuery=true)
+  String introductionStatus(@Param("low") long low,@Param("high") long high);
+
+  @Query(value="SELECT EXISTS(SELECT 1 FROM app_settings WHERE user_id=:id AND introductions_enabled)",nativeQuery=true)
+  boolean requiresIntroduction(@Param("id") long id);
   @Query(value="SELECT m.* FROM direct_messages m JOIN direct_message_flags f ON f.message_id=m.id AND f.user_id=:owner WHERE ((m.sender_user_id=:owner AND m.recipient_user_id=:other) OR (m.sender_user_id=:other AND m.recipient_user_id=:owner)) AND ((m.sender_user_id=:owner AND m.sender_hidden=FALSE) OR (m.recipient_user_id=:owner AND m.recipient_hidden=FALSE)) AND m.deleted_at IS NULL AND m.id<:before AND ((:kind='starred' AND f.starred=TRUE) OR (:kind='pinned' AND f.pinned=TRUE)) ORDER BY m.id DESC",nativeQuery=true)
   List<DirectMessageEntity> saved(@Param("owner") Long owner,@Param("other") Long other,@Param("kind") String kind,@Param("before") Long before,org.springframework.data.domain.Pageable pageable);
   @Query("select message from DirectMessageEntity message where (message.senderUserId=:first and message.recipientUserId=:second) or (message.senderUserId=:second and message.recipientUserId=:first) order by message.createdAt asc, message.id asc")
