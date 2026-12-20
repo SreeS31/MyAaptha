@@ -14,3 +14,4 @@
 .page .primary{background:#125c61;color:white;border-color:#125c61}
 .page a{color:#095966;text-decoration:underline}
 .page input{width:100%;margin-bottom:10px;box-sizing:border-box}
+.page button[aria-pressed=true]{background:#125c61;color:#fff}

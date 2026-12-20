@@ -1,0 +1,2 @@
+ALTER TABLE app_settings ADD COLUMN network_enabled BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE member_introductions ALTER COLUMN via_id DROP NOT NULL;
