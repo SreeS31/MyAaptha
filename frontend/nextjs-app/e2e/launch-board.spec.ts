@@ -1,7 +1,23 @@
 import {test,expect,type Page} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-async function mount(page:Page,admin=true,populated=false){
+test('agent roadmap waits for review and recognizes renamed tasks',async({page})=>{
+ const state=await mount(page,true,false,true);
+ const roadmap=page.locator('#agent-roadmap');
+ await roadmap.locator('summary').first().click();
+ await roadmap.getByText(/2\. Pilot birthday/).click();
+ await roadmap.getByRole('button',{name:'Review draft'}).click();
+ const editor=page.getByRole('region',{name:'Task editor'});
+ await expect(editor.getByLabel('Module')).toHaveValue('M12');
+ expect(state.saved()).toBeUndefined();
+ await editor.getByLabel('Title').fill('Greeting experiment');
+ await editor.getByRole('button',{name:'Add task'}).click();
+ await roadmap.getByRole('button',{name:'Open T2'}).click();
+ await expect(editor.getByLabel('Title')).toHaveValue('Greeting experiment');
+ expect(state.saved().status).toBe('BACKLOG');
+});
+async function mount(page:Page,admin=true,populated=false,roadmap=false){
  const modules=[{key:'family',name:'Relationships',summary:'Family trees and connections',version:1},{key:'chat',name:'Messaging',summary:'Private and circle messages',version:1}];
+ if(roadmap)modules.push({key:'M12',name:'AI assistance',summary:'Controls',version:1});
  const original={key:'T1',moduleKey:'family',title:'Family tree export',originalIdea:'Export the family tree',brief:'Export a readable family tree.',acceptance:'Verify export output.',recommendations:'',questions:'',status:'BACKLOG',owner:'Product',priority:'NORMAL',version:1,updatedAt:'2026-12-03T00:00:00Z'};const tasks=[original];let saved:any;
  if(populated)tasks.push({...original,key:'T2',moduleKey:'chat',title:'Verify notification delivery',status:'BLOCKED',owner:'Integrations',priority:'HIGH',questions:'Configure a push provider and record delivery on a physical device.'},{...original,key:'T3',moduleKey:'chat',title:'Conversation accessibility',status:'IN_PROGRESS',owner:'Frontend',brief:'Review keyboard navigation, focus indicators and contrast.'},{...original,key:'T4',title:'Relationship display',status:'DONE',brief:'Responsive family tree layouts and person details.'});
  await page.addInitScript(()=>localStorage.setItem('myaaptha.web-session.metadata',JSON.stringify({expiresIn:3600,receivedAtEpochMs:Date.now(),expiresAtEpochMs:Date.now()+3600000})));
