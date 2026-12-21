@@ -49,11 +49,16 @@ export default function CompanionPage(){
   if(speech.current){speech.current=null;window.speechSynthesis.cancel();}
   setReading(null);
  }
- function read(index:number,content:string){
+ useEffect(()=>{
+  const hide=()=>{if(document.hidden)stopReading();};
+  document.addEventListener('visibilitychange',hide);
+  return ()=>document.removeEventListener('visibilitychange',hide);
+ },[]);
+ function read(index:number,content:string,locale?:string){
   stopReading();
   if(reading===index)return;
   const synth=window.speechSynthesis;
-  const language=(voice.language||navigator.language).split('-')[0];
+  const language=(locale||voice.language||navigator.language).split('-')[0];
   const voices=synth?.getVoices().filter(v=>v.localService)??[];
   const local=voices.find(v=>v.lang.split('-')[0]===language);
   if(!local){
@@ -145,7 +150,8 @@ export default function CompanionPage(){
     </div>)}
     {pending&&<><div className={s.user}><strong>You</strong><p dir="auto">{pending}</p></div><p role="status">Thinking…</p></>}
    </div>}
-   <BirthdayPanel key={'birthday-'+session} allowed={personal}/>
+   <BirthdayPanel key={'birthday-'+session} allowed={personal} speaking={reading===-1} disabled={voice.listening||!!pending}
+     play={(text,lang)=>read(-1,text,lang)} stop={()=>{if(reading===-1)stopReading();}}/>
    <MemoryPanel key={session} allowed={personal} revision={revision} select={select} disabled={!!pending||voice.listening}/>
    <form className={s.compose} onSubmit={event=>{event.preventDefault();void send();}}>
     {status==='loading'&&<p role="status">Checking your AI preferences…</p>}

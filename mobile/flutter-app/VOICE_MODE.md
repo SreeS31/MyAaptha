@@ -11,6 +11,20 @@ Enable **Start voice mode on launch** after reading the privacy notice. This set
 
 The phone controls lock-screen access and may require unlocking. MyAaptha does not record a voiceprint, request a spoken PIN or run its own background microphone. The app requests on-device recognition. Device speech services and language availability vary. Use a trusted offline speech engine for sensitive material.
 
+## Languages and corrections
+
+Choose English, తెలుగు or हिन्दी before starting. The app remembers the selection for your account on this phone. Install matching recognition and speech packs. Expand the command list to see each supported phrase. These are specific commands, so a freely worded sentence may need to be repeated.
+
+| Action | English | తెలుగు | हिन्दी |
+| --- | --- | --- | --- |
+| Start a relationship | Add a relation | బంధువును జోడించు | रिश्तेदार जोड़ो |
+| Start a memory | Add a memory | జ్ఞాపకం జోడించు | याद जोड़ो |
+| Change the name or note during review | Correct | సవరించు | सुधारो |
+| Approve the revised draft | Confirm | నిర్ధారించు | पुष्टि करो |
+| Stop | Cancel | రద్దు | रद्द करो |
+
+Corrections keep the original role or selected memory recipient. Cancel and start again to change the person a memory belongs to, replace a photo or switch roles.
+
 ## Commands
 
 | Say | What happens |

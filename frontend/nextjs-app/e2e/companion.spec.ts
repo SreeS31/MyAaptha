@@ -1,5 +1,29 @@
 import {test,expect,type Page} from '@playwright/test';
 
+test('Hindi greeting reads only through a local voice and stops on edit',async({page})=>{
+ await page.addInitScript(()=>{
+  Object.defineProperty(window,'SpeechSynthesisUtterance',{value:class {constructor(public text:string){}}});
+  Object.defineProperty(window,'speechSynthesis',{value:{
+   getVoices:()=>[{lang:'hi-IN',localService:false},{lang:'hi-IN',localService:true}],
+   speak:(u:SpeechSynthesisUtterance)=>{document.body.dataset.voice=u.voice?.localService?u.lang:'remote';},
+   cancel:()=>{document.body.dataset.voice='stopped';}
+  }});
+ });
+ const sent=await setup(page);
+ await page.route('**/api/ai/companion/birthdays',route=>route.fulfill({json:[{name:'Ravi',date:'2026-12-31',source:'Calendar'}]}));
+ await page.getByRole('button',{name:/Birthday greetings/}).click();
+ await page.getByText('Show my upcoming birthdays').click();
+ await page.getByLabel('Greeting language').selectOption('hi');
+ await page.getByText(/1\. Ravi/).click();
+ const draft=page.getByLabel(/Greeting draft/);
+ await expect(draft).toHaveValue(/जन्मदिन/);
+ await page.getByText('Read greeting aloud').click();
+ await expect(page.locator('body')).toHaveAttribute('data-voice','hi-IN');
+ await draft.fill('नया संदेश');
+ await expect(page.locator('body')).toHaveAttribute('data-voice','stopped');
+ expect(sent).toEqual([]);
+});
+
 test('birthday pilot drafts locally in both languages and clears with chat',async({page})=>{
  const sent=await setup(page);
  const reads:unknown[]=[];

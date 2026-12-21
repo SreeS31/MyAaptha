@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 import '../../../core/network/myaaptha_api.dart';
 import 'voice_flow.dart';
+import 'voice_language.dart';
 
 class VoiceAssistant extends StatefulWidget {
   const VoiceAssistant(
@@ -34,6 +35,9 @@ class _VoiceAssistantState extends State<VoiceAssistant>
   String message = 'Say “Hey MyAaptha, add my mother” or “add a photo”.';
   String transcript = '';
   bool startOnLaunch = false;
+  VoiceLanguage language = VoiceLanguage.english;
+  bool loadingLanguage = true;
+  String? recognitionLocale;
   int? member;
 
   @override
@@ -41,11 +45,6 @@ class _VoiceAssistantState extends State<VoiceAssistant>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     loadStartup();
-    if (widget.automatic) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) run();
-      });
-    }
   }
 
   Future<void> loadStartup() async {
@@ -56,10 +55,22 @@ class _VoiceAssistantState extends State<VoiceAssistant>
         setState(() {
           member = (profile['id'] as num).toInt();
           startOnLaunch = prefs.getInt(VoiceAssistant.startupKey) == member;
+          language = VoiceLanguage.values.firstWhere(
+              (v) => v.locale == prefs.getString('voice_language_$member'),
+              orElse: () => VoiceLanguage.english);
+          message = language.intro;
+          loadingLanguage = false;
         });
+        if (widget.automatic &&
+            startOnLaunch &&
+            ModalRoute.of(context)?.isCurrent == true) {
+          await run();
+        }
       }
     } catch (_) {
-      // Offline startup preferences must never prevent access to normal screens.
+      if (mounted) {
+        setState(() => loadingLanguage = false);
+      }
     }
   }
 
@@ -160,6 +171,7 @@ class _VoiceAssistantState extends State<VoiceAssistant>
             }
           },
           listenOptions: SpeechListenOptions(
+              localeId: recognitionLocale,
               onDevice: true,
               partialResults: false,
               cancelOnError: true,
@@ -179,7 +191,7 @@ class _VoiceAssistantState extends State<VoiceAssistant>
   Future<void> run() async {
     if (running) return;
     final id = ++generation;
-    final flow = VoiceFlow();
+    final flow = VoiceFlow(language);
     PlatformFile? photo;
     bool submitted = false;
     setState(() {
@@ -203,6 +215,26 @@ class _VoiceAssistantState extends State<VoiceAssistant>
             'Enable microphone and speech recognition to use voice mode.');
         return;
       }
+      final locales = await speech.locales();
+      if (!live(id)) return;
+      final available = locales.map((item) => item.localeId).where((code) =>
+          code.split(RegExp('[-_]')).first == language.locale.split('-').first);
+      recognitionLocale = available
+              .where((code) => code.replaceAll('_', '-') == language.locale)
+              .firstOrNull ??
+          available.firstOrNull;
+      if (recognitionLocale == null ||
+          await tts.isLanguageAvailable(language.locale) != true) {
+        if (live(id)) {
+          setState(() => message = language.pick(
+              'Install an English speech pack or choose another language.',
+              'తెలుగు వాయిస్ ప్యాక్ ఇన్‌స్టాల్ చేయండి లేదా మరో భాష ఎంచుకోండి.',
+              'हिन्दी वॉइस पैक इंस्टॉल करें या दूसरी भाषा चुनें।'));
+        }
+        return;
+      }
+      if (!live(id)) return;
+      await tts.setLanguage(language.locale);
       await tts.awaitSpeakCompletion(true);
       for (int turn = 0; turn < 12 && live(id); turn++) {
         await say(flow.prompt);
@@ -230,8 +262,11 @@ class _VoiceAssistantState extends State<VoiceAssistant>
           final rows = await widget.api.voiceBirthdays(zone.identifier);
           if (!live(id)) return;
           await say(rows.isEmpty
-              ? 'No visible birthdays in the next seven days.'
-              : 'Upcoming birthdays. ${rows.take(5).map((r) => "${r['name']} on ${r['date']}").join('. ')}');
+              ? language.pick(
+                  'No visible birthdays in the next seven days.',
+                  'రాబోయే ఏడు రోజుల్లో కనిపించే పుట్టినరోజులు లేవు.',
+                  'अगले सात दिनों में कोई जन्मदिन नहीं दिख रहा है।')
+              : '${language.phrase("upcoming birthdays")}. ${rows.take(5).map((r) => "${r['name']}, ${r['date']}").join('. ')}');
           return;
         }
         if (action == VoiceAction.resolve) {
@@ -244,8 +279,10 @@ class _VoiceAssistantState extends State<VoiceAssistant>
               .map((r) => r.person.id)
               .toSet();
           if (ids.length != 1) {
-            await say(
-                'I need one exact match. Please choose the person in your tree.');
+            await say(language.pick(
+                'I need one exact match. Please choose the person in your tree.',
+                'ఒకే వ్యక్తిని గుర్తించలేకపోయాను. వంశవృక్షంలో ఎంచుకోండి.',
+                'एक व्यक्ति की पहचान नहीं हो पाई। परिवार में चुनें।'));
             return;
           }
           action = flow.resolved(ids.single);
@@ -260,13 +297,16 @@ class _VoiceAssistantState extends State<VoiceAssistant>
               .take(3)
               .join('. ');
           await say(notes.isEmpty
-              ? 'No written memories found.'
+              ? language.pick('No written memories found.',
+                  'రాసిన జ్ఞాపకాలు లేవు.', 'कोई लिखी हुई याद नहीं मिली।')
               : notes.substring(0, notes.length.clamp(0, 400)));
           return;
         }
         if (action == VoiceAction.photo) {
-          await say(
-              'Choose one photo. It will be uploaded only after confirmation.');
+          await say(language.pick(
+              'Choose one photo. It will be uploaded only after confirmation.',
+              'ఒక ఫోటో ఎంచుకోండి. మీరు నిర్ధారించిన తర్వాతే అప్‌లోడ్ అవుతుంది.',
+              'एक फोटो चुनें। पुष्टि के बाद ही अपलोड होगी।'));
           if (!live(id)) return;
           final picked = await dialog(() => FilePicker.platform
               .pickFiles(type: FileType.image, withData: true));
@@ -301,8 +341,10 @@ class _VoiceAssistantState extends State<VoiceAssistant>
           widget.changed();
           if (live(id)) {
             await say(flow.relation.isEmpty
-                ? 'Memory saved privately.'
-                : 'Relationship saved.');
+                ? language.pick('Memory saved privately.',
+                    'జ్ఞాపకం వ్యక్తిగతంగా భద్రపరచబడింది.', 'निजी याद सहेजी गई।')
+                : language.pick('Relationship saved.', 'బంధం జోడించబడింది.',
+                    'रिश्ता सहेजा गया।'));
           }
           return;
         }
@@ -338,16 +380,45 @@ class _VoiceAssistantState extends State<VoiceAssistant>
                 ? 'Listening…'
                 : running
                     ? 'Voice session'
-                    : 'English voice commands',
+                    : language.pick('English voice commands',
+                        'తెలుగు వాయిస్ ఆదేశాలు', 'हिन्दी वॉइस कमांड'),
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 16),
+        DropdownButton<VoiceLanguage>(
+            isExpanded: true,
+            value: language,
+            items: [
+              for (final item in VoiceLanguage.values)
+                DropdownMenuItem(value: item, child: Text(item.label))
+            ],
+            onChanged: running || loadingLanguage
+                ? null
+                : (item) async {
+                    if (item == null) return;
+                    setState(() {
+                      language = item;
+                      message = item.intro;
+                    });
+                    if (member != null) {
+                      final prefs = await SharedPreferences.getInstance();
+                      await prefs.setString(
+                          'voice_language_$member', item.locale);
+                    }
+                  }),
         Text(message, style: Theme.of(context).textTheme.titleMedium),
         if (transcript.isNotEmpty) Text('Heard “$transcript”'),
         const SizedBox(height: 16),
         FilledButton(
-            onPressed: running ? stop : run,
-            child: Text(running ? 'Stop voice mode' : 'Start voice mode')),
+            onPressed: loadingLanguage
+                ? null
+                : running
+                    ? stop
+                    : run,
+            child: Text(running
+                ? language.pick('Stop voice mode', 'ఆపండి', 'रोकें')
+                : language.pick(
+                    'Start voice mode', 'ప్రారంభించండి', 'शुरू करें'))),
         const SizedBox(height: 22),
         SwitchListTile(
             contentPadding: EdgeInsets.zero,
@@ -356,8 +427,17 @@ class _VoiceAssistantState extends State<VoiceAssistant>
                 'For this account on this phone. Unlock first. The microphone stays off while the app is closed.'),
             value: startOnLaunch,
             onChanged: running || member == null ? null : changeStartup),
-        const Text(
-            'Try “add a relation”, “add a memory”, “read memories”, “upcoming birthdays” or “open messages”. Say “repeat” or “cancel” at a prompt.'),
+        Text('${language.controls} · ${language.phrase("repeat")}'),
+        ExpansionTile(
+            title: Text(
+                language.pick('Available commands', 'ఆదేశాలు', 'उपलब्ध कमांड')),
+            children: [
+              for (final key in VoiceLanguage.phrases.keys)
+                ListTile(
+                    title: Text(language.phrase(key)),
+                    subtitle:
+                        language == VoiceLanguage.english ? null : Text(key))
+            ]),
         const SizedBox(height: 14),
         const Text(
             'Use headphones in shared spaces. Names and memories may be spoken aloud. Voice mode requests on-device recognition and uses your phone’s speech services. Starting allows a birthday lookup when you request it. Use your device security prompt privately. Never dictate a PIN.'),

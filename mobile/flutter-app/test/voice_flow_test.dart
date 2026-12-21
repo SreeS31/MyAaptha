@@ -1,7 +1,56 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:myaaptha_mobile/features/shell/presentation/voice_flow.dart';
+import 'package:myaaptha_mobile/features/shell/presentation/voice_language.dart';
 
 void main() {
+  test('Telugu role, correction and explicit approval', () {
+    final flow = VoiceFlow(VoiceLanguage.telugu);
+    flow.hear('బంధువును జోడించు');
+    flow.hear('అమ్మ');
+    expect(flow.relation, 'Mother');
+    flow.hear('సీత');
+    expect(flow.prompt, contains('సీత'));
+    expect(flow.hear('సవరించు'), VoiceAction.ask);
+    expect(flow.hear('నిర్ధారించు'), VoiceAction.ask);
+    flow.hear('సీతా దేవి');
+    expect(flow.name, 'సీతా దేవి');
+    expect(flow.hear('నిర్ధారించు.'), VoiceAction.save);
+  });
+  test('Hindi memory retains dictated text and rejects ambiguous approval', () {
+    final flow = VoiceFlow(VoiceLanguage.hindi);
+    flow.hear('याद जोड़ो');
+    expect(flow.hear('रवि'), VoiceAction.resolve);
+    flow.resolved(5);
+    flow.hear('सुंदर दिन।');
+    expect(flow.hear('पुष्टि मत करो'), VoiceAction.ask);
+    flow.hear('सुधारो');
+    flow.hear('हमारा पहला सफर।');
+    expect(flow.note, 'हमारा पहला सफर।');
+    expect(flow.hear('पुष्टि करो।'), VoiceAction.save);
+  });
+  for (final language in VoiceLanguage.values) {
+    test('${language.label} handles navigation, child recheck and cancel', () {
+      final navigation = VoiceFlow(language);
+      expect(navigation.hear(language.phrase('open calendar')),
+          VoiceAction.navigate);
+      expect(navigation.destination, 'calendar');
+      final flow = VoiceFlow(language);
+      for (final key in [
+        'add a relation',
+        'daughter',
+        'Anu',
+        'unknown',
+        'correct',
+        'Rani'
+      ]) {
+        flow.hear(language.phrase(key));
+      }
+      expect(flow.step, VoiceStep.parent);
+      expect(flow.hear(language.phrase('confirm')), VoiceAction.ask);
+      expect(flow.hear(language.phrase('cancel')), VoiceAction.cancel);
+      expect(flow.hear(language.phrase('confirm')), VoiceAction.cancel);
+    });
+  }
   test('wake prefix, missing name, visibility and one explicit approval', () {
     final flow = VoiceFlow();
     expect(flow.hear('Hey MyAaptha, add my mother.'), VoiceAction.ask);
