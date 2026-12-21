@@ -1,4 +1,5 @@
 import 'iso_date_field.dart';
+import 'voice_assistant.dart';
 import 'package:myaaptha_mobile/core/models/date_display.dart';
 import 'private_sharing_screen.dart';
 import 'structured_profile_field.dart';
@@ -121,6 +122,29 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         ChatDiscoveryScreen(api:api),
         AdvisorsScreen(api:api,postsBuilder:(category)=>SocialFeedScreen(api:api,online:true,advisorCategory:category))
       ];
+  Future<void> startWorkspace() async {
+    if(!mounted || kIsWeb)return;
+    try {
+      final member=(await SharedPreferences.getInstance()).getInt(VoiceAssistant.startupKey);
+      if(member!=null && (await api.sessionProfile())['id']==member && mounted && ModalRoute.of(context)?.isCurrent==true){
+        await openVoiceMode(automatic:true);
+        return;
+      }
+    } catch (_) {
+      // Do not interrupt normal startup if offline.
+    }
+    if(mounted)await maybeSuggestContactOrganizer();
+  }
+  Future<void> openVoiceMode({bool automatic=false}) async {
+    final destination=await Navigator.push<String>(context,MaterialPageRoute(builder:(_)=>VoiceAssistant(api:api,changed:refreshWorkspace,automatic:automatic)));
+    if(!mounted||destination==null)return;
+    if(destination=='calendar'){
+      await Navigator.push(context,MaterialPageRoute(builder:(_)=>Scaffold(appBar:AppBar(title:const Text('Calendar')),body:CalendarScreen(api:api))));
+      return;
+    }
+    final target=const {'tree':0,'feed':1,'messages':2,'notifications':4,'profile':6,'timeline':13,'contacts':15}[destination];
+    if(target!=null)setState((){index=target;visitedPages.add(target);});
+  }
   void refreshWorkspace(){if(mounted)setState(()=>syncVersion++);}
   final visitedPages=<int>{0};
   int get unreadChats => unreadMessages + unreadCircleMessages;
@@ -214,7 +238,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     });
     Future<void>.delayed(Duration.zero, checkIncomingCalls);
     WidgetsBinding.instance
-        .addPostFrameCallback((_) => maybeSuggestContactOrganizer());
+        .addPostFrameCallback((_) => startWorkspace());
   }
 
   @override
@@ -373,7 +397,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     return Theme(data:theme.copyWith(visualDensity:workspaceSettings['compactLayout']==true||(desktopDensity&&workspaceSettings['compactLayout']!=false)?VisualDensity.compact:VisualDensity.standard),
       child:MediaQuery(data:MediaQuery.of(context).copyWith(disableAnimations:MediaQuery.of(context).disableAnimations||workspaceSettings['reducedMotion']==true),
       child:Scaffold(
-        appBar:AppBar(surfaceTintColor:Colors.transparent,title:const _BrandMark(),actions:[PageDiscoverButton(root:_discoverRoot,api:api,onPerson:(person)=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Scaffold(appBar:AppBar(title:Text(person.displayName)),body:DiscoverScreen(api:api,initialQuery:person.displayName)))),onCircle:(circle)=>Navigator.push(context,MaterialPageRoute(builder:(_)=>CircleChatScreen(api:api,circle:circle))))]),
+        appBar:AppBar(surfaceTintColor:Colors.transparent,title:const _BrandMark(),actions:[IconButton(tooltip:'Voice mode',icon:const Icon(Icons.mic_none),onPressed:openVoiceMode),PageDiscoverButton(root:_discoverRoot,api:api,onPerson:(person)=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Scaffold(appBar:AppBar(title:Text(person.displayName)),body:DiscoverScreen(api:api,initialQuery:person.displayName)))),onCircle:(circle)=>Navigator.push(context,MaterialPageRoute(builder:(_)=>CircleChatScreen(api:api,circle:circle))))]),
         drawer:wide?null:Drawer(child:SafeArea(child:Column(children:[
           Expanded(child:ListView(children:[for(final i in navigationIndexes)ListTile(
             selected:index==i,leading:destinations[i].icon,title:Text(destinations[i].label),

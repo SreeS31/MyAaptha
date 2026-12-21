@@ -10,8 +10,12 @@
 	<string>MyAaptha</string>
 	<key>NSCameraUsageDescription</key>
 	<string>MyAaptha uses the camera for profile photos, shared photos and video calls.</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>MyAaptha uses the microphone for voice notes and audio or video calls.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+    <string>Turn spoken commands into text during a voice session you start.</string>
+    <key>NSFaceIDUsageDescription</key>
+    <string>Unlock voice mode and approve changes to your tree or memories.</string>
+    <key>NSMicrophoneUsageDescription</key>
+	<string>MyAaptha uses the microphone for voice commands, voice notes and calls.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>MyAaptha lets you choose photos and videos to share with people and circles.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

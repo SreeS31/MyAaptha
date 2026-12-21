@@ -6,6 +6,8 @@ import 'dart:typed_data';
 import 'package:myaaptha_mobile/features/auth/data/session_refresher.dart';
 
 class MyAapthaApi {
+  Future<List<Map<String,dynamic>>> voiceBirthdays(String zone) async =>
+      (await _json(_client.post('/api/ai/companion/birthdays', {'zone':zone,'consent':true},bearerToken:_token)) as List).cast<Map<String,dynamic>>();
   Future<List<Map<String,dynamic>>> familySearchMetadata() async => (await _json(_client.get('/api/network/relationships/search-metadata',bearerToken:_token)) as List).map((v)=>Map<String,dynamic>.from(v as Map)).toList();
   Future<Map<String,dynamic>> calendarEvent(String id) async => Map<String,dynamic>.from(await _json(_client.get('/api/calendar/events/${Uri.encodeComponent(id)}',bearerToken:_token)) as Map);
   Future<List<Map<String,dynamic>>> calendarEvents(String from,String to) async => (await _json(_client.get('/api/calendar/events?from=$from&to=$to',bearerToken:_token)) as List).map((v)=>Map<String,dynamic>.from(v as Map)).toList();
