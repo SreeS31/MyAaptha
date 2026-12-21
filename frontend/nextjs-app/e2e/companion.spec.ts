@@ -1,5 +1,35 @@
 import {test,expect,type Page} from '@playwright/test';
 
+test('birthday pilot drafts locally in both languages and clears with chat',async({page})=>{
+ const sent=await setup(page);
+ const reads:unknown[]=[];
+ await page.route('**/api/ai/companion/birthdays',route=>{
+  reads.push(route.request().postDataJSON());
+  return route.fulfill({json:reads.length>2?[]:['2026-12-31','2027-01-01'].map(date=>({name:'Sam',date,source:'Calendar'}))});
+ });
+ await page.getByRole('button',{name:/Birthday greetings/}).click();
+ const panel=page.getByRole('region',{name:'Birthday assistant'});
+ const lookup=panel.getByText('Show my upcoming birthdays');
+ expect(reads).toHaveLength(0);
+ await lookup.click();
+ await panel.getByText(/1\. Sam/).click();
+ const area=panel.getByLabel(/Greeting draft/);
+ await expect(area).toHaveValue(/^Happy birthday, Sam/);
+ await area.fill('Private edit');
+ await panel.getByText('Discard greeting').click();
+ await lookup.click();
+ await panel.getByLabel('Greeting language').selectOption('te');
+ await panel.getByText(/2\. Sam/).click();
+ await expect(area).toHaveValue(/పుట్టినరోజు/);
+ await panel.getByText('Discard greeting').click();
+ await lookup.click();
+ await expect(panel.getByText(/No visible birthdays/)).toBeVisible();
+ await page.getByText('Clear chat',{exact:true}).click();
+ await expect(panel).toHaveCount(0);
+ expect(reads).toEqual(Array(3).fill({consent:true,zone:expect.any(String)}));
+ expect(sent).toEqual([]);
+});
+
 async function setup(page:Page,enabled=true){
  const sent:unknown[]=[];
  let note:{text:string|null;revision:string|null}={text:null,revision:null};

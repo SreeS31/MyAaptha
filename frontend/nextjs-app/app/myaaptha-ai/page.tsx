@@ -5,6 +5,7 @@ import {useEffect,useRef,useState} from 'react';
 import {ApiError,authenticatedRequest,fetchAiPreferences,fetchHelpStatus} from '../lib/api';
 import s from './page.module.css';
 import MemoryPanel from './MemoryPanel';
+import BirthdayPanel from './BirthdayPanel';
 import {useVoice} from './useVoice';
 
 type Turn={role:'assistant'|'user';content:string};
@@ -78,7 +79,7 @@ export default function CompanionPage(){
  }
  useEffect(()=>{
   let live=true;
-  Promise.all([fetchAiPreferences(),fetchHelpStatus()]).then(([prefs,provider])=>{
+  Promise.all([fetchAiPreferences(),fetchHelpStatus().catch(()=>({aiConfigured:false}))]).then(([prefs,provider])=>{
    if(live)setPersonal(prefs.aiEnabled&&prefs.allowSensitiveData&&prefs.allowPersonalization);
    if(live)setStatus(!prefs.aiEnabled||!prefs.allowSensitiveData?'off':provider.aiConfigured?'ready':'unavailable');
   }).catch(()=>{if(live)setStatus('unavailable');});
@@ -144,6 +145,7 @@ export default function CompanionPage(){
     </div>)}
     {pending&&<><div className={s.user}><strong>You</strong><p dir="auto">{pending}</p></div><p role="status">Thinking…</p></>}
    </div>}
+   <BirthdayPanel key={'birthday-'+session} allowed={personal}/>
    <MemoryPanel key={session} allowed={personal} revision={revision} select={select} disabled={!!pending||voice.listening}/>
    <form className={s.compose} onSubmit={event=>{event.preventDefault();void send();}}>
     {status==='loading'&&<p role="status">Checking your AI preferences…</p>}
