@@ -19,6 +19,8 @@ Choose English, తెలుగు or हिन्दी before starting. The ap
 | --- | --- | --- | --- |
 | Start a relationship | Add a relation | బంధువును జోడించు | रिश्तेदार जोड़ो |
 | Start a memory | Add a memory | జ్ఞాపకం జోడించు | याद जोड़ो |
+| Find names | Find a person | వ్యక్తిని వెతుకు | व्यक्ति खोजो |
+| Search written memories | Search memories | జ్ఞాపకాలు వెతుకు | यादें खोजो |
 | Change the name or note during review | Correct | సవరించు | सुधारो |
 | Approve the revised draft | Confirm | నిర్ధారించు | पुष्टि करो |
 | Stop | Cancel | రద్దు | रद्द करो |
@@ -26,6 +28,8 @@ Choose English, తెలుగు or हिन्दी before starting. The ap
 Corrections keep the original role or selected memory recipient. Cancel and start again to change the person a memory belongs to, replace a photo or switch roles.
 
 ## Commands
+
+Say “Find Ravi” for up to five matching names from your tree. For “Search memories for Ravi Rao”, wait for the keyword prompt and say a phrase such as “family trip”. Only a unique full name opens memories. Partial names prompt another question. Duplicate full names require the regular tree screen. Search checks titles and notes and reads at most three matches, up to 400 characters combined.
 
 | Say | What happens |
 | --- | --- |

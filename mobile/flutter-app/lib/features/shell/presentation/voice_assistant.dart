@@ -269,33 +269,35 @@ class _VoiceAssistantState extends State<VoiceAssistant>
               : '${language.phrase("upcoming birthdays")}. ${rows.take(5).map((r) => "${r['name']}, ${r['date']}").join('. ')}');
           return;
         }
-        if (action == VoiceAction.resolve) {
+        if (action == VoiceAction.resolve || action == VoiceAction.find) {
           final people = await widget.api.relationships();
           if (!live(id)) return;
-          final ids = people
-              .where((r) =>
-                  r.person.displayName.trim().toLowerCase() ==
-                  flow.name.toLowerCase())
-              .map((r) => r.person.id)
-              .toSet();
-          if (ids.length != 1) {
-            await say(language.pick(
-                'I need one exact match. Please choose the person in your tree.',
-                'ఒకే వ్యక్తిని గుర్తించలేకపోయాను. వంశవృక్షంలో ఎంచుకోండి.',
-                'एक व्यक्ति की पहचान नहीं हो पाई। परिवार में चुनें।'));
+          final matches = matchingPeople(
+              {for (final r in people) r.person.id: r.person.displayName},
+              flow.name);
+          if (action == VoiceAction.find || matches.id == null) {
+            final summary = matches.names.isEmpty
+                ? language.pick(
+                    'No matches.', 'పోలికలు లేవు.', 'कोई मेल नहीं मिला।')
+                : '${language.pick("Matches", "పోలికలు", "मिलते नाम")}: ${matches.names.join(", ")}.';
+            if (action == VoiceAction.resolve && !matches.duplicate) {
+              flow.ask(VoiceStep.person, '$summary ${language.namePrompt}');
+              continue;
+            }
+            await say(matches.duplicate
+                ? language.pick(
+                    'More than one person has that name. Please choose the person in your tree.',
+                    'ఒకే పేరుతో పలువురు ఉన్నారు. వంశవృక్షంలో ఎంచుకోండి.',
+                    'एक ही नाम के कई लोग हैं। परिवार में चुनें।')
+                : summary);
             return;
           }
-          action = flow.resolved(ids.single);
+          action = flow.resolved(matches.id!);
         }
         if (action == VoiceAction.read) {
           final rows = await widget.api.personMemories(flow.personId!);
           if (!live(id)) return;
-          final notes = rows
-              .map((m) => m['note'])
-              .whereType<String>()
-              .where((n) => n.trim().isNotEmpty)
-              .take(3)
-              .join('. ');
+          final notes = matchingNotes(rows, flow.keyword).join('. ');
           await say(notes.isEmpty
               ? language.pick('No written memories found.',
                   'రాసిన జ్ఞాపకాలు లేవు.', 'कोई लिखी हुई याद नहीं मिली।')

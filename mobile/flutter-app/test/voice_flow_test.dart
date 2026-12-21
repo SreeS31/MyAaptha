@@ -3,6 +3,48 @@ import 'package:myaaptha_mobile/features/shell/presentation/voice_flow.dart';
 import 'package:myaaptha_mobile/features/shell/presentation/voice_language.dart';
 
 void main() {
+  test(
+      'partial names never authorize a memory lookup and duplicates fail closed',
+      () {
+    const people = {1: 'Ravi Rao', 2: 'Ravi Das', 3: 'RAVI  RAO'};
+    expect(matchingPeople(people, 'Ravi').id, isNull);
+    expect(matchingPeople(people, 'ravi rao').duplicate, isTrue);
+    expect(matchingPeople(people, 'Ravi Rao').id, isNull);
+    expect(matchingPeople(people, ' ravi  das ').id, 2);
+    expect(VoiceFlow().hear('find Ravi'), VoiceAction.find);
+    final lookup = VoiceFlow();
+    expect(lookup.hear('Hey MyAaptha, find memories about Ravi Rao'),
+        VoiceAction.resolve);
+    expect(lookup.name, 'Ravi Rao');
+    expect(lookup.resolved(4), VoiceAction.ask);
+  });
+  test(
+      'memory search prompts after resolving the person and reads at most three',
+      () {
+    final flow = VoiceFlow();
+    expect(flow.hear('search memories for Ravi Rao'), VoiceAction.resolve);
+    expect(flow.resolved(9), VoiceAction.ask);
+    expect(flow.hear('Family trip'), VoiceAction.read);
+    expect(
+        matchingNotes([
+          {'note': 'unrelated'},
+          {'title': 'Family trip', 'note': 'Goa'},
+          {'note': 'Family   trip'},
+          {'note': 'FAMILY TRIP'},
+          {'note': 'family trip four'}
+        ], flow.keyword),
+        ['Goa', 'Family   trip', 'FAMILY TRIP']);
+    expect(flow.hear('confirm'), VoiceAction.cancel);
+  });
+  for (final lang in VoiceLanguage.values) {
+    test('${lang.label} search can be cancelled before reading', () {
+      final flow = VoiceFlow(lang);
+      flow.hear(lang.phrase('search memories'));
+      expect(flow.hear('Ravi'), VoiceAction.resolve);
+      flow.resolved(8);
+      expect(flow.hear(lang.phrase('cancel')), VoiceAction.cancel);
+    });
+  }
   test('Telugu role, correction and explicit approval', () {
     final flow = VoiceFlow(VoiceLanguage.telugu);
     flow.hear('బంధువును జోడించు');

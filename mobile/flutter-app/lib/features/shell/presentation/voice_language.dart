@@ -10,6 +10,8 @@ enum VoiceLanguage {
   String pick(String en, String te, String hi) => [en, te, hi][index];
 
   static const phrases = <String, (String, String)>{
+    'find a person': ('వ్యక్తిని వెతుకు', 'व्यक्ति खोजो'),
+    'search memories': ('జ్ఞాపకాలు వెతుకు', 'यादें खोजो'),
     'add a relation': ('బంధువును జోడించు', 'रिश्तेदार जोड़ो'),
     'add a memory': ('జ్ఞాపకం జోడించు', 'याद जोड़ो'),
     'read memories': ('జ్ఞాపకాలు చదువు', 'यादें पढ़ो'),

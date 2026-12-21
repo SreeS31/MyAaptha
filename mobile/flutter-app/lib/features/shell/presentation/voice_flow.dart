@@ -7,6 +7,7 @@ enum VoiceStep {
   name,
   parent,
   person,
+  keyword,
   note,
   review,
   finished
@@ -16,6 +17,7 @@ enum VoiceAction {
   ask,
   cancel,
   resolve,
+  find,
   photo,
   save,
   read,
@@ -29,6 +31,8 @@ class VoiceFlow {
   VoiceStep step = VoiceStep.command;
   String relation = '', name = '', note = '', destination = '';
   bool wantsPhoto = false, reading = false;
+  bool finding = false, searching = false;
+  String keyword = '';
   int? personId;
   String prompt;
 
@@ -76,6 +80,36 @@ class VoiceFlow {
       case VoiceStep.command:
         final command =
             word.replaceFirst(RegExp(r'^hey[,]? my\s*aaptha[,]?\s*'), '');
+        if (command == 'find a person' ||
+            command == 'find person' ||
+            command == 'search memories' ||
+            command == 'find memories') {
+          finding = command.endsWith('person');
+          searching = !finding;
+          reading = searching;
+          return ask(
+              VoiceStep.person,
+              finding
+                  ? language.pick(
+                      'Say all or part of a name in your tree.',
+                      'పేరులో కొంత భాగం లేదా పూర్తి పేరు చెప్పండి.',
+                      'पूरा नाम या उसका कोई हिस्सा बताइए।')
+                  : language.pick(
+                      'Whose memories? Say their full name.',
+                      'ఎవరి జ్ఞాపకాలు? పూర్తి పేరు చెప్పండి.',
+                      'किसकी यादें? पूरा नाम बताइए।'));
+        }
+        final lookup = RegExp(
+                r'^(?:hey[,]? my\s*aaptha[,]?\s+)?((?:read|search|find) memories (?:of|for|about)|find) (.+)$',
+                caseSensitive: false)
+            .firstMatch(text);
+        if (lookup != null) {
+          finding = lookup[1]!.toLowerCase() == 'find';
+          searching = !finding && !lookup[1]!.toLowerCase().startsWith('read');
+          reading = !finding;
+          ask(VoiceStep.person, language.namePrompt);
+          return hear(lookup[2]!);
+        }
         if (['upcoming birthdays', 'birthdays', 'show birthdays']
             .contains(command)) {
           step = VoiceStep.finished;
@@ -150,7 +184,13 @@ class VoiceFlow {
           return VoiceAction.ask;
         }
         name = text;
-        if (step == VoiceStep.person) return VoiceAction.resolve;
+        if (step == VoiceStep.person) {
+          if (finding) {
+            step = VoiceStep.finished;
+            return VoiceAction.find;
+          }
+          return VoiceAction.resolve;
+        }
         if (['Son', 'Daughter'].contains(relation)) {
           return ask(
               VoiceStep.parent,
@@ -162,6 +202,11 @@ class VoiceFlow {
         return review();
       case VoiceStep.parent:
         return word == 'unknown' ? review() : VoiceAction.ask;
+      case VoiceStep.keyword:
+        if (text.length > 100 || word == 'confirm') return VoiceAction.ask;
+        keyword = text;
+        step = VoiceStep.finished;
+        return VoiceAction.read;
       case VoiceStep.note:
         if (text.length > 1000 || word == 'confirm') return VoiceAction.ask;
         note = raw.trim();
@@ -185,6 +230,12 @@ class VoiceFlow {
 
   VoiceAction resolved(int id) {
     personId = id;
+    if (searching) {
+      return ask(
+          VoiceStep.keyword,
+          language.pick('What word or phrase should I look for?',
+              'ఏ పదం లేదా వాక్యం వెతకాలి?', 'कौन सा शब्द या वाक्य खोजना है?'));
+    }
     if (reading) {
       step = VoiceStep.finished;
       return VoiceAction.read;
@@ -192,4 +243,41 @@ class VoiceFlow {
     ask(VoiceStep.note, language.notePrompt);
     return wantsPhoto ? VoiceAction.photo : VoiceAction.ask;
   }
+}
+
+String searchKey(String text) =>
+    text.toLowerCase().trim().replaceAll(RegExp(r'\s+'), ' ');
+
+({int? id, bool duplicate, List<String> names}) matchingPeople(
+    Map<int, String> people, String name) {
+  final query = searchKey(name);
+  final exact =
+      people.entries.where((e) => searchKey(e.value) == query).toList();
+  final names = people.values
+      .where((n) => query.isNotEmpty && searchKey(n).contains(query))
+      .toSet()
+      .take(5)
+      .toList();
+  return (
+    id: query.isNotEmpty && exact.length == 1 ? exact.single.key : null,
+    duplicate: exact.length > 1,
+    names: names
+  );
+}
+
+List<String> matchingNotes(List<Map<String, dynamic>> rows, String keyword) {
+  final query = searchKey(keyword);
+  return rows
+      .where((row) =>
+          query.isEmpty ||
+          ['title', 'note'].any((key) =>
+              row[key] is String &&
+              searchKey(row[key] as String).contains(query)))
+      .map((row) => [row['note'], if (query.isNotEmpty) row['title']]
+          .whereType<String>()
+          .where((v) => v.trim().isNotEmpty)
+          .firstOrNull)
+      .whereType<String>()
+      .take(3)
+      .toList();
 }
