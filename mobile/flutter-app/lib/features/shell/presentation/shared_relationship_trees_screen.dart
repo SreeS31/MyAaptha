@@ -8,6 +8,7 @@ import 'package:myaaptha_mobile/core/network/myaaptha_api.dart';
 import 'package:myaaptha_mobile/features/auth/data/session_refresher.dart';
 import 'shared_tree_relationship_form.dart';
 import 'tree_memories.dart';
+import 'shared_node_actions.dart';
 
 /// Uses only the server's audience-filtered projection, never private owner rows.
 class SharedRelationshipTreesScreen extends StatefulWidget {
@@ -179,6 +180,7 @@ class _SharedTreesState extends State<SharedRelationshipTreesScreen> {
             if (tree?['owner']['id'] == item['owner']['id'])
               SharedFamilyGraph(
                   tree: tree!,
+                  api: widget.api,
                   labelLanguage: labelLanguage,
                   onAdd:
                       tree?['canAddRelationships'] == true && viewerId != null
@@ -204,6 +206,7 @@ class _SharedTreesState extends State<SharedRelationshipTreesScreen> {
 class SharedFamilyGraph extends StatefulWidget {
   const SharedFamilyGraph(
       {super.key,
+      this.api,
       required this.tree,
       this.onMessage,
       this.viewerId,
@@ -211,6 +214,7 @@ class SharedFamilyGraph extends StatefulWidget {
       this.onMemory,
       this.labelLanguage = 'en'});
   final String labelLanguage;
+  final MyAapthaApi? api;
   final Map<String, dynamic> tree;
   final int? viewerId;
   final ValueChanged<int>? onAdd;
@@ -370,6 +374,9 @@ class _SharedGraphState extends State<SharedFamilyGraph> {
                                                           : 'Not joined yet'),
                                                       const Text(
                                                           'Contact details are private.'),
+                                                      if (widget.api != null && widget.onMemory != null)
+                                                        SharedNodeActions(api:widget.api!,owner:widget.tree['owner']['id'],person:entry.key,
+                                                          viewer:widget.viewerId!,relationship:layout.records[entry.key]?['relationshipId']),
                                                       if (widget.onMemory != null)
                                                         OutlinedButton(
                                                           onPressed: () {

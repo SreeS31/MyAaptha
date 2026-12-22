@@ -1,5 +1,30 @@
 import {test,expect,type Page} from '@playwright/test';
 import type {SharedNode} from '../app/lib/shared-trees';
+test('members can update visible dates and add to an administered circle',async({page})=>{
+ const {shared}=await setup(page);
+ let update:any,added=false;
+ await page.route('**/api/network/shared-trees/5/relationships/89/dates',route=>{
+  if(route.request().method()==='PUT')update=route.request().postDataJSON();
+  return route.fulfill({json:{birth:'2000-05-10',anniversary:null,remembrance:null}});
+ });
+ await page.route('**/api/network/circles',route=>route.fulfill({json:[{id:4,name:'Home',currentUserAdmin:true,members:[]}]}));
+ await page.route('**/api/network/shared-trees/5/people/89/circles/4',route=>{
+  added=route.request().method()==='POST';return route.fulfill({status:204});
+ });
+ await shared.getByRole('button',{name:'View Other spouse',exact:true}).click();
+ const panel=shared.locator('aside');
+ await expect(panel.getByText('Full profile')).toHaveAttribute('href','/people/89?treeOwnerId=5');
+ await panel.getByText('Quick edit').click();
+ await panel.getByLabel('Anniversary').fill('2021-05-11');
+ await panel.getByText('Save tree dates').click();
+ await expect(panel.getByText(/Tree dates saved/)).toBeVisible();
+ expect(update.dates).toEqual({birth:'2000-05-10',anniversary:'2021-05-11',remembrance:''});
+ await panel.getByText('+ Circle').click();
+ await panel.getByLabel('Choose a circle').selectOption('4');
+ await panel.getByText('Add Other spouse to circle').click();
+ await expect(panel.getByText('Added to circle.')).toBeVisible();
+ expect(added).toBe(true);
+});
 const owner={id:5,displayName:'Tree owner',gender:'MALE',accountStatus:'ACTIVE',identityType:'ACCOUNT'};
 function wife(id:number,name:string):SharedNode{return {relationshipId:id,person:{...owner,id,displayName:name,gender:'FEMALE'},relationship:'Wife',visibilityScope:'RELATIVES',anchorId:5,anchorVisible:true,coParentId:null};}
 async function setup(page:Page,canAdd=true,retry=false){

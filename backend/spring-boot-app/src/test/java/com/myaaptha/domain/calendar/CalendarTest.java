@@ -29,7 +29,7 @@ class CalendarTest {
  final DirectMessageService direct=mock(DirectMessageService.class);
  final NotificationService notifications=mock(NotificationService.class);
  final ObjectMapper json=new ObjectMapper().findAndRegisterModules();
- final CalendarController controller=new CalendarController(events,relationships,users,circles,json,db,notifications,direct,mock(CommunicationCallService.class),records,blocks);
+ final CalendarController controller=new CalendarController(events,relationships,users,circles,json,db,notifications,direct,mock(CommunicationCallService.class),records,blocks,mock(com.myaaptha.domain.network.SharedRelationshipTrees.class));
  CalendarController.Data data(String kind,String date,String time,boolean yearly,Long circle){return new CalendarController.Data("Synthetic event",kind,LocalDate.parse(date),time==null?null:LocalTime.parse(time),60,"Asia/Kolkata",yearly,"Private event details","",null,circle,null);}
  CalendarEventEntity event(CalendarController.Data data)throws Exception{var e=new CalendarEventEntity();e.id="test-event";e.ownerUserId=1L;e.version=3;e.payload=json.writeValueAsString(data);e.updatedAt=Instant.now();when(events.findById(e.id)).thenReturn(Optional.of(e));return e;}
  @Test void annualDatesAndLeapDayStayWithinTheRequestedWindow(){

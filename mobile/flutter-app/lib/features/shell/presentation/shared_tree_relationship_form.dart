@@ -274,6 +274,7 @@ class _SharedAddState extends State<SharedTreeRelationshipForm> {
                             'View',
                             scope,
                             {
+                              'TREE': 'Tree members',
                               'FRIENDS_RELATIVES': 'Friends & relatives',
                               'RELATIVES': 'Relatives',
                               'FRIENDS': 'Friends',

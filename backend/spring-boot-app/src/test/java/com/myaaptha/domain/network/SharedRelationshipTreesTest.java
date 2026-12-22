@@ -19,6 +19,49 @@ import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest @AutoConfigureMockMvc
 class SharedRelationshipTreesTest {
+ @Test void treeOnlyScopeAndCircleRequireMembershipAndAdministration()throws Exception{
+  var owner=user();var member=user();var child=user();var outsider=user();
+  row(owner,member,"Wife","TREE",null);
+  row(owner,child,"Son","TREE",member);
+  var publicPerson=user();row(owner,publicPerson,"Brother","PUBLIC",null);
+  assertThat(json.readTree(tree(member,owner)).path("nodes").size()).isEqualTo(3);
+  assertThat(json.readTree(tree(outsider,owner)).path("nodes").size()).isEqualTo(1);
+  String auth="Bearer "+token(member),other="Bearer "+token(outsider);
+  var response=mvc.perform(post("/api/network/circles").header("Authorization",auth).contentType(MediaType.APPLICATION_JSON)
+    .content(json.writeValueAsString(Map.of("name","Home "+UUID.randomUUID())))).andExpect(status().isOk()).andReturn();
+  long circle=json.readTree(response.getResponse().getContentAsString()).path("id").asLong();
+  String path="/api/network/shared-trees/"+owner.getId()+"/people/"+child.getId()+"/circles/"+circle;
+  mvc.perform(post(path).header("Authorization",other)).andExpect(status().isForbidden());
+  mvc.perform(post(path).header("Authorization",auth)).andExpect(status().isNoContent());
+  mvc.perform(post(path).header("Authorization",auth)).andExpect(status().isNoContent());
+  assertThat(relationships.findByOwnerUserId(member.getId())).isEmpty();
+ }
+ @Test void onlyMembersCanSeeAndReviseSharedDates()throws Exception{
+  var owner=user();var member=user();var child=user();var hidden=user();var stranger=user();
+  row(owner,member,"Wife","RELATIVES",null);
+  var visible=row(owner,child,"Brother","PUBLIC",null);
+  visible.setRelatedBirthDate("1995-05-02");visible.setMilestoneDate("2017-05-12");relationships.saveAndFlush(visible);
+  var secret=row(owner,hidden,"Sister","PRIVATE",null);
+  secret.setRelatedBirthDate("1980-05-04");relationships.saveAndFlush(secret);
+  String auth="Bearer "+token(member),other="Bearer "+token(stranger);
+  String path="/api/network/shared-trees/"+owner.getId()+"/relationships/";
+  String calendar="/api/calendar/suggestions?from=2027-05-01&to=2027-05-31";
+  var response=mvc.perform(get(calendar).header("Authorization",auth)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+  assertThat(response).contains("2027-05-02","2027-05-12","ANNIVERSARY").doesNotContain("2027-05-04","Private nickname","private@example.test");
+  mvc.perform(get(calendar).header("Authorization",other)).andExpect(status().isOk()).andExpect(content().json("[]"));
+  mvc.perform(get(path+secret.getId()+"/dates").header("Authorization",auth)).andExpect(status().isNotFound());
+  String url=path+visible.getId()+"/dates";
+  String previous=mvc.perform(get(url).header("Authorization",auth)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+  String body=json.writeValueAsString(Map.of("previous",json.readTree(previous),"dates",Map.of("birth","1995-05-06","anniversary","2017-05-12")));
+  mvc.perform(put(url).header("Authorization",other).contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isForbidden());
+  mvc.perform(put(url).header("Authorization",auth).contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isOk());
+  mvc.perform(put(url).header("Authorization",auth).contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isConflict());
+  var saved=relationships.findById(visible.getId()).orElseThrow();
+  assertThat(saved.getContactEmail()).isEqualTo("private@example.test");
+  assertThat(saved.getRelatedBirthDate()).isEqualTo("1995-05-06");
+  saved.setVisibilityScope("PRIVATE");relationships.saveAndFlush(saved);
+  mvc.perform(get(calendar).header("Authorization",auth)).andExpect(status().isOk()).andExpect(content().json("[]"));
+ }
  @Autowired MockMvc mvc; @Autowired ObjectMapper json; @Autowired UserRepository users;
  @Autowired RelationshipRepository relationships; @Autowired PasswordEncoder passwords;
  @Autowired com.myaaptha.domain.privacy.UserBlockRepository blocks;

@@ -27,7 +27,55 @@ public class SharedRelationshipTrees {
   public record Page(List<Summary> items,Long nextCursor){}
   public record Edge(long from,long to,String kind){}
   public record Tree(Person owner,String audience,List<Node> nodes,List<Edge> edges,boolean readOnly,boolean canAddRelationships,Map<Long,List<Long>> parentOptions){}
-  private record Audience(boolean relative,boolean friend,boolean colleague){}
+  private record Audience(boolean relative,boolean friend,boolean colleague,boolean member){}
+  public record Occasion(long personId,String name,String birth,String anniversary,String remembrance){}
+
+  /** Re-evaluate membership on every calendar read, without reading private contact records. */
+  public List<Occasion> occasions(long viewer){
+    var excluded=blocked(viewer);
+    var candidates=relationships.findByRelatedUserId(viewer).stream()
+        .filter(row->!"PRIVATE".equalsIgnoreCase(row.getVisibilityScope()))
+        .map(RelationshipEntity::getOwnerUserId).filter(Objects::nonNull)
+        .filter(id->id!=viewer&&!excluded.contains(id)).distinct().sorted().toList();
+    List<Occasion> result=new ArrayList<>();
+    for(int offset=0;offset<candidates.size();offset+=100){
+      var owners=candidates.subList(offset,Math.min(candidates.size(),offset+100));
+      var activeOwners=new HashSet<Long>();
+      users.findAllById(owners).forEach(u->{if(active(u))activeOwners.add(u.getId());});
+      if(activeOwners.isEmpty())continue;
+      Map<Long,List<RelationshipEntity>> groups=new LinkedHashMap<>();
+      for(var r:relationships.findByOwnerUserIdInOrderByOwnerUserIdAscIdAsc(activeOwners))
+        groups.computeIfAbsent(r.getOwnerUserId(),k->new ArrayList<>()).add(r);
+      List<RelationshipEntity> eligible=new ArrayList<>();
+      for(var group:groups.entrySet()){
+        long owner=group.getKey();
+        var rows=group.getValue();
+        var audience=audience(owner,viewer,rows);
+        var visible=rows.stream().filter(r->r.getRelatedUserId()!=null&&!excluded.contains(r.getRelatedUserId())
+            &&allowed(viewer,owner,r,audience,false)).toList();
+        if(visible.stream().noneMatch(r->Objects.equals(r.getRelatedUserId(),viewer)))continue;
+        eligible.addAll(visible);
+      }
+      var ids=eligible.stream().map(RelationshipEntity::getRelatedUserId).distinct().toList();
+      Map<Long,UserEntity> people=new HashMap<>();
+      for(int i=0;i<ids.size();i+=500)
+        users.findAllById(ids.subList(i,Math.min(i+500,ids.size()))).forEach(p->people.put(p.getId(),p));
+      for(var row:eligible){
+        var user=people.get(row.getRelatedUserId());
+        if(user==null)continue;
+        String name=String.join(" ",Objects.toString(user.getFirstName(),""),Objects.toString(user.getSurname(),"")).trim();
+        if(name.isBlank())name="Family member";
+        String birth=row.getRelatedBirthDate(),death=row.getRelatedDeathDate();
+        if(Objects.equals(user.getGuardianUserId(),row.getOwnerUserId())){
+          if(birth==null)birth=user.getManagedDateOfBirth();
+          if(death==null)death=user.getManagedDateOfDeath();
+        }
+        boolean memorial=Boolean.TRUE.equals(row.getRelatedDeceased())||death!=null&&!death.isBlank();
+        result.add(new Occasion(user.getId(),name,memorial?null:birth,memorial?null:row.getMilestoneDate(),death));
+      }
+    }
+    return result;
+  }
   @GetMapping public ResponseEntity<Page> list(Principal principal,@RequestParam(defaultValue="ALL") String view,@RequestParam(defaultValue="0") long afterId){
     long viewer=Long.parseLong(principal.getName());if(!Set.of("ALL","PUBLIC","RELATIVES","FRIENDS").contains(view))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Choose a valid shared-tree view");
     Set<Long> blocked=blocked(viewer);var candidates=relationships.sharedOwnerCandidates(viewer,Math.max(0,afterId),PageRequest.of(0,21));
@@ -53,7 +101,7 @@ public class SharedRelationshipTrees {
     Map<Long,String> genders=new HashMap<>();
     for(int offset=0;offset<ids.size();offset+=500){var batch=ids.subList(offset,Math.min(ids.size(),offset+500));users.findAllById(batch).forEach(p->people.put(p.getId(),p));profiles.findAllById(batch).forEach(p->{if(p.getGender()!=null)genders.put(p.getUserId(),p.getGender());});}
     Set<Long> included=new HashSet<>(people.keySet());included.add(ownerId);List<Node> nodes=new ArrayList<>();
-    var displayParents = FamilyParentagePolicy.displayParents(ownerId,rows);
+    var displayParents = FamilyParentagePolicy.displayParents(ownerId,visible);
     for(var row:visible){var p=people.get(row.getRelatedUserId());if(p==null)continue;
       Long original=row.getRelativeToUserId()==null?ownerId:row.getRelativeToUserId();boolean anchorVisible=included.contains(original);
       Long co=row.getCoParentUserId();
@@ -89,13 +137,13 @@ public class SharedRelationshipTrees {
     }
     Set<Long> seen=new HashSet<>();ArrayDeque<Long> queue=new ArrayDeque<>();queue.add(owner);seen.add(owner);
     while(!queue.isEmpty())for(long next:links.getOrDefault(queue.remove(),Set.of()))if(seen.add(next))queue.add(next);
-    return new Audience(viewer!=owner&&seen.contains(viewer),friend,colleague);
+    return new Audience(viewer!=owner&&seen.contains(viewer),friend,colleague,rows.stream().anyMatch(r->Objects.equals(r.getRelatedUserId(),viewer)&&!"PRIVATE".equalsIgnoreCase(r.getVisibilityScope())));
   }
   private boolean allowed(long viewer,long owner,RelationshipEntity row,Audience audience,boolean publicOnly){
     String scope=row.getVisibilityScope()==null?"FRIENDS":row.getVisibilityScope().toUpperCase(Locale.ROOT);
     if(scope.equals("PUBLIC"))return true;if(publicOnly)return false;if(viewer==owner)return true;
     if(audience.relative()&&Objects.equals(row.getRelatedUserId(),viewer)&&!scope.equals("PRIVATE")&&FAMILY.contains(Objects.toString(row.getType(),"").toLowerCase(Locale.ROOT)))return true;
-    return switch(scope){case "RELATIVES"->audience.relative();case "FRIENDS"->audience.friend();case "FRIENDS_RELATIVES"->audience.relative()||audience.friend();default->false;};
+    return switch(scope){case "TREE"->audience.member();case "COLLEAGUES"->audience.colleague() && Objects.equals(row.getRelatedUserId(),viewer);case "RELATIVES"->audience.relative();case "FRIENDS"->audience.friend();case "FRIENDS_RELATIVES"->audience.relative()||audience.friend();default->false;};
   }
   private String reason(Audience audience){return audience.relative()?"RELATIVES":audience.friend()?"FRIENDS":"PUBLIC";}
   private boolean active(UserEntity user){return "ACTIVE".equals(user.getAccountStatus());}

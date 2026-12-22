@@ -44,7 +44,7 @@ public class NetworkService {
       "Mother", "Father", "Wife", "Husband", "Son", "Daughter", "Brother", "Sister",
       "Grandmother", "Grandfather", "Granddaughter", "Grandson", "Aunt", "Uncle",
       "Niece", "Nephew", "Cousin", "Guardian", "Relative", "Friend", "Colleague", "Other");
-  private static final Set<String> VISIBILITY_SCOPES = Set.of("PUBLIC", "FRIENDS", "RELATIVES", "FRIENDS_RELATIVES", "COLLEAGUES");
+  private static final Set<String> VISIBILITY_SCOPES = Set.of("PUBLIC", "FRIENDS", "RELATIVES", "FRIENDS_RELATIVES", "COLLEAGUES", "PRIVATE", "TREE");
   private static final Set<String> RELATIVE_TYPES = Set.of("wife", "husband", "mother", "father",
       "son", "daughter", "sister", "brother", "grandmother", "grandfather", "granddaughter",
       "grandson", "aunt", "uncle", "niece", "nephew", "cousin", "guardian", "relative");
@@ -370,6 +370,16 @@ public class NetworkService {
     if (relationshipRepository.findByOwnerUserIdAndRelatedUserId(currentUserId, userId).isEmpty()) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Add this person as a relationship before adding them to a circle");
     }
+    return addVerifiedMember(currentUserId,circle,userId);
+  }
+
+  void addSharedTreeMember(Long actor,Long circleId,Long userId) {
+    addVerifiedMember(actor,administeredCircle(actor,circleId),userId);
+  }
+
+  private NetworkCircleDto addVerifiedMember(Long currentUserId,CircleEntity circle,Long userId) {
+    if(circle.getMemberUserIds().contains(userId))return toCircle(circle,currentUserId);
+    Long circleId=circle.getId();
     circle.getMemberUserIds().add(userId);
     circle=circleRepository.save(circle);
     notificationService.notify(new NotificationCommand(userId,"INVITATION","Added to "+circle.getName(),profileDisplayName(requireUser(currentUserId))+" added you to this circle","/dashboard?circleId="+circleId,"CIRCLE",circleId));

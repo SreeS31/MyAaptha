@@ -50,7 +50,7 @@ const formatFileSize=(bytes:number)=>bytes>=1024*1024?`${(bytes/(1024*1024)).toF
 const waitForIceGathering=(connection:RTCPeerConnection)=>new Promise<void>(resolve=>{if(connection.iceGatheringState==='complete'){resolve();return;}const finish=()=>{connection.removeEventListener('icegatheringstatechange',check);resolve();};const check=()=>{if(connection.iceGatheringState==='complete')finish();};connection.addEventListener('icegatheringstatechange',check);window.setTimeout(finish,5000);});
 const visibilityOptions: { value: VisibilityScope; label: string }[] = [
   { value: 'PUBLIC', label: 'Public' }, { value: 'FRIENDS', label: 'Friends' },
-  { value: 'RELATIVES', label: 'Relatives' }, { value: 'FRIENDS_RELATIVES', label: 'Friends & relatives' }, { value: 'COLLEAGUES', label: 'Colleagues' },
+  { value: 'TREE', label: 'Tree members' }, { value: 'PRIVATE', label: 'Private' }, { value: 'RELATIVES', label: 'Relatives' }, { value: 'FRIENDS_RELATIVES', label: 'Friends & relatives' }, { value: 'COLLEAGUES', label: 'Colleagues' },
 ];
 
 function CircleAttachment({post,onReply}:{post:CirclePost;onReply?:()=>void}) {

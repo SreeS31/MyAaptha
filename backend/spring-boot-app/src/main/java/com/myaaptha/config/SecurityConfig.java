@@ -97,6 +97,7 @@ public class SecurityConfig {
         .requestMatchers(HttpMethod.DELETE, "/api/private-shares/*").authenticated()
         .requestMatchers(HttpMethod.DELETE, "/api/finance/transactions/*").authenticated()
         .requestMatchers(HttpMethod.PUT, "/api/calendar/events/*").authenticated()
+        .requestMatchers(HttpMethod.PUT, "/api/network/shared-trees/*/relationships/*/dates").authenticated()
         .requestMatchers(HttpMethod.DELETE, "/api/calendar/events/*").authenticated()
         .requestMatchers(HttpMethod.PUT, "/api/finance/plans/*").authenticated()
         .requestMatchers(HttpMethod.DELETE, "/api/finance/plans/*").authenticated()

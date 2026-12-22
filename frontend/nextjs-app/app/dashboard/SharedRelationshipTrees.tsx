@@ -5,6 +5,7 @@ import {authenticatedRequest} from '../lib/api';
 import {sharedFamilyModel,type SharedTree,type SharedTreePage,type SharedPerson} from '../lib/shared-trees';
 import SharedFamilyDiagram from './SharedFamilyDiagram';
 import SharedTreeAddRelationship from './SharedTreeAddRelationship';
+import SharedMemberActions from './SharedMemberActions';
 import './shared-trees.css';
 function ContributorContact({owner,relationship}:{owner:number;relationship:number}){
  const [contact,setContact]=useState<{phone?:string;email?:string}|null>(null);
@@ -31,7 +32,7 @@ export default function SharedRelationshipTrees(){
  useEffect(()=>{if(adding!==null)editor.current?.scrollIntoView({block:'nearest'});},[adding]);
  const model=useMemo(()=>tree?sharedFamilyModel(tree):null,[tree]),node=tree?.nodes.find(n=>n.person.id===selected?.id);
  return <section className="shared-trees" aria-label="Shared relationship trees"><header><h2>Shared trees</h2><label>Show<select value={view} disabled={busy} onChange={e=>setView(e.target.value)}><option value="ALL">All shared trees</option><option value="RELATIVES">Relatives</option><option value="FRIENDS">Friends</option><option value="PUBLIC">Public</option></select></label><button disabled={busy} onClick={()=>{setTree(null);setSelected(null);void load();}}>Refresh</button></header>
- <p className="shared-note">Connected members can add relationships. Existing relationships are read-only here; private contact details remain hidden.</p>
+ <p className="shared-note">Tree members can update shared dates and add relationships or memories. Private contacts stay hidden.</p>
  {notice&&<p role="status">{notice}</p>}
  {error&&<p role="alert">{error}</p>}{busy&&<p role="status">Loading shared trees...</p>}
  {!busy&&!error&&!page.items.length&&<p>No shared trees in this view yet.</p>}
@@ -41,6 +42,7 @@ export default function SharedRelationshipTrees(){
  return <article role="button" tabIndex={0} aria-label={`View ${person.name}`} className={`shared-family-person ${gender==='MALE'?'man':gender==='FEMALE'?'woman':''} ${selected?.id===person.id?'chosen':''}`} onClick={()=>setSelected(data)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setSelected(data);}}}><span className="shared-family-role" title={label}>{label}</span><span className="shared-family-avatar">{person.name.trim().slice(0,1).toUpperCase()}</span><strong title={person.name}>{person.name}</strong><small title={recorded?`${recorded.relationship}${anchor?' of '+anchor:''}`:'Tree owner'}>{recorded?`${recorded.relationship}${anchor?' of '+anchor:''}`:'Tree owner'}</small></article>;
  }}/>{selected&&<aside className="shared-person-details"><header><h3>{selected.displayName}</h3><button aria-label="Close person details" onClick={()=>setSelected(null)}>&times;</button></header><dl><dt>Tree owner</dt><dd>{tree.owner.displayName}</dd>{node&&<><dt>Recorded relationship</dt><dd>{node.relationship}{node.anchorId&&` of ${model.people.find(p=>p.id===node.anchorId)?.name||'a shared person'}`}</dd></>}<dt>Member status</dt><dd>{selected.accountStatus==='ACTIVE'?'Joined':'Not joined yet'}</dd></dl><p>Contact details are private.</p>
  {tree.canAddRelationships&&node&&<ContributorContact key={node.relationshipId} owner={tree.owner.id} relationship={node.relationshipId}/>}
+ {tree.canAddRelationships&&viewer!==null&&<SharedMemberActions key={tree.owner.id+'-'+selected.id} owner={tree.owner.id} person={selected.id} relationship={node?.relationshipId} viewer={viewer} name={selected.displayName}/>}
  {tree.canAddRelationships&&viewer!==null&&<Link className="btn btn-secondary" href={`/people/${selected.id}?treeOwnerId=${tree.owner.id}#memories`}>+ Memory</Link>}
  {tree.canAddRelationships&&viewer!==null&&<button className="btn btn-primary" onClick={()=>{setAdding(selected.id);setNotice('');}}>Add relationship to {selected.displayName}</button>}{(tree.canAddRelationships||viewer===tree.owner.id)&&viewer!==null&&selected.id!==viewer&&selected.accountStatus==='ACTIVE'&&selected.identityType!=='MANAGED'&&<Link className="btn btn-primary" href={`/messages?person=${selected.id}&sharedTreeOwnerId=${tree.owner.id}`}>Message</Link>}</aside>}</div></>}
  </article>)}

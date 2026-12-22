@@ -13,7 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Add-only collaboration. Existing rows and private owner contact records are never returned. */
+/** Shared actions never grant access to the owner's private contact record. */
 @RestController @RequestMapping("/api/network/shared-trees")
 public class SharedTreeContributions {
   private final SharedRelationshipTrees trees;private final NetworkService network;
@@ -38,6 +38,66 @@ public class SharedTreeContributions {
     return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(contacts.isEmpty() ? new PrivateContact(null, null) : contacts.get(0));
   }
 
+  public record Dates(String birth,String anniversary,String remembrance){}
+  public record Revision(Dates previous,Dates dates){}
+
+  private SharedRelationshipTrees.Tree memberTree(Principal principal,Long ownerId){
+    long actor=Long.parseLong(principal.getName());
+    var tree=trees.tree(principal,ownerId,false).getBody();
+    if(!tree.canAddRelationships()||users.findById(actor).filter(u->"ACTIVE".equals(u.getAccountStatus())).isEmpty())
+      throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Tree membership required");
+    return tree;
+  }
+
+  private com.myaaptha.domain.relationship.model.RelationshipEntity editable(Principal principal,Long ownerId,Long relationshipId,boolean lock){
+    if(lock)users.lockForTreeEdit(ownerId);
+    var node=memberTree(principal,ownerId).nodes().stream().filter(n->n.relationshipId()==relationshipId)
+      .findFirst().orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Person unavailable"));
+    var row=lock?relationships.findLockedByIdAndOwnerUserId(relationshipId,ownerId):relationships.findById(relationshipId);
+    return row.filter(r->ownerId.equals(r.getOwnerUserId())&&Objects.equals(r.getRelatedUserId(),node.person().id()))
+      .orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Person unavailable"));
+  }
+
+  private Dates dates(com.myaaptha.domain.relationship.model.RelationshipEntity row){
+    return new Dates(row.getRelatedBirthDate(),row.getMilestoneDate(),row.getRelatedDeathDate());
+  }
+  @GetMapping("/{ownerId}/relationships/{relationshipId}/dates") @Transactional(readOnly=true)
+  public ResponseEntity<Dates> getDates(Principal principal,@PathVariable Long ownerId,@PathVariable Long relationshipId){
+    return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(dates(editable(principal,ownerId,relationshipId,false)));
+  }
+
+  private String iso(String value){
+    if(value==null||value.isBlank())return "";
+    try{
+      var date=java.time.LocalDate.parse(value);
+      if(date.getYear()>0&&date.getYear()<=9999)return date.toString();
+    }catch(java.time.DateTimeException ignored){}
+    throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Choose a valid date");
+  }
+
+  @PutMapping("/{ownerId}/relationships/{relationshipId}/dates") @Transactional
+  public ResponseEntity<Dates> changeDates(Principal principal,@PathVariable Long ownerId,@PathVariable Long relationshipId,@RequestBody Revision request){
+    var row=editable(principal,ownerId,relationshipId,true);
+    if(!dates(row).equals(request.previous()))throw new ResponseStatusException(HttpStatus.CONFLICT,"Dates changed. Reopen Quick edit.");
+    if(request.dates()==null)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Dates required");
+    String birth=iso(request.dates().birth()),anniversary=iso(request.dates().anniversary()),death=iso(request.dates().remembrance());
+    if(!death.isEmpty()&&!birth.isEmpty()&&death.compareTo(birth)<0)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Check birth and remembrance dates");
+    if(!birth.equals(Objects.toString(row.getRelatedBirthDate(),"")))row.setRelatedBirthDate(birth);
+    if(!anniversary.equals(Objects.toString(row.getMilestoneDate(),"")))row.setMilestoneDate(anniversary);
+    if(!death.equals(Objects.toString(row.getRelatedDeathDate(),"")))row.setRelatedDeathDate(death);
+    return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(dates(row));
+  }
+
+  @PostMapping("/{ownerId}/people/{personId}/circles/{circleId}") @Transactional
+  public ResponseEntity<Void> circle(Principal principal,@PathVariable Long ownerId,@PathVariable Long personId,@PathVariable Long circleId){
+    var tree=memberTree(principal,ownerId);
+    long actor=Long.parseLong(principal.getName());
+    if(actor==personId||(!ownerId.equals(personId)&&tree.nodes().stream().noneMatch(n->n.person().id()==personId)))
+      throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Person unavailable");
+    network.addSharedTreeMember(actor,circleId,personId);
+    return ResponseEntity.noContent().build();
+  }
+
   @PostMapping("/{ownerId}/relationships") @Transactional
   public ResponseEntity<SharedRelationshipTrees.Node> add(Principal principal,@PathVariable Long ownerId,@Valid @RequestBody AddPersonRequest input){
     long actor=Long.parseLong(principal.getName());users.lockForTreeEdit(ownerId);
@@ -48,7 +108,7 @@ public class SharedTreeContributions {
     if(!visible.contains(anchor)||input.coParentUserId()!=null&&!visible.contains(input.coParentUserId()))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Choose a person visible in this shared tree");
     if(!Set.of("Father","Mother","Brother","Sister","Wife","Husband","Son","Daughter").stream().anyMatch(t->t.equalsIgnoreCase(input.type())))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Choose a family relationship");
     String scope=input.visibilityScope()==null?"FRIENDS_RELATIVES":input.visibilityScope();
-    if(!Set.of("PUBLIC","RELATIVES","FRIENDS","FRIENDS_RELATIVES").contains(scope))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Choose a shared family view");
+    if(!Set.of("PUBLIC","RELATIVES","FRIENDS","FRIENDS_RELATIVES","TREE").contains(scope))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Choose a shared family view");
     // A guessed login identifier must never turn an add operation into an overwrite.
     var matched=new HashSet<Long>();
     if(input.email()!=null&&!input.email().isBlank())users.findByEmail(input.email().trim().toLowerCase(Locale.ROOT)).ifPresent(u->matched.add(u.getId()));

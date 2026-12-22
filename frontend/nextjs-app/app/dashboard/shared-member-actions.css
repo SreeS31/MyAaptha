@@ -1,0 +1,5 @@
+.shared-node-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.shared-node-actions form,.shared-node-actions label{display:grid;gap:8px;width:100%;min-width:0}
+.shared-node-actions input,.shared-node-actions select{box-sizing:border-box;width:100%;min-width:0;padding:9px;border:1px solid #b7c8d8;border-radius:8px;background:white;color:#173751}
+.shared-node-actions p{overflow-wrap:anywhere}
+.shared-node-actions [role=alert]{color:#9a2431}

@@ -34,8 +34,9 @@ public class CalendarController {
  public record Response(@Pattern(regexp="GOING|MAYBE|DECLINED") @NotNull String response){}
  public record Greeting(@NotBlank @Size(max=100) String key,@NotNull LocalDate date,@Positive long recipientId,@NotBlank @Size(max=4000) String message){}
  private final CalendarEventRepository events;private final RelationshipRepository relationships;private final UserRepository users;private final CircleRepository circles;private final ObjectMapper json;private final JdbcTemplate db;private final NotificationService notifications;private final DirectMessageService direct;private final CommunicationCallService calls;private final com.myaaptha.domain.person.PersonRecordRepository records;private final com.myaaptha.domain.privacy.UserBlockRepository blocks;
- public CalendarController(CalendarEventRepository events,RelationshipRepository relationships,UserRepository users,CircleRepository circles,ObjectMapper json,JdbcTemplate db,NotificationService notifications,DirectMessageService direct,CommunicationCallService calls,com.myaaptha.domain.person.PersonRecordRepository records,com.myaaptha.domain.privacy.UserBlockRepository blocks){this.events=events;this.relationships=relationships;this.users=users;this.circles=circles;this.json=json;this.db=db;this.notifications=notifications;this.direct=direct;this.calls=calls;this.records=records;this.blocks=blocks;}
+ public CalendarController(CalendarEventRepository events,RelationshipRepository relationships,UserRepository users,CircleRepository circles,ObjectMapper json,JdbcTemplate db,NotificationService notifications,DirectMessageService direct,CommunicationCallService calls,com.myaaptha.domain.person.PersonRecordRepository records,com.myaaptha.domain.privacy.UserBlockRepository blocks,com.myaaptha.domain.network.SharedRelationshipTrees sharedTrees){this.sharedTrees=sharedTrees;this.events=events;this.relationships=relationships;this.users=users;this.circles=circles;this.json=json;this.db=db;this.notifications=notifications;this.direct=direct;this.calls=calls;this.records=records;this.blocks=blocks;}
  private long owner(Principal p){return Long.parseLong(p.getName());}
+ private final com.myaaptha.domain.network.SharedRelationshipTrees sharedTrees;
  private ResponseStatusException error(HttpStatus code,String text){return new ResponseStatusException(code,text);}
  private void bad(String text){throw error(HttpStatus.BAD_REQUEST,text);}
  private Data data(CalendarEventEntity event){try{return json.readValue(event.payload,Data.class);}catch(Exception e){throw new IllegalStateException("Calendar data could not be read",e);}}
@@ -110,10 +111,18 @@ public class CalendarController {
   for(var record:ownedRecords){String person="u"+record.getPersonUserId();String name=record.getNickname();if(name==null||name.isBlank())name=names.getOrDefault(record.getPersonUserId(),"Relationship person");if(!deceased.contains(record.getPersonUserId())){addSuggestion(result,seen,person+"-birth","BIRTHDAY",name,record.getDateOfBirth(),record.getPersonUserId(),from,to);addSuggestion(result,seen,person+"-marriage","ANNIVERSARY",name,record.getMarriageDate(),record.getPersonUserId(),from,to);}addSuggestion(result,seen,person+"-death","REMEMBRANCE",name,record.getDateOfDeath(),null,from,to);}
   for(var r:rows){String name=r.getContactName();if(name==null||name.isBlank())name=names.getOrDefault(r.getRelatedUserId(),"Relationship person");boolean memorial=Boolean.TRUE.equals(r.getRelatedDeceased())||deceased.contains(r.getRelatedUserId())||(r.getRelatedDeathDate()!=null&&!r.getRelatedDeathDate().isBlank());String person=r.getRelatedUserId()==null?"r"+r.getId():"u"+r.getRelatedUserId();
    String birth=r.getRelatedBirthDate(),death=r.getRelatedDeathDate();var related=relatedUsers.get(r.getRelatedUserId());if(related!=null&&Objects.equals(related.getGuardianUserId(),owner)){if(birth==null||birth.isBlank())birth=related.getManagedDateOfBirth();if(death==null||death.isBlank())death=related.getManagedDateOfDeath();}
-   if(!memorial){addSuggestion(result,seen,person+"-birth","BIRTHDAY",name,birth,r.getRelatedUserId(),from,to);if(Set.of("Wife","Husband","Spouse").contains(r.getType()))addSuggestion(result,seen,person+"-marriage","ANNIVERSARY",name,r.getMilestoneDate(),r.getRelatedUserId(),from,to);}
+   if(!memorial){addSuggestion(result,seen,person+"-birth","BIRTHDAY",name,birth,r.getRelatedUserId(),from,to);addSuggestion(result,seen,person+"-marriage","ANNIVERSARY",name,r.getMilestoneDate(),r.getRelatedUserId(),from,to);}
    addSuggestion(result,seen,person+"-death","REMEMBRANCE",name,death,null,from,to);
   }
   for(var event:ownedEvents){var d=data(event);if(!d.kind().equals("MEETING")){String key=d.sourceKey()==null?"event-"+event.id:d.sourceKey();seen.remove(key);addSuggestion(result,seen,key,d.kind(),d.title(),d.date().toString(),d.personId(),from,to,d.yearly());}}
+  for(var item:sharedTrees.occasions(owner)){
+    String key="u"+item.personId();
+    if(!deceased.contains(item.personId())){
+      addSuggestion(result,seen,key+"-birth","BIRTHDAY",item.name(),item.birth(),item.personId(),from,to);
+      addSuggestion(result,seen,key+"-marriage","ANNIVERSARY",item.name(),item.anniversary(),item.personId(),from,to);
+    }
+    addSuggestion(result,seen,key+"-death","REMEMBRANCE",item.name(),item.remembrance(),null,from,to);
+  }
   result.sort(Comparator.comparing(Suggestion::date).thenComparing(Suggestion::name));return result;
  }
  private void addSuggestion(List<Suggestion> result,Set<String> seen,String key,String kind,String name,String original,Long recipient,LocalDate from,LocalDate to){addSuggestion(result,seen,key,kind,name,original,recipient,from,to,true);}

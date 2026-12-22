@@ -11,6 +11,8 @@ const familyRelationshipTypes = <String>[
 
 String relationshipVisibilityLabel(String scope) =>
     const {
+      'PRIVATE': 'Private',
+      'TREE': 'Tree members',
       'PUBLIC': 'Public',
       'FRIENDS': 'Friends',
       'RELATIVES': 'Relatives',
@@ -20,6 +22,8 @@ String relationshipVisibilityLabel(String scope) =>
     scope;
 
 const relationshipVisibilityScopes = <String>[
+  'TREE',
+  'PRIVATE',
   'PUBLIC',
   'FRIENDS',
   'RELATIVES',

@@ -30,7 +30,7 @@ export default function RelationshipEditDialog({relationship:row,relationships,c
    <label><span>Relationship</span><select aria-label="Relationship" value={draft.type} onChange={e=>field('type',e.target.value)}>{!['Father','Mother','Brother','Sister','Wife','Husband','Son','Daughter'].includes(draft.type)&&<option value={draft.type}>{draft.type}</option>}{['Father','Mother','Brother','Sister','Wife','Husband','Son','Daughter'].map(type=><option key={type}>{type}</option>)}</select></label>
    <ParentChoice choice={parent}/>
    <PersonParentage name={row.person.displayName} value={ownParents}/>
-   <label><span>View</span><select aria-label="View" value={draft.visibilityScope} onChange={e=>field('visibilityScope',e.target.value as VisibilityScope)}>{[['PUBLIC','Public'],['FRIENDS','Friends'],['RELATIVES','Relatives'],['FRIENDS_RELATIVES','Friends & relatives'],['COLLEAGUES','Colleagues']].map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
+   <label><span>View</span><select aria-label="View" value={draft.visibilityScope} onChange={e=>field('visibilityScope',e.target.value as VisibilityScope)}>{[['TREE','Tree members'],['PRIVATE','Private'],['PUBLIC','Public'],['FRIENDS','Friends'],['RELATIVES','Relatives'],['FRIENDS_RELATIVES','Friends & relatives'],['COLLEAGUES','Colleagues']].map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
    {draft.visibilityScope==='COLLEAGUES'&&<label><span>Company</span><select aria-label="Company" required value={draft.visibilityCompany} onChange={e=>field('visibilityCompany',e.target.value)}><option value="">Choose company</option>{Array.from(new Set([...companies,...(draft.visibilityCompany?[draft.visibilityCompany]:[])])).map(company=><option key={company}>{company}</option>)}</select></label>}
    <label><span>Date of birth</span><input type="date" value={draft.dateOfBirth} onChange={e=>field('dateOfBirth',e.target.value)}/></label>
    <label><span>Relationship / anniversary date</span><input type="date" value={draft.milestoneDate} onChange={e=>field('milestoneDate',e.target.value)}/></label>
@@ -38,7 +38,7 @@ export default function RelationshipEditDialog({relationship:row,relationships,c
    <label className="edit-deceased edit-wide"><input type="checkbox" checked={draft.deceased} onChange={e=>deceased(e.target.checked)}/><span>This person is deceased</span></label>
    {draft.deceased&&<label><span>Date of death</span><input type="date" min={draft.dateOfBirth||undefined} value={draft.dateOfDeath} onChange={e=>field('dateOfDeath',e.target.value)}/></label>}
    <label className="edit-wide"><span>Notes</span><textarea aria-label="Notes" maxLength={4000} rows={3} value={draft.notes} onChange={e=>field('notes',e.target.value)}/></label>
-   <p className="edit-wide edit-privacy">Contact details and notes are private to you.</p>{error&&<p className="edit-wide" role="alert">{error}</p>}
+   <p className="edit-wide edit-privacy">Contact details and notes are private to you. Tree members who can see this person can view and edit tree dates. Choose Private to hide this relationship.</p>{error&&<p className="edit-wide" role="alert">{error}</p>}
   </div><footer><button type="button" className="btn btn-secondary" disabled={busy} onClick={onClose}>Cancel</button><button type="submit" className="btn btn-primary" disabled={busy||!parent.ready||!ownParents.ready||!draft.contactName.trim()}>{busy?'Saving…':'Save'}</button></footer>
  </form></div>,document.body);
 }
