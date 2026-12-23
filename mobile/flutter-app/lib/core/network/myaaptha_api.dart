@@ -14,6 +14,8 @@ class MyAapthaApi {
     _json(_client.put('/api/network/shared-trees/$owner/relationships/$relationship/dates',{'previous':previous,'dates':dates},bearerToken:_token));
   Future<void> addTreePersonToCircle(int owner,int person,int circle) async =>
     _json(_client.post('/api/network/shared-trees/$owner/people/$person/circles/$circle',const {},bearerToken:_token));
+  Future<List<Map<String,dynamic>>> voiceAnniversaries(String zone) async =>
+      (await _json(_client.post('/api/ai/companion/anniversaries', {'zone':zone,'consent':true},bearerToken:_token)) as List).cast<Map<String,dynamic>>();
   Future<List<Map<String,dynamic>>> voiceBirthdays(String zone) async =>
       (await _json(_client.post('/api/ai/companion/birthdays', {'zone':zone,'consent':true},bearerToken:_token)) as List).cast<Map<String,dynamic>>();
   Future<List<Map<String,dynamic>>> familySearchMetadata() async => (await _json(_client.get('/api/network/relationships/search-metadata',bearerToken:_token)) as List).map((v)=>Map<String,dynamic>.from(v as Map)).toList();

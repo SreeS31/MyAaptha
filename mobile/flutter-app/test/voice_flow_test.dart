@@ -3,6 +3,25 @@ import 'package:myaaptha_mobile/features/shell/presentation/voice_flow.dart';
 import 'package:myaaptha_mobile/features/shell/presentation/voice_language.dart';
 
 void main() {
+  for (final lang in VoiceLanguage.values) {
+    test('anniversaries in ${lang.name} are read only and bounded', () {
+      final flow = VoiceFlow(lang);
+      expect(flow.hear(lang.phrase('upcoming anniversaries')),
+          VoiceAction.anniversaries);
+      expect(flow.hear(lang.phrase('confirm')), VoiceAction.cancel);
+      final rows = List.generate(
+          6,
+          (i) =>
+              {'name': 'Person$i', 'date': '2027-01-02', 'notes': 'private'});
+      final summary = lang.calendarSummary(rows, anniversaries: true);
+      expect(summary, contains(lang.phrase('upcoming anniversaries')));
+      expect(summary, contains('Person4, 02-01-2027'));
+      expect(summary, isNot(contains('Person5')));
+      expect(summary, isNot(contains('private')));
+      expect(lang.calendarSummary([], anniversaries: true),
+          isNot(lang.calendarSummary([], anniversaries: false)));
+    });
+  }
   test(
       'partial names never authorize a memory lookup and duplicates fail closed',
       () {

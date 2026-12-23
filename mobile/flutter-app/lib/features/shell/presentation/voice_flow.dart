@@ -22,6 +22,7 @@ enum VoiceAction {
   save,
   read,
   birthdays,
+  anniversaries,
   navigate
 }
 
@@ -109,6 +110,16 @@ class VoiceFlow {
           reading = !finding;
           ask(VoiceStep.person, language.namePrompt);
           return hear(lookup[2]!);
+        }
+        if ([
+          'anniversaries',
+          'upcoming anniversaries',
+          'show anniversaries',
+          'wedding anniversaries',
+          'upcoming wedding anniversaries'
+        ].contains(command)) {
+          step = VoiceStep.finished;
+          return VoiceAction.anniversaries;
         }
         if (['upcoming birthdays', 'birthdays', 'show birthdays']
             .contains(command)) {

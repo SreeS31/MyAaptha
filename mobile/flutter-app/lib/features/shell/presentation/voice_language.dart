@@ -1,3 +1,5 @@
+import '../../../core/models/date_display.dart';
+
 enum VoiceLanguage {
   english('en-IN', 'English'),
   telugu('te-IN', 'తెలుగు'),
@@ -17,6 +19,9 @@ enum VoiceLanguage {
     'read memories': ('జ్ఞాపకాలు చదువు', 'यादें पढ़ो'),
     'add a photo': ('ఫోటో జోడించు', 'फोटो जोड़ो'),
     'upcoming birthdays': ('పుట్టినరోజులు', 'जन्मदिन'),
+    'upcoming anniversaries': ('పెళ్లి రోజులు', 'शादी की सालगिरह'),
+    'wedding anniversaries': ('వివాహ వార్షికోత్సవాలు', 'शादी की सालगिरहें'),
+    'anniversaries': ('పెళ్లిరోజులు', 'सालगिरह'),
     'open calendar': ('క్యాలెండర్ తెరువు', 'कैलेंडर खोलो'),
     'open messages': ('సందేశాలు తెరువు', 'संदेश खोलो'),
     'open profile': ('ప్రొఫైల్ తెరువు', 'प्रोफ़ाइल खोलो'),
@@ -78,10 +83,38 @@ enum VoiceLanguage {
         text;
   }
 
+  String calendarSummary(List<Map<String, dynamic>> rows,
+      {required bool anniversaries}) {
+    if (rows.isEmpty) {
+      return anniversaries
+          ? pick(
+              'No visible anniversaries in the next seven days.',
+              'రాబోయే ఏడు రోజుల్లో కనిపించే పెళ్లి రోజులు లేవు.',
+              'अगले सात दिनों में शादी की कोई सालगिरह नहीं दिख रही है।')
+          : pick(
+              'No visible birthdays in the next seven days.',
+              'రాబోయే ఏడు రోజుల్లో కనిపించే పుట్టినరోజులు లేవు.',
+              'अगले सात दिनों में कोई जन्मदिन नहीं दिख रहा है।');
+    }
+    final title =
+        phrase(anniversaries ? 'upcoming anniversaries' : 'upcoming birthdays');
+    final dates = rows
+        .take(5)
+        .map((r) => "${r['name']}, ${formatDate(r['date'])}")
+        .join('. ');
+    final more = rows.length > 5
+        ? pick(
+            ' Open calendar for more.',
+            ' మరిన్ని చూడటానికి క్యాలెండర్ తెరవండి.',
+            ' बाकी देखने के लिए कैलेंडर खोलें।')
+        : '';
+    return '$title. $dates.$more';
+  }
+
   String get intro => pick(
-      'Say add a relation, add a memory, add a photo, read memories, upcoming birthdays, or open calendar. Say cancel to stop.',
-      'బంధువును జోడించు, జ్ఞాపకం జోడించు, ఫోటో జోడించు, జ్ఞాపకాలు చదువు, పుట్టినరోజులు లేదా క్యాలెండర్ తెరువు అని చెప్పండి. ఆపడానికి రద్దు అనండి.',
-      'रिश्तेदार जोड़ो, याद जोड़ो, फोटो जोड़ो, यादें पढ़ो, जन्मदिन या कैलेंडर खोलो कहें। रोकने के लिए रद्द करो कहें।');
+      'Say add a relation, add a memory, add a photo, read memories, upcoming birthdays, upcoming anniversaries, or open calendar. Say cancel to stop.',
+      'బంధువును జోడించు, జ్ఞాపకం జోడించు, ఫోటో జోడించు, జ్ఞాపకాలు చదువు, పుట్టినరోజులు, పెళ్లి రోజులు లేదా క్యాలెండర్ తెరువు అని చెప్పండి. ఆపడానికి రద్దు అనండి.',
+      'रिश्तेदार जोड़ो, याद जोड़ो, फोटो जोड़ो, यादें पढ़ो, जन्मदिन, शादी की सालगिरह या कैलेंडर खोलो कहें। रोकने के लिए रद्द करो कहें।');
 
   String get controls => pick(
       'Say confirm, correct or cancel.',

@@ -40,6 +40,7 @@ Say “Find Ravi” for up to five matching names from your tree. For “Search 
 | Add a photo | Give the name, select one image using the phone picker and dictate a note. |
 | Read memories | Give the full name. Up to three written memories are read aloud, limited to 400 characters total. |
 | Upcoming birthdays | Read up to five eligible birthdays over seven days. The AI preferences and calendar access rules apply. |
+| Upcoming anniversaries / పెళ్లి రోజులు / शादी की सालगिरह | Read up to five visible anniversaries over seven days in the device time zone. The same AI and calendar permissions apply. No greeting is sent. |
 | Open messages | Also accepts calendar, tree, profile, contacts, timeline, notifications and feed. |
 
 Say “repeat” for the current prompt. Say “cancel” before confirmation to discard. Saving also requires device authentication. Only exact unique person names are accepted for memory tasks. Voice mode does not automatically share, send, delete or upload the last photo.

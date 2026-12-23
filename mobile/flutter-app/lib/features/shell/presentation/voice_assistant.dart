@@ -256,17 +256,17 @@ class _VoiceAssistantState extends State<VoiceAssistant>
           if (mounted) Navigator.pop(context, flow.destination);
           return;
         }
-        if (action == VoiceAction.birthdays) {
+        if (action == VoiceAction.birthdays ||
+            action == VoiceAction.anniversaries) {
+          final anniversaries = action == VoiceAction.anniversaries;
           final zone = await FlutterTimezone.getLocalTimezone();
           if (!live(id)) return;
-          final rows = await widget.api.voiceBirthdays(zone.identifier);
+          final rows = anniversaries
+              ? await widget.api.voiceAnniversaries(zone.identifier)
+              : await widget.api.voiceBirthdays(zone.identifier);
           if (!live(id)) return;
-          await say(rows.isEmpty
-              ? language.pick(
-                  'No visible birthdays in the next seven days.',
-                  'రాబోయే ఏడు రోజుల్లో కనిపించే పుట్టినరోజులు లేవు.',
-                  'अगले सात दिनों में कोई जन्मदिन नहीं दिख रहा है।')
-              : '${language.phrase("upcoming birthdays")}. ${rows.take(5).map((r) => "${r['name']}, ${r['date']}").join('. ')}');
+          await say(
+              language.calendarSummary(rows, anniversaries: anniversaries));
           return;
         }
         if (action == VoiceAction.resolve || action == VoiceAction.find) {
@@ -442,6 +442,6 @@ class _VoiceAssistantState extends State<VoiceAssistant>
             ]),
         const SizedBox(height: 14),
         const Text(
-            'Use headphones in shared spaces. Names and memories may be spoken aloud. Voice mode requests on-device recognition and uses your phone’s speech services. Starting allows a birthday lookup when you request it. Use your device security prompt privately. Never dictate a PIN.'),
+            'Use headphones in shared spaces. Names and memories may be spoken aloud. Voice mode requests on-device recognition and uses your phone’s speech services. Starting allows birthday and anniversary lookups when you request them. Use your device security prompt privately. Never dictate a PIN.'),
       ])));
 }
