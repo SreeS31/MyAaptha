@@ -46,12 +46,19 @@ class BirthdayPilotTest {
             new CalendarController.Suggestion("u2","BIRTHDAY","Sam","",2L,"",""),
             new CalendarController.Suggestion("u3","BIRTHDAY","Sam","",3L,"",""),
             new CalendarController.Suggestion("u3-birth","BIRTHDAY","Custom","",null,"",""),
-            new CalendarController.Suggestion("event-4","ANNIVERSARY","Other","",null,"","")));
+            new CalendarController.Suggestion("u3-marriage","ANNIVERSARY","Blocked","",null,"",""),
+            new CalendarController.Suggestion("event-5","ANNIVERSARY","Blocked","",2L,"",""),
+            new CalendarController.Suggestion("u1-death","REMEMBRANCE","Sam","",null,"",""),
+            new CalendarController.Suggestion("event-4","ANNIVERSARY","Other",day.toString(),null,"private","private")));
         var response = pilot.lookup(member,request);
         assertEquals("no-store",response.getHeaders().getCacheControl());
         assertEquals(List.of(new BirthdayPilot.Birthday("Sam",day.toString(),"People calendar")),response.getBody());
+        var anniversaries = pilot.anniversaries(member, request);
+        assertEquals("no-store", anniversaries.getHeaders().getCacheControl());
+        assertEquals(List.of(new BirthdayPilot.Birthday("Other",day.toString(),"Calendar")),anniversaries.getBody());
         policy(true,true,false);
+        assertThrows(ResponseStatusException.class, () -> pilot.anniversaries(member,request));
         assertThrows(ResponseStatusException.class, () -> pilot.lookup(member,request));
-        verify(calendar).suggestions(member,day,day.plusDays(6));
+        verify(calendar,times(2)).suggestions(member,day,day.plusDays(6));
     }
 }

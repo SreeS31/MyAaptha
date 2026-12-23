@@ -1,5 +1,24 @@
 import {test,expect,type Page} from '@playwright/test';
 
+test('anniversary drafts require consent and clear when switching occasions',async({page})=>{
+ const sent=await setup(page);
+ const reads:unknown[]=[];
+ await page.route('**/api/ai/companion/anniversaries',route=>{
+  reads.push(route.request().postDataJSON());
+  return route.fulfill({json:[{name:'Sam',date:'2027-01-02',source:'People calendar'}]});
+ });
+ await page.getByRole('button',{name:/Anniversary greetings/}).click();
+ expect(reads).toHaveLength(0);
+ await page.getByText('Show my upcoming anniversaries').click();
+ await page.getByLabel('Greeting language').selectOption('te');
+ await page.getByText(/Sam.*02-01-2027/).click();
+ expect(reads).toEqual([{zone:expect.any(String),consent:true}]);
+ await expect(page.getByLabel(/Greeting draft/)).toHaveValue(/వివాహ వార్షికోత్సవ/);
+ await page.getByRole('button',{name:/Birthday greetings/}).click();
+ await expect(page.getByLabel(/Greeting draft/)).toHaveCount(0);
+ expect(sent).toEqual([]);
+});
+
 test('Hindi greeting reads only through a local voice and stops on edit',async({page})=>{
  await page.addInitScript(()=>{
   Object.defineProperty(window,'SpeechSynthesisUtterance',{value:class {constructor(public text:string){}}});
