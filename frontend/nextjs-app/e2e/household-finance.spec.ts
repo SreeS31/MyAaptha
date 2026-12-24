@@ -36,6 +36,42 @@ async function addItem(page:Page,direction:'income'|'expense',name:string,amount
  await dialog.getByRole('button',{name:'Add to plan',exact:true}).click();return planner;
 }
 
+import {parseDictation} from '../app/finance/finance-dictation';
+
+test('dictation accepts Indian grouping and rejects conflicting frequencies and amounts',()=>{
+ expect(parseDictation('ప్రతి మూడు నెలలకు స్కూల్ ఫీజు ౨౫,౦౦౦ రూపాయలు','EXPENSE')).toEqual({name:'స్కూల్ ఫీజు',amount:25000,frequency:'QUARTERLY',category:'EDUCATION'});
+ expect(parseDictation('बीमा १२,००० रुपये सालाना।','EXPENSE')).toMatchObject({amount:12000,category:'INSURANCE',frequency:'YEARLY'});
+ expect(parseDictation('एक बार बोनस ₹१,५०,०००.२५','INCOME')).toMatchObject({amount:150000.25,frequency:'ONCE'});
+ for(const input of ['Rent 5000 monthly yearly','वेतन १०० २०० मासिक','అద్దె ౦ నెలకు','Rent 1,23 monthly','Rent -500 monthly','Rent 500']){
+  expect(parseDictation(input,'EXPENSE')).toBeUndefined();
+ }
+});
+
+for(const sample of [
+ {locale:'te-IN',spoken:'నెలకు జీతం ౫౦,౦౦౦',name:'జీతం',amount:50000,category:'SALARY',income:true},
+ {locale:'hi-IN',spoken:'घर का किराया १५००० हर महीने',name:'घर का किराया',amount:15000,category:'RENT',income:false}
+]){
+ test(sample.locale+' voice entry reviews the amount before saving',async({page})=>{
+  await page.addInitScript(({locale,spoken})=>Object.defineProperty(window,'SpeechRecognition',{value:class {
+   lang='';processLocally=false;
+   onresult!:(e:unknown)=>void;onend!:()=>void;
+   start(){if(!this.processLocally||this.lang!==locale)throw Error();this.onresult({results:[[{transcript:spoken}]]});this.onend();}
+   abort(){}
+  }}),sample);
+  const state=await mount(page);
+  await page.getByRole('button',{name:sample.income?'+ Add income source':'+ Add expense',exact:true}).click();
+  const dialog=page.getByRole('dialog',{name:sample.income?'Income source editor':'Expense editor'});
+  await dialog.getByText('Voice entry',{exact:true}).click();
+  await dialog.getByLabel('Dictation language').selectOption(sample.locale);
+  await dialog.getByText('Start microphone').click();
+  await dialog.getByText('Fill for review').click();
+  await expect(dialog.getByLabel('Amount at start date')).toHaveValue(String(sample.amount));
+  expect(state.saved()).toHaveLength(0);
+  await dialog.getByText('Add to plan',{exact:true}).click();
+  await expect.poll(()=>state.saved()[0]?.data.items[0]).toMatchObject({name:sample.name,category:sample.category,frequency:'MONTHLY',amount:sample.amount});
+ });
+}
+
 test('voice drafts require review and year details expand on demand',async({page})=>{
  await page.addInitScript(()=>Object.defineProperty(window,'SpeechRecognition',{value:class {
   processLocally=false;
