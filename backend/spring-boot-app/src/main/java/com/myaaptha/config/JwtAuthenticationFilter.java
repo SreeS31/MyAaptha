@@ -12,7 +12,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import com.myaaptha.domain.auth.JwtTokenService;
 
-import io.jsonwebtoken.Claims;
+import com.auth0.jwt.interfaces.DecodedJWT;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -75,9 +75,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             "metrics-scraper",null,AuthorityUtils.createAuthorityList("ROLE_METRICS")));
         filterChain.doFilter(request,response);return;
       }
-      Claims claims = jwtTokenService.parseAndValidate(token, "access");
-      String role = claims.get("role", String.class);
-      String sid=claims.get("sid",String.class);
+      DecodedJWT claims = jwtTokenService.parseAndValidate(token, "access");
+      String role = claims.getClaim("role").asString();
+      String sid=claims.getClaim("sid").asString();
       if(sid==null||!sessions.activeSession(sid,Long.valueOf(claims.getSubject()),role,java.time.Instant.now())){response.setStatus(401);return;}
       UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
           claims.getSubject(),

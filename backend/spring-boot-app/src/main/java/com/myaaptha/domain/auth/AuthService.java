@@ -19,7 +19,7 @@ import com.myaaptha.domain.auth.model.AuthTokenEntity;
 import com.myaaptha.domain.user.UserRepository;
 import com.myaaptha.domain.user.model.UserEntity;
 
-import io.jsonwebtoken.Claims;
+import com.auth0.jwt.interfaces.DecodedJWT;
 
 @Service
 @Transactional
@@ -84,7 +84,7 @@ public class AuthService {
   }
 
   public AuthTokenResponse refresh(AuthRefreshRequest request) {
-    Claims claims = jwtTokenService.parseAndValidate(request.getRefreshToken(), "refresh");
+    DecodedJWT claims = jwtTokenService.parseAndValidate(request.getRefreshToken(), "refresh");
     Long userId = Long.parseLong(claims.getSubject());
 
     // Lock account before its session row, matching reset's lock order.
@@ -112,7 +112,7 @@ public class AuthService {
   }
 
   public void revoke(AuthRefreshRequest request) {
-    Claims claims = jwtTokenService.parseAndValidate(request.getRefreshToken(), "refresh");
+    DecodedJWT claims = jwtTokenService.parseAndValidate(request.getRefreshToken(), "refresh");
     Long userId = Long.parseLong(claims.getSubject());
 
     AuthTokenEntity storedToken = authTokenRepository.findByToken(tokenFingerprint(request.getRefreshToken()))
@@ -126,7 +126,7 @@ public class AuthService {
   }
 
   public AuthSessionProfileResponse getSessionProfile(String accessToken) {
-    Claims claims = jwtTokenService.parseAndValidate(accessToken, "access");
+    DecodedJWT claims = jwtTokenService.parseAndValidate(accessToken, "access");
     Long userId = Long.parseLong(claims.getSubject());
 
     UserEntity user = userRepository.findById(userId)

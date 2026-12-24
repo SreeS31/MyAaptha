@@ -11,17 +11,16 @@ import org.springframework.stereotype.Service;
 
 import com.myaaptha.domain.user.model.UserEntity;
 
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.JwtException;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
-import javax.crypto.SecretKey;
+import com.auth0.jwt.JWT;
+import com.auth0.jwt.algorithms.Algorithm;
+import com.auth0.jwt.exceptions.JWTVerificationException;
+import com.auth0.jwt.interfaces.DecodedJWT;
 
 @Service
 public class JwtTokenService {
   private static final String INSECURE_DEFAULT_SECRET = "myaaptha-dev-secret-key-change-me-32bytes";
 
-  private final String jwtSecret;
+  private final Algorithm algorithm;
   private final long accessTokenMinutes;
   private final long refreshTokenDays;
 
@@ -41,7 +40,10 @@ public class JwtTokenService {
       throw new IllegalStateException("security.jwt.secret must be at least 32 characters");
     }
 
-    this.jwtSecret = jwtSecret;
+    // Preserve the signing algorithm used by the previous issuer for each key size.
+    byte[] key = jwtSecret.getBytes(StandardCharsets.UTF_8);
+    this.algorithm = key.length >= 64 ? Algorithm.HMAC512(key)
+        : key.length >= 48 ? Algorithm.HMAC384(key) : Algorithm.HMAC256(key);
     this.accessTokenMinutes = accessTokenMinutes;
     this.refreshTokenDays = refreshTokenDays;
   }
@@ -56,21 +58,14 @@ public class JwtTokenService {
     return createToken(user, "refresh", Duration.ofDays(refreshTokenDays));
   }
 
-  public Claims parseAndValidate(String token, String expectedType) {
+  public DecodedJWT parseAndValidate(String token, String expectedType) {
     try {
-      Claims claims = Jwts.parser()
-        .verifyWith(signingKey())
-        .build()
-        .parseSignedClaims(token)
-        .getPayload();
-
-      String tokenType = claims.get("type", String.class);
-      if (!expectedType.equals(tokenType)) {
-        throw new IllegalArgumentException("Invalid token type");
-      }
-
-      return claims;
-    } catch (JwtException ex) {
+      return JWT.require(algorithm)
+          .withClaim("type", expectedType)
+          .withClaimPresence("exp")
+          .withClaimPresence("sub")
+          .build().verify(token);
+    } catch (JWTVerificationException ex) {
       throw new IllegalArgumentException("Invalid token", ex);
     }
   }
@@ -88,20 +83,15 @@ public class JwtTokenService {
     Instant now = Instant.now();
     Instant expiresAt = now.plus(duration);
 
-    return Jwts.builder()
-      .subject(String.valueOf(user.getId()))
-      .id(UUID.randomUUID().toString())
-      .claim("username", user.getUsername())
-      .claim("role", user.getRole())
-      .claim("type", tokenType)
-      .claim("sid",sessionId)
-      .issuedAt(Date.from(now))
-      .expiration(Date.from(expiresAt))
-      .signWith(signingKey())
-      .compact();
-  }
-
-  private SecretKey signingKey() {
-    return Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
+    return JWT.create()
+      .withSubject(String.valueOf(user.getId()))
+      .withJWTId(UUID.randomUUID().toString())
+      .withClaim("username", user.getUsername())
+      .withClaim("role", user.getRole())
+      .withClaim("type", tokenType)
+      .withClaim("sid", sessionId)
+      .withIssuedAt(Date.from(now))
+      .withExpiresAt(Date.from(expiresAt))
+      .sign(algorithm);
   }
 }
