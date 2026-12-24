@@ -14,6 +14,7 @@ async function mount(page:Page){
    if(failSave){await route.fulfill({status:409,json:{message:'Plan changed on another device. Reload it before saving; your draft has been kept.'}});return;}
    const body=route.request().postDataJSON();if(body.clientRequestId)keys.push(body.clientRequestId);if(delay){const wait=delay;delay=0;await new Promise(resolve=>setTimeout(resolve,wait));}value={id:1,version:saved.length?saved[0].version+1:0,data:body.data,updatedAt:'2026-12-05T00:00:00Z'};saved=[value as SavedPlan];
   }else if(path==='/api/finance/plans/1'&&method==='DELETE'){saved=[];await route.fulfill({status:204});return;}
+  else if(path==='/api/finance/plans/year-details')value=[{direction:'EXPENSE',name:'Home rent',category:'RENT',payments:12,first:'2027-01',last:'2027-12',total:48000}];
   else if(path==='/api/finance/plans/preview'){
    preview=route.request().postDataJSON();const point={period:'2027',income:120000,spending:48000,net:72000,balance:72000,realBalance:72000};
    const annual=Array.from({length:30},(_,index)=>({...point,period:String(2027+index),balance:72000*(index+1)}));
@@ -21,7 +22,7 @@ async function mount(page:Page){
     {name:'Current budget',action:'Review regular costs.',firstYearSavings:{},firstYearNet:72000,firstCashShortfall:null,years:annual},
     {name:'Small spending cuts',action:'Review flexible costs.',firstYearSavings:{TRAVEL:600},firstYearNet:72600,firstCashShortfall:null,years:annual.map((row,index)=>({...row,balance:row.balance+600*(index+1)}))}
    ];
-   value={budgetOptions,months:[{...point,period:'2027-01'}],quarters:[{...point,period:'2027 Q1'}],years:[point,{...point,period:'2028',balance:144000,realBalance:140000}],horizons:[{years:5,income:600000,spending:240000,balance:360000,realBalance:360000}],scenarios:[{name:'Base',balance:360000,realBalance:360000},{name:'Cautious',balance:300000,realBalance:300000}],goals:[],incomeCategories:{SALARY:120000},expenseCategories:{RENT:48000},firstYearIncome:120000,firstYearSpending:48000,insights:['First 12 months: cash surplus 72000 INR.'],notice:'Editable assumptions; actual transactions stay separate.'};
+   value={budgetOptions,months:[{...point,period:'2027-01'}],quarters:[{...point,period:'2027 Q1'}],years:[point,{...point,period:'2028',balance:144000,realBalance:140000}],horizons:[{years:5,income:600000,spending:240000,balance:360000,realBalance:360000}],scenarios:[{name:'Base',balance:360000,realBalance:360000},{name:'Cautious',balance:300000,realBalance:300000}],goals:[{name:'College',years:1,target:84000,balance:72000,shortfall:12000}],incomeCategories:{SALARY:120000},expenseCategories:{RENT:48000},firstYearIncome:120000,firstYearSpending:48000,insights:['First 12 months: cash surplus 72000 INR.'],notice:'Editable assumptions; actual transactions stay separate.'};
   }else if(path==='/api/finance/plans/export'){await route.fulfill({contentType:'text/csv',body:'Period,Currency,Income\r\n2027,INR,120000.00\r\n'});return;}
   else if(path==='/api/finance/reports')value={period:'MONTH',anchor:'2026-12',zone:'Asia/Kolkata',currency:'INR',income:0,spending:0,net:0,transfers:0,categories:{},incomeCategories:{},timeline:[],transactions:[]};
   await route.fulfill({json:value});
@@ -34,6 +35,34 @@ async function addItem(page:Page,direction:'income'|'expense',name:string,amount
  await dialog.getByLabel('Name',{exact:true}).fill(name);await dialog.getByLabel('Amount at start date',{exact:true}).fill(amount);await dialog.getByLabel('Start date',{exact:true}).fill('2027-01-01');
  await dialog.getByRole('button',{name:'Add to plan',exact:true}).click();return planner;
 }
+
+test('voice drafts require review and year details expand on demand',async({page})=>{
+ await page.addInitScript(()=>Object.defineProperty(window,'SpeechRecognition',{value:class {
+  processLocally=false;
+  onresult!:(e:unknown)=>void;onend!:()=>void;
+  start(){if(!this.processLocally)throw Error();this.onresult({results:[[{transcript:'Home rent 4,000 monthly'}]]});this.onend();}
+  abort(){}
+ }}));
+ const state=await mount(page);
+ await page.getByRole('button',{name:'+ Add expense',exact:true}).click();
+ const dialog=page.getByRole('dialog',{name:'Expense editor'});
+ await dialog.getByText('Voice entry',{exact:true}).click();
+ await dialog.getByText('Start microphone').click();
+ await dialog.getByText('Fill for review').click();
+ await expect(dialog.getByLabel('Amount at start date')).toHaveValue('4000');
+ expect(state.saved()).toHaveLength(0);
+ await dialog.getByText('Add to plan',{exact:true}).click();
+ await expect.poll(()=>state.saved()[0]?.data.items[0]?.name).toBe('Home rent');
+ await page.getByRole('button',{name:'Calculate projections',exact:true}).click();
+ const advice=page.getByRole('complementary',{name:'Savings and investment choices'});
+ await expect(advice).toContainText(/extra .*1,000.*month/);
+ await expect(advice).toContainText(/Review travel first/);
+ const region=page.getByRole('region',{name:'Compare budget plans'});
+ await region.getByRole('button',{name:'See more for year 1',exact:true}).click();
+ await expect(region.getByText(/12 payments/)).toBeVisible();
+ await region.getByRole('button',{name:'See less for year 1',exact:true}).click();
+ await expect(region.getByText(/12 payments/)).toHaveCount(0);
+});
 
 test('income and expenses persist as plans, project and export independently of actual transactions',async({page},info)=>{
  const state=await mount(page);const planner=await addItem(page,'income','Monthly salary','10000');await addItem(page,'expense','Home rent','4000');

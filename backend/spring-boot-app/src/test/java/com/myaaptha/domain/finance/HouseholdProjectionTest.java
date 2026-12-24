@@ -7,6 +7,26 @@ import org.junit.jupiter.api.Test;
 import static com.myaaptha.domain.finance.HouseholdProjection.*;
 
 class HouseholdProjectionTest {
+ @Test void februaryStartUsesFullYearsAndItemTotalsMatchEveryBudget(){
+  var p=new Plan("Home","INR",LocalDate.of(2027,2,1),n("0"),n("3"),n("4"),
+   List.of(item("TRAVEL","EXPENSE","100","MONTHLY","2027-02-01",null,"5"),
+    item("TRAVEL","EXPENSE","100","MONTHLY","2027-03-01","2028-01-01","0"),
+    item("Salary","INCOME","500","MONTHLY","2027-02-01",null,"3")),
+   List.of(new Dependant("Child",null,LocalDate.of(2009,6,1),21,18,n("20"),n("50"),n("10"),n("3"),60,n("1"))),List.of(),List.of());
+  var result=calculate(p,30);
+  assertThat(result.years()).hasSize(30);
+  assertThat(result.years().getFirst().period()).isEqualTo("2027-02 to 2028-01");
+  assertThat(result.years().getFirst().spending()).isEqualByComparingTo(result.firstYearSpending());
+  assertThat(details(p,1,"Current budget")).filteredOn(l->l.name().equals("TRAVEL")).extracting(Line::payments).containsExactly(12,11);
+  for(var opt:result.budgetOptions())for(int year=1;year<=30;year++){
+   var lines=details(p,year,opt.name());
+   for(String direction:List.of("INCOME","EXPENSE")){
+    var row=opt.years().get(year-1);
+    assertThat(lines.stream().filter(l->direction.equals(l.direction())).map(Line::total).reduce(BigDecimal.ZERO,BigDecimal::add))
+     .isEqualByComparingTo(direction.equals("INCOME")?row.income():row.spending());
+   }
+  }
+ }
  @Test void budgetOptionsCompareThirtyFullPlanYearsAndProtectFixedCosts(){
   var plan=new Plan("Household","INR",LocalDate.of(2027,7,1),n("0"),n("0"),n("0"),
    List.of(item("Salary","INCOME","900","MONTHLY","2027-07-01",null,"0"),

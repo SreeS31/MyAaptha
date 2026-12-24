@@ -52,6 +52,12 @@ public class HouseholdPlanController {
   validate(owner(p),input.data());store(entity,input.data());return view(plans.saveAndFlush(entity));
  }
  @DeleteMapping("/{id}") @Transactional public ResponseEntity<Void> delete(Principal p,@PathVariable Long id,@RequestParam long version){var entity=plans.lockOwned(id,owner(p)).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Plan not found"));if(entity.version!=version)throw new ResponseStatusException(HttpStatus.CONFLICT,"Plan changed. Reload before deleting.");plans.delete(entity);plans.flush();return ResponseEntity.noContent().build();}
+ @PostMapping("/year-details")
+ public List<HouseholdProjection.Line> details(Principal p,@Valid @RequestBody HouseholdProjection.Plan data,@RequestParam int year,@RequestParam String option){
+  validate(owner(p),data);
+  try{return HouseholdProjection.details(data,year,option);}
+  catch(IllegalArgumentException e){throw new ResponseStatusException(HttpStatus.BAD_REQUEST,e.getMessage());}
+ }
  @PostMapping("/preview") public HouseholdProjection.Result preview(Principal p,@Valid @RequestBody HouseholdProjection.Plan data,@RequestParam(defaultValue="30") int years){validate(owner(p),data);try{return HouseholdProjection.calculate(data,years);}catch(IllegalArgumentException e){throw new ResponseStatusException(HttpStatus.BAD_REQUEST,e.getMessage());}}
  @GetMapping("/people") public List<Person> people(Principal p){
   List<Person> result=new ArrayList<>();Set<String> seen=new HashSet<>();var ownedRows=relationships.findByOwnerUserId(owner(p));

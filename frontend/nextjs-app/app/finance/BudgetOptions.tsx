@@ -1,9 +1,10 @@
 'use client';
-import {formatReportPeriod} from '../lib/date-display';
+import {YearRow} from './PlanGuidance';
 import {useState,type ReactNode} from 'react';
-import type {Projection,ProjectionPoint} from '../lib/household-finance';
+import type {HouseholdPlan,Projection,ProjectionPoint} from '../lib/household-finance';
 
-export default function BudgetOptions({projection,money,chart}:{
+export default function BudgetOptions({plan,projection,money,chart}:{
+ plan:HouseholdPlan;
  projection:Projection;money:(amount:number)=>string;chart:(points:ProjectionPoint[])=>ReactNode;
 }){
  const [choice,setChoice]=useState(0);
@@ -13,7 +14,7 @@ export default function BudgetOptions({projection,money,chart}:{
  const finalBalance=rows.at(-1)?.balance ?? 0;
  const baseline=options[0]?.years.at(-1)?.balance ?? finalBalance;
  return <section aria-label="Compare budget plans">
-   <h4>Compare budget plans</h4>
+   <h4>Compare budget plans</h4><p>Each plan year covers 12 months from the plan start month. Later starts, end dates and one-time payments affect individual totals.</p>
    {options.length>0&&<label>Plan <select value={choice} onChange={event=>setChoice(Number(event.target.value))}>
      {options.map((option,index)=><option key={option.name} value={index}>{option.name} · {money(option.years.at(-1)?.balance ?? 0)} ending cash</option>)}
    </select></label>}
@@ -28,7 +29,7 @@ export default function BudgetOptions({projection,money,chart}:{
    <div className="household-table-wrap" tabIndex={0}><table>
      <caption>Year-by-year cash outlook · {selected?.name ?? 'Current budget'}</caption>
      <thead><tr><th>Year</th><th>Income</th><th>Expenses</th><th>Surplus or deficit</th><th>Ending cash</th><th>Inflation-adjusted cash</th></tr></thead>
-     <tbody>{rows.map((row,index)=><tr key={row.period}><th scope="row">{selected&&`Year ${index+1} · `}{formatReportPeriod(row.period)}</th><td>{money(row.income)}</td><td>{money(row.spending)}</td><td>{money(row.net)}</td><td>{money(row.balance)}</td><td>{money(row.realBalance)}</td></tr>)}</tbody>
+     <tbody>{rows.map((row,index)=><YearRow key={choice+"-"+row.period} row={row} plan={plan} option={selected?.name} index={index} money={money}/>)}</tbody>
    </table></div>
  </section>;
 }

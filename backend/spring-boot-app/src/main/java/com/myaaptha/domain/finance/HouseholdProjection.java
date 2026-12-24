@@ -101,12 +101,15 @@ public final class HouseholdProjection {
  private static boolean reviewable(Item item){
   return "EXPENSE".equals(item.direction())&&REVIEWABLE.contains(item.category().trim().toUpperCase(Locale.ROOT));
  }
- private static BudgetOption reducedBudget(Plan plan,int horizon,Map<String,BigDecimal> baselineExpenses,int percent,String name){
+ private static Plan reducedPlan(Plan plan,int percent){
   BigDecimal multiplier=BigDecimal.valueOf(100-percent,2);
   var items=plan.items().stream().map(item->reviewable(item)
    ?new Item(item.name(),item.direction(),item.category(),item.amount().multiply(multiplier),item.frequency(),item.startDate(),item.endDate(),item.annualGrowthPct())
    :item).toList();
-  var edited=new Plan(plan.name(),plan.currency(),plan.startDate(),plan.openingBalance(),plan.inflationPct(),plan.annualReturnPct(),items,plan.dependants(),plan.scenarios(),plan.goals());
+  return new Plan(plan.name(),plan.currency(),plan.startDate(),plan.openingBalance(),plan.inflationPct(),plan.annualReturnPct(),items,plan.dependants(),plan.scenarios(),plan.goals());
+ }
+ private static BudgetOption reducedBudget(Plan plan,int horizon,Map<String,BigDecimal> baselineExpenses,int percent,String name){
+  var edited=reducedPlan(plan,percent);
   Map<String,BigDecimal> expenses=new LinkedHashMap<>(), savings=new LinkedHashMap<>();
   var points=series(edited,horizon,0,0,0,null,expenses);
   baselineExpenses.forEach((category,amount)->{
@@ -118,22 +121,49 @@ public final class HouseholdProjection {
  private static BudgetOption option(String name,String action,List<Point> points,Map<String,BigDecimal> savings){
   var firstYear=points.subList(0,12);
   String shortfall=points.stream().filter(point->point.balance().signum()<0).map(Point::period).findFirst().orElse(null);
+  return new BudgetOption(name,action,savings,total(firstYear,true).subtract(total(firstYear,false)),shortfall,annual(points));
+ }
+ private static List<Point> annual(List<Point> points){
   var years=new ArrayList<Point>();
   for(int start=0;start<points.size();start+=12){
    var window=points.subList(start,start+12);
    var end=window.getLast();
    var income=total(window,true);
    var spending=total(window,false);
-   years.add(new Point(window.getFirst().period()+" ? "+end.period(),income,spending,income.subtract(spending),end.balance(),end.realBalance()));
+   years.add(new Point(window.getFirst().period()+" to "+end.period(),income,spending,income.subtract(spending),end.balance(),end.realBalance()));
   }
-  return new BudgetOption(name,action,savings,total(firstYear,true).subtract(total(firstYear,false)),shortfall,years);
+  return years;
+ }
+ public record Line(String name,String direction,String category,int payments,String first,String last,BigDecimal total){}
+ private static void add(Map<Integer,Line> lines,int key,String name,String direction,String category,YearMonth month,BigDecimal amount){
+  if(amount.signum()==0)return;
+  var old=lines.get(key);
+  lines.put(key,new Line(name,direction,category,old==null?1:old.payments()+1,old==null?month.toString():old.first(),month.toString(),old==null?amount:old.total().add(amount)));
+ }
+ public static List<Line> details(Plan plan,int year,String option){
+  if(year<1||year>30)throw new IllegalArgumentException("Invalid plan year");
+  var selected=switch(option){
+   case "Small spending cuts" -> reducedPlan(plan,5);
+   case "Larger spending cuts" -> reducedPlan(plan,15);
+   case "Current budget","Budget without cash returns","Slower income, higher costs" -> plan;
+   default -> throw new IllegalArgumentException("Invalid budget option");
+  };
+  boolean stress=option.equals("Slower income, higher costs");
+  var lines=new LinkedHashMap<Integer,Line>();
+  series(selected,year,stress?-2:0,stress?2:0,0,null,null,lines);
+  return lines.values().stream().sorted(Comparator.comparing(Line::total).reversed()).toList();
  }
  private static List<Point> series(Plan p,int horizon,double incomeDelta,double expenseDelta,double returnDelta,Map<String,BigDecimal> incomeCats,Map<String,BigDecimal> expenseCats){
+  return series(p,horizon,incomeDelta,expenseDelta,returnDelta,incomeCats,expenseCats,null);
+ }
+ private static List<Point> series(Plan p,int horizon,double incomeDelta,double expenseDelta,double returnDelta,Map<String,BigDecimal> incomeCats,Map<String,BigDecimal> expenseCats,Map<Integer,Line> lines){
   List<Point> result=new ArrayList<>();BigDecimal balance=p.openingBalance().setScale(2,RoundingMode.HALF_UP);YearMonth start=YearMonth.from(p.startDate());
   double monthlyReturn=Math.pow(1+rate(p.annualReturnPct().doubleValue()+returnDelta)/100,1.0/12)-1;
-  for(int index=0;index<horizon*12;index++){
+  for(int index=lines==null?0:(horizon-1)*12;index<horizon*12;index++){
+   int key=0;
    YearMonth month=start.plusMonths(index);BigDecimal income=ZERO,spending=ZERO;
    for(var item:p.items()){
+    key++;
     long elapsed=ChronoUnit.MONTHS.between(YearMonth.from(item.startDate()),month);
     if(elapsed<0||(item.endDate()!=null&&month.isAfter(YearMonth.from(item.endDate()))))continue;
     boolean due=switch(item.frequency()){case "MONTHLY"->true;case "QUARTERLY"->elapsed%3==0;case "YEARLY"->elapsed%12==0;case "ONCE"->elapsed==0;default->false;};
@@ -141,10 +171,12 @@ public final class HouseholdProjection {
     double delta=item.direction().equals("INCOME")?incomeDelta:expenseDelta;
     double annual=item.annualGrowthPct()==null?(item.direction().equals("EXPENSE")?p.inflationPct().doubleValue():0):item.annualGrowthPct().doubleValue();
     BigDecimal amount=money(item.amount().doubleValue()*growth(annual+delta,elapsed/12));
+    if(lines!=null)add(lines,key,item.name(),item.direction(),item.category(),month,amount);
     if(item.direction().equals("INCOME")){income=income.add(amount);if(index<12&&incomeCats!=null)incomeCats.merge(item.category(),amount,BigDecimal::add);}
     else{spending=spending.add(amount);if(index<12&&expenseCats!=null)expenseCats.merge(item.category(),amount,BigDecimal::add);}
    }
    for(var dependant:p.dependants()){
+    key+=3;
     if(dependant.birthDate()==null||month.isBefore(YearMonth.from(dependant.birthDate())))continue;
     // Birthday transitions occur in the birthday month, consistently for leap dates.
     int age=(int)ChronoUnit.MONTHS.between(YearMonth.from(dependant.birthDate()),month)/12;
@@ -152,8 +184,14 @@ public final class HouseholdProjection {
     double education=(age<dependant.collegeStartAge()?dependant.schoolMonthly():dependant.collegeMonthly()).doubleValue()*growth(p.inflationPct().doubleValue()+expenseDelta,index/12);
     double medical=dependant.medicalMonthly().doubleValue()*growth(dependant.medicalAnnualGrowthPct().doubleValue()+expenseDelta,index/12)*(age>=dependant.medicalStepAge()?dependant.medicalStepMultiplier().doubleValue():1);
     BigDecimal edu=money(education),health=money(medical);spending=spending.add(edu).add(health);
+    if(lines!=null){
+     boolean school=age<dependant.collegeStartAge();
+     add(lines,school?key-2:key-1,dependant.name(),"EXPENSE",school?"School":"College",month,edu);
+     add(lines,key,dependant.name(),"EXPENSE","Health",month,health);
+    }
     if(index<12&&expenseCats!=null){expenseCats.merge("EDUCATION",edu,BigDecimal::add);expenseCats.merge("HEALTH",health,BigDecimal::add);}
    }
+   if(lines!=null)continue;
    BigDecimal net=income.subtract(spending),returns=balance.signum()>0?money(balance.doubleValue()*monthlyReturn):ZERO;
    balance=balance.add(returns).add(net);
    result.add(new Point(month.toString(),income,spending,net,balance,money(balance.doubleValue()/Math.pow(1+p.inflationPct().doubleValue()/100,(index+1)/12.0))));
@@ -162,6 +200,7 @@ public final class HouseholdProjection {
  }
  private static BigDecimal total(List<Point> rows,boolean income){return rows.stream().map(p->income?p.income():p.spending()).reduce(ZERO,BigDecimal::add);}
  private static List<Point> aggregate(List<Point> points,boolean quarter){
+  if(!quarter)return annual(points);
   Map<String,List<Point>> groups=new LinkedHashMap<>();
   for(var p:points){YearMonth m=YearMonth.parse(p.period());String key=quarter?m.getYear()+" Q"+((m.getMonthValue()-1)/3+1):""+m.getYear();groups.computeIfAbsent(key,k->new ArrayList<>()).add(p);}
   return groups.entrySet().stream().map(e->{var last=e.getValue().get(e.getValue().size()-1);BigDecimal income=total(e.getValue(),true),spending=total(e.getValue(),false);return new Point(e.getKey(),income,spending,income.subtract(spending),last.balance(),last.realBalance());}).toList();
