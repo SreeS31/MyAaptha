@@ -39,6 +39,7 @@ Say “Find Ravi” for up to five matching names from your tree. For “Search 
 | Add a memory | Give a unique full name from your tree, then dictate the private note. |
 | Add a photo | Give the name, select one image using the phone picker and dictate a note. |
 | Read memories | Give the full name. Up to three written memories are read aloud, limited to 400 characters total. |
+| Read my agenda / నా కార్యక్రమాలు చదువు / मेरा कार्यक्रम पढ़ो | Read up to five of your own saved events for today and the next six calendar days. Includes titles, occurrence dates and saved times with their time zones. Invitations, locations and notes are excluded. |
 | Upcoming birthdays | Read up to five eligible birthdays over seven days. The AI preferences and calendar access rules apply. |
 | Upcoming anniversaries / పెళ్లి రోజులు / शादी की सालगिरह | Read up to five visible anniversaries over seven days in the device time zone. The same AI and calendar permissions apply. No greeting is sent. |
 | Open messages | Also accepts calendar, tree, profile, contacts, timeline, notifications and feed. |

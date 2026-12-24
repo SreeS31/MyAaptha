@@ -1,8 +1,49 @@
+import 'package:myaaptha_mobile/features/shell/presentation/voice_agenda.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:myaaptha_mobile/features/shell/presentation/voice_flow.dart';
 import 'package:myaaptha_mobile/features/shell/presentation/voice_language.dart';
 
 void main() {
+  test(
+      'weekly agenda uses occurrence dates and excludes invitations and private fields',
+      () {
+    final week = VoiceWeek(DateTime(2026, 12, 29, 23));
+    expect(week.from, '2026-12-29');
+    expect(week.to, '2027-01-04');
+    Map<String, dynamic> event(String name, String time, bool owner) => {
+          'canEdit': owner,
+          'dates': ['2027-01-01', '2027-01-05', '2027-01-01'],
+          'data': {
+            'title': name,
+            'date': '1995-01-01',
+            'details': 'secret',
+            'location': 'secret',
+            'time': time,
+            'zone': 'Asia/Kolkata'
+          }
+        };
+    expect(
+        week.summary([
+          event('Visit', '18:30:00', true),
+          event('Invite', '10:00', false),
+          event('Call', '08:05', true)
+        ], VoiceLanguage.english),
+        '01-01-2027, 08:05 Asia/Kolkata, Call. 01-01-2027, 18:30 Asia/Kolkata, Visit.');
+    final many = List.generate(6, (i) => event('Event$i', '0$i:00', true));
+    expect(week.summary(many, VoiceLanguage.english),
+        endsWith('Event4. Open calendar for more.'));
+    expect(
+        week.summary([], VoiceLanguage.english), contains('No saved events'));
+  });
+  for (final lang in VoiceLanguage.values) {
+    test('read agenda is terminal in ${lang.name}', () {
+      final flow = VoiceFlow(lang);
+      expect(flow.hear(lang.phrase('read my agenda')), VoiceAction.agenda);
+      expect(flow.hear(lang.phrase('confirm')), VoiceAction.cancel);
+      expect(VoiceFlow(lang).hear(lang.phrase('read my calendar')),
+          VoiceAction.agenda);
+    });
+  }
   for (final lang in VoiceLanguage.values) {
     test('anniversaries in ${lang.name} are read only and bounded', () {
       final flow = VoiceFlow(lang);

@@ -23,6 +23,7 @@ enum VoiceAction {
   read,
   birthdays,
   anniversaries,
+  agenda,
   navigate
 }
 
@@ -81,6 +82,11 @@ class VoiceFlow {
       case VoiceStep.command:
         final command =
             word.replaceFirst(RegExp(r'^hey[,]? my\s*aaptha[,]?\s*'), '');
+        if (['read my agenda', 'my agenda', 'read my calendar', 'my week']
+            .contains(command)) {
+          step = VoiceStep.finished;
+          return VoiceAction.agenda;
+        }
         if (command == 'find a person' ||
             command == 'find person' ||
             command == 'search memories' ||

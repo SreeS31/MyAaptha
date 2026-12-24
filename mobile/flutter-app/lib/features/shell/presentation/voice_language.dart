@@ -19,6 +19,8 @@ enum VoiceLanguage {
     'read memories': ('జ్ఞాపకాలు చదువు', 'यादें पढ़ो'),
     'add a photo': ('ఫోటో జోడించు', 'फोटो जोड़ो'),
     'upcoming birthdays': ('పుట్టినరోజులు', 'जन्मदिन'),
+    'read my agenda': ('నా కార్యక్రమాలు చదువు', 'मेरा कार्यक्रम पढ़ो'),
+    'read my calendar': ('నా క్యాలెండర్ చదువు', 'मेरा कैलेंडर पढ़ो'),
     'upcoming anniversaries': ('పెళ్లి రోజులు', 'शादी की सालगिरह'),
     'wedding anniversaries': ('వివాహ వార్షికోత్సవాలు', 'शादी की सालगिरहें'),
     'anniversaries': ('పెళ్లిరోజులు', 'सालगिरह'),
@@ -112,9 +114,9 @@ enum VoiceLanguage {
   }
 
   String get intro => pick(
-      'Say add a relation, add a memory, add a photo, read memories, upcoming birthdays, upcoming anniversaries, or open calendar. Say cancel to stop.',
-      'బంధువును జోడించు, జ్ఞాపకం జోడించు, ఫోటో జోడించు, జ్ఞాపకాలు చదువు, పుట్టినరోజులు, పెళ్లి రోజులు లేదా క్యాలెండర్ తెరువు అని చెప్పండి. ఆపడానికి రద్దు అనండి.',
-      'रिश्तेदार जोड़ो, याद जोड़ो, फोटो जोड़ो, यादें पढ़ो, जन्मदिन, शादी की सालगिरह या कैलेंडर खोलो कहें। रोकने के लिए रद्द करो कहें।');
+      'Say add a relation, add a memory, add a photo, read memories, upcoming birthdays, upcoming anniversaries, read my agenda, or open calendar. Say cancel to stop.',
+      'బంధువును జోడించు, జ్ఞాపకం జోడించు, ఫోటో జోడించు, జ్ఞాపకాలు చదువు, పుట్టినరోజులు, పెళ్లి రోజులు, నా కార్యక్రమాలు చదువు లేదా క్యాలెండర్ తెరువు అని చెప్పండి. ఆపడానికి రద్దు అనండి.',
+      'रिश्तेदार जोड़ो, याद जोड़ो, फोटो जोड़ो, यादें पढ़ो, जन्मदिन, शादी की सालगिरह, मेरा कार्यक्रम पढ़ो या कैलेंडर खोलो कहें। रोकने के लिए रद्द करो कहें।');
 
   String get controls => pick(
       'Say confirm, correct or cancel.',

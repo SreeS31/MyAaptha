@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 import '../../../core/network/myaaptha_api.dart';
 import 'voice_flow.dart';
+import 'voice_agenda.dart';
 import 'voice_language.dart';
 
 class VoiceAssistant extends StatefulWidget {
@@ -256,6 +257,13 @@ class _VoiceAssistantState extends State<VoiceAssistant>
           if (mounted) Navigator.pop(context, flow.destination);
           return;
         }
+        if (action == VoiceAction.agenda) {
+          final week = VoiceWeek(DateTime.now());
+          final events = await widget.api.calendarEvents(week.from, week.to);
+          if (!live(id)) return;
+          await say(week.summary(events, language));
+          return;
+        }
         if (action == VoiceAction.birthdays ||
             action == VoiceAction.anniversaries) {
           final anniversaries = action == VoiceAction.anniversaries;
@@ -442,6 +450,6 @@ class _VoiceAssistantState extends State<VoiceAssistant>
             ]),
         const SizedBox(height: 14),
         const Text(
-            'Use headphones in shared spaces. Names and memories may be spoken aloud. Voice mode requests on-device recognition and uses your phone’s speech services. Starting allows birthday and anniversary lookups when you request them. Use your device security prompt privately. Never dictate a PIN.'),
+            'Use headphones in shared spaces. Names, event titles and memories may be spoken aloud. Voice mode requests on-device recognition and uses your phone’s speech services. Starting allows agenda, birthday and anniversary lookups when you request them. Use your device security prompt privately. Never dictate a PIN.'),
       ])));
 }
