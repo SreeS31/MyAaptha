@@ -37,14 +37,14 @@ class WebhookDeliveryContractTest {
     var body=new AtomicReference<String>();server.createContext("/delivery",e->{body.set(new String(e.getRequestBody().readAllBytes(),StandardCharsets.UTF_8));e.sendResponseHeaders(302,-1);e.close();});
     var leases=mock(NotificationDeliveryLease.class);var notices=mock(NotificationRepository.class);var service=mock(NotificationService.class);var settings=mock(AppSettingsService.class);var row=delivery();
     when(leases.claim()).thenReturn(Optional.of(row),Optional.empty());when(notices.findById(7L)).thenReturn(Optional.of(notification()));when(service.deliveryEnabled(any(),eq("EMAIL"))).thenReturn(true);when(settings.get(1L)).thenReturn(AppSettingsService.Settings.defaults());
-    new NotificationDeliveryDispatcher(leases,notices,List.of(provider()),true,service,settings).dispatch();
+    new NotificationDeliveryDispatcher(leases,notices,List.of(provider()),true,service,settings,null).dispatch();
     verify(leases).finish(eq(row),eq("RETRY"),isNull(),eq("Provider delivery failed"),any());
     assertFalse(body.get().contains("Sensitive fixture body"));assertFalse(body.get().contains("Private fixture"));assertTrue(body.get().contains("New MyAaptha notification"));
   }
   @Test void providerFailureExhaustsRetryBudgetWithoutSavingProviderErrorBodies(){
     var leases=mock(NotificationDeliveryLease.class);var notices=mock(NotificationRepository.class);var service=mock(NotificationService.class);var settings=mock(AppSettingsService.class);var p=mock(NotificationChannelProvider.class);var row=delivery();row.setAttempts(5);
     when(leases.claim()).thenReturn(Optional.of(row),Optional.empty());when(notices.findById(7L)).thenReturn(Optional.of(notification()));when(service.deliveryEnabled(any(),eq("EMAIL"))).thenReturn(true);when(settings.get(1L)).thenReturn(AppSettingsService.Settings.defaults());when(p.channel()).thenReturn("EMAIL");when(p.configured()).thenReturn(true);when(p.send(any(),any())).thenThrow(new IllegalStateException("Provider body may contain secrets"));
-    new NotificationDeliveryDispatcher(leases,notices,List.of(p),true,service,settings).dispatch();
+    new NotificationDeliveryDispatcher(leases,notices,List.of(p),true,service,settings,null).dispatch();
     verify(leases).finish(eq(row),eq("FAILED"),isNull(),eq("Provider delivery failed"),any());
   }
 }

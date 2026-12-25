@@ -43,16 +43,22 @@ public class InvitationEmailSender {
     String action=switch(purpose){case "REGISTER"->"create your account";case "LOGIN"->"sign in";case "RECOVER"->"reset your password";case "VERIFY"->"verify your contact address";default->throw new IllegalArgumentException("Unsupported email purpose");};
     deliver(destination,code,id,action);
   }
+  public void sendTreeInvitation(String destination,String title,String body,String id) {
+    sendMessage(destination,title,body,"tree-invitation-"+id);
+  }
   private void deliver(String destination,String code,String id,String action) {
     String title="Your MyAaptha verification code";
     String body="Your code is "+code+". It expires in 10 minutes. Use it only on MyAaptha to "+action+". Never share it. If you did not request this, ignore this email.";
+    sendMessage(destination,title,body,"email-invitation-"+id);
+  }
+  private void sendMessage(String destination,String title,String body,String deliveryKey) {
     if(smtpConfigured) {
       var message=new SimpleMailMessage(); message.setFrom(from); message.setTo(destination);
       message.setSubject(title); message.setText(body); smtp.send(message);
     } else {
       var notification=new NotificationEntity(); notification.setTitle(title); notification.setBody(body);
       var delivery=new NotificationDeliveryEntity(); delivery.setChannel("EMAIL"); delivery.setDestination(destination);
-      webhook.send(notification,delivery,"email-invitation-"+id);
+      webhook.send(notification,delivery,deliveryKey);
     }
   }
 }

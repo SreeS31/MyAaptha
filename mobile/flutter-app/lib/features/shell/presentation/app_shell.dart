@@ -3040,9 +3040,11 @@ class RelationshipTile extends StatelessWidget {
                           _Tag(relationshipVisibilityLabel(relationship.visibilityScope),
                               const Color(0xFFF4F7FA), const Color(0xFF256F7B)),
                           _Tag(
-                              person.accountStatus == 'ACTIVE'
-                                  ? 'Verified'
-                                  : 'Not verified',
+                              person.identityType == 'MANAGED' || person.accountStatus == 'MANAGED'
+                                  ? 'Managed profile'
+                                  : person.accountStatus == 'INVITED'
+                                      ? 'Not joined yet'
+                                      : person.accountStatus == 'ACTIVE' ? 'Verified' : 'Not verified',
                               person.accountStatus == 'ACTIVE'
                                   ? const Color(0xFFEAF4F5)
                                   : const Color(0xFFEAF4F5),

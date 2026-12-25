@@ -10,11 +10,13 @@ for(const explicitFamily of [false,true])test(`incoming wife sees shared trees i
  else if(path==='/api/profile/me')data={firstName:'Partner',gender:'FEMALE',photos:[]};
  else if(path==='/api/settings/me')data={};else if(path.includes('unread'))data={count:0};
  else if(path==='/api/network/shared-trees')data={items:[{owner,audience:'RELATIVES',people:1}],nextCursor:null};
- else if(path==='/api/network/shared-trees/5')data={owner,audience:'RELATIVES',readOnly:true,nodes:[{relationshipId:1,person:wife,relationship:'Wife',visibilityScope:'FRIENDS_RELATIVES',anchorId:5,anchorVisible:true,coParentId:null}],edges:[{from:5,to:88,kind:'PARTNER'}]};
+ else if(path==='/api/network/shared-trees/5')data={owner,audience:'RELATIVES',readOnly:true,nodes:[{relationshipId:1,person:{...wife,accountStatus:explicitFamily?'INVITED':'MANAGED',identityType:explicitFamily?'ACCOUNT':'MANAGED'},relationship:'Wife',visibilityScope:'FRIENDS_RELATIVES',anchorId:5,anchorVisible:true,coParentId:null}],edges:[{from:5,to:88,kind:'PARTNER'}]};
  await route.fulfill({json:data});});
  await page.goto(explicitFamily?'/relationship-tree?view=tree':'/relationship-tree');await expect(page.getByRole('button',{name:'Family tree',exact:true})).toHaveAttribute('aria-pressed','true');const shared=page.getByRole('region',{name:'Shared relationship trees'});
  await expect(shared).toBeVisible();await expect(shared.getByRole('button',{name:/Tree owner.*shared people/})).toHaveAttribute('aria-expanded','false');
  await shared.getByRole('button',{name:/Tree owner.*shared people/}).click();await shared.getByRole('button',{name:'View Partner',exact:true}).click();
+ await expect(shared.locator('[data-invite-pending="true"]')).toHaveCount(explicitFamily?1:0);
+ await expect(shared.locator('aside')).toContainText(explicitFamily?'Not joined yet':'Managed profile');
  await expect(shared.locator('aside')).toContainText('Contact details are private');await expect(shared.getByRole('button',{name:'Edit person'})).toHaveCount(0);expect(writes).toBe(0);
  await page.screenshot({path:info.outputPath('shared-partner-tree.png'),fullPage:true});
 });

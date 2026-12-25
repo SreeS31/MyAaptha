@@ -98,7 +98,7 @@ function PersonStatus({ person }: { person: NetworkPerson }) {
     return <span className={`status-tag ${person.managedCategory === 'MEMORIAL' ? 'status-memorial' : 'status-managed'}`}>{label}</span>;
   }
   const invited = person.accountStatus === 'INVITED';
-  return <span className={`status-tag ${invited ? 'status-not-verified' : 'status-verified'}`}>{invited ? 'Not Verified' : 'Verified'}</span>;
+  return <span className={`status-tag ${invited ? 'status-not-verified' : 'status-verified'}`}>{invited ? 'Not joined yet' : 'Verified'}</span>;
 }
 
 function genderClass(person: NetworkPerson, relationshipType = '') {
@@ -284,8 +284,6 @@ export default function UserNetworkDashboard({ username, treeOnly=false }: { use
   const localVideoRef=useRef<HTMLVideoElement|null>(null);
   const remoteVideoRef=useRef<HTMLVideoElement|null>(null);
   const remoteAudioRef=useRef<HTMLAudioElement|null>(null);
-  const [inviteMobile, setInviteMobile] = useState('');
-  const [communication, setCommunication] = useState<{ name: string; mobile: string; email: string; relationship: string; ownerName: string; existing: boolean } | null>(null);
   const [addingRelativeTo, setAddingRelativeTo] = useState<NetworkPerson | null>(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -423,8 +421,6 @@ export default function UserNetworkDashboard({ username, treeOnly=false }: { use
     if(!parentChoice.ready){setMessage('Choose the other parent before adding this child.');return;}
     if (!directRelationshipType || !directVisibility) { setMessage('Relation and View are mandatory. Please select both.'); return; }
     setBusy(true);
-    setInviteMobile('');
-    setCommunication(null);
     const relationshipOwnerName = addingRelativeTo?.displayName || username;
     try {
       const relationship = await addPersonToMyNetwork({ invitationOnly:contactPrivacy==='invite', fullName: fullNameToAdd, phoneNumber: mobileToAdd || undefined, email: emailToAdd || undefined,
@@ -440,8 +436,6 @@ export default function UserNetworkDashboard({ username, treeOnly=false }: { use
       const existing = relationship.person.accountStatus === 'ACTIVE';
       await refresh();
       setFamilyRevealRequest({personId:relationship.person.id,token:Date.now()});
-      setInviteMobile(identityType === 'ACCOUNT' && !existing ? mobileToAdd.trim() : '');
-      setCommunication(identityType === 'ACCOUNT' ? { name: fullNameToAdd.trim() || relationship.person.displayName, mobile: mobileToAdd.trim(), email: emailToAdd.trim(), relationship: directRelationshipType, ownerName: relationshipOwnerName, existing } : null);
       setContactPrivacy('private');
       setMobileToAdd('');
       setFullNameToAdd('');
@@ -455,21 +449,9 @@ export default function UserNetworkDashboard({ username, treeOnly=false }: { use
         ? `${relationship.person.displayName} was added as ${relationshipOwnerName}'s ${directRelationshipType.toLowerCase()}. It can be used in relationships and circles but cannot sign in.`
         : existing
         ? `${relationship.person.displayName} already exists. Only the ${directRelationshipType.toLowerCase()} relationship to ${relationshipOwnerName} was added—no duplicate user was created.`
-        : `${relationship.person.displayName} was added as ${relationshipOwnerName}'s ${directRelationshipType.toLowerCase()}. Send the registration invitation so they can claim the account.`);
+        : `${relationship.person.displayName} was added as ${relationshipOwnerName}'s ${directRelationshipType.toLowerCase()}. Invitations are automatic for new accounts on configured channels.`);
     } catch (error) { setMessage(errorMessage(error)); }
     finally { setBusy(false); }
-  };
-
-  const copyInvitation = async () => {
-    const invitation = communicationMessage(communication);
-    await navigator.clipboard.writeText(invitation);
-    setMessage('Invitation copied. Send it to your contact so they can create their account.');
-  };
-
-  const communicationMessage = (target: typeof communication) => {
-    if (!target) return '';
-    const action = target.existing ? `added you as their ${target.relationship}` : `invited you as their ${target.relationship}`;
-    return `Hello ${target.name}, ${target.ownerName} ${action} on MyAaptha. Please log in to the application and create your own circles: ${window.location.origin}/auth`;
   };
 
   const saveCircleEdit = async () => {
@@ -579,7 +561,7 @@ export default function UserNetworkDashboard({ username, treeOnly=false }: { use
     const filteredCircles = administeredCircles.filter(circle => !circleQuery || circle.name.toLowerCase().includes(circleQuery));
     const expanded = Boolean(expandedRelationships[item.id]);
     const toggleExpanded = () => setExpandedRelationships(current => current[item.id] ? {} : {[item.id]:true});
-    return <article className={`relationship-node relationship-node-compact ${expanded ? 'is-expanded' : ''} ${paired ? 'spouse-node' : ''} ${genderClass(item.person, item.type)}`} key={item.id} data-relationship-popup={item.id} data-tree-role={treeRole || undefined} tabIndex={0} aria-label={`${item.person.displayName}, ${displayRelation}. Click to ${expanded ? 'collapse' : 'show details'}.`} onClick={event => { if (!(event.target as HTMLElement).closest('button,a,input,select,textarea,summary')) toggleExpanded(); }} onKeyDown={event => { if (!(event.target as HTMLElement).closest('button,a,input,select,textarea,summary') && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); toggleExpanded(); } }}>
+    return <article className={`relationship-node relationship-node-compact ${expanded ? 'is-expanded' : ''} ${paired ? 'spouse-node' : ''} ${genderClass(item.person, item.type)}`} key={item.id} data-relationship-popup={item.id} data-invite-pending={item.person.accountStatus==='INVITED' && item.person.identityType!=='MANAGED' || undefined} data-tree-role={treeRole || undefined} tabIndex={0} aria-label={`${item.person.displayName}, ${displayRelation}. Click to ${expanded ? 'collapse' : 'show details'}.`} onClick={event => { if (!(event.target as HTMLElement).closest('button,a,input,select,textarea,summary')) toggleExpanded(); }} onKeyDown={event => { if (!(event.target as HTMLElement).closest('button,a,input,select,textarea,summary') && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); toggleExpanded(); } }}>
     <span className="compact-relationship-label" title={displayRelation}>{displayRelation}</span><div className="relationship-node-main"><Link href={`/people/${item.person.id}`} className="person-avatar-link" title={perspectiveView?`View relationships from ${item.person.displayName}`:`View ${item.person.displayName}'s complete profile`}><PersonAvatar name={item.person.displayName} photo={item.person.profilePhoto}/></Link><div className="relationship-identity"><strong>{item.person.displayName}</strong><div className="private-contact-display">{item.contactPhone && <span><i aria-hidden="true">☎</i>{item.contactPhone}</span>}{item.contactEmail && <span><i aria-hidden="true">✉</i>{item.contactEmail}</span>}</div><div><span className="relationship-badge">{displayRelation}</span><span className="status-tag status-view">{visibilityOptions.find(option => option.value === item.visibilityScope)?.label || 'Friends'}{item.visibilityCompany ? ` · ${item.visibilityCompany}` : ''}</span><PersonStatus person={item.person}/>{broadcastNodeNotices[item.person.id]&&<button type="button" className="broadcast-node-notice" title={broadcastNodeNotices[item.person.id]} onClick={()=>void openDirectChat(item.person)}>Broadcast message</button>}</div></div><div className="relationship-actions"><Link className="action-tag action-tag-admin" href={`/people/${item.person.id}?edit=1`}>Full profile</Link><button className="action-tag action-tag-admin" onClick={() => {setExpandedRelationships({});setEditingRelationship(item);}}>Quick edit</button><button className="action-tag action-tag-danger" onClick={async () => { await removeMyRelationship(item.id); await refresh(); }}>Remove</button></div></div>
 
     <div className="relationship-bottom-actions">{item.person.accountStatus==='ACTIVE'&&item.person.identityType!=='MANAGED'&&<details className="direct-connect-menu"><summary className="action-tag action-tag-message">Connect</summary><div><button type="button" onClick={event=>{void openDirectChat(item.person);event.currentTarget.closest('details')?.removeAttribute('open');}}><span>✉</span>Text message</button><button type="button" onClick={event=>{void beginDirectCall(item.person,'AUDIO');event.currentTarget.closest('details')?.removeAttribute('open');}}><span>☎</span>Audio call</button><button type="button" onClick={event=>{void beginDirectCall(item.person,'VIDEO');event.currentTarget.closest('details')?.removeAttribute('open');}}><span>▣</span>Video call</button><button type="button" onClick={event=>{openNodeBroadcast(item.person,'HORIZONTAL');event.currentTarget.closest('details')?.removeAttribute('open');}}><span>↔</span>Same-level broadcast</button><button type="button" onClick={event=>{openNodeBroadcast(item.person,'VERTICAL');event.currentTarget.closest('details')?.removeAttribute('open');}}><span>↕</span>Family-branch broadcast</button></div></details>}<button className="action-tag action-tag-admin" onClick={() => { setAddingRelativeTo(item.person); const panel=document.getElementById('add-network-person') as HTMLDetailsElement|null;if(panel)panel.open=true;panel?.scrollIntoView({behavior:'smooth',block:'center'}); }}>+ Relation</button><Link className="action-tag action-tag-admin" href={`/people/${item.person.id}#memories`}>+ Memory</Link><details className="circle-picker"><summary className={`action-tag action-tag-admin ${!administeredCircles.length || allCirclesContainPerson ? 'disabled' : ''}`}>{allCirclesContainPerson ? '✓ All circles' : '+ Circle'}</summary><div className="circle-picker-menu"><input className="circle-picker-search" type="search" value={circleSearch[item.id] || ''} onChange={e => setCircleSearch({...circleSearch,[item.id]:e.target.value})} placeholder="Search circles…" aria-label="Search circles"/>{filteredCircles.map(circle => { const alreadyAdded = circle.members.some(member => member.person.id === item.person.id); return <button type="button" className={alreadyAdded ? 'circle-already-added' : ''} key={circle.id} disabled={busy || alreadyAdded} onClick={event => { void addToCircle(item.person, circle.id); event.currentTarget.closest('details')?.removeAttribute('open'); }}><span>{circle.name}</span>{alreadyAdded && <strong aria-label="Already in this circle">✓ Added</strong>}</button>; })}{!administeredCircles.length && <span>No circles you administer</span>}{administeredCircles.length > 0 && filteredCircles.length === 0 && <span>No matching circles</span>}</div></details></div>
@@ -628,7 +610,6 @@ export default function UserNetworkDashboard({ username, treeOnly=false }: { use
         <div className="relationship-form-actions">{identityType==='ACCOUNT'&&<button type="button" className="btn btn-secondary" disabled={busy||fullNameToAdd.trim().length<2} onClick={async()=>{setBusy(true);try{setExistingMatches((await discoverPeople(fullNameToAdd.trim())).people);}catch(error){setMessage(errorMessage(error));}finally{setBusy(false);}}}>Find existing person</button>}<button className="btn btn-primary" disabled={busy||!parentChoice.ready}>{busy ? 'Checking…' : 'Add person'}</button></div>
       </form>
       {identityType==='ACCOUNT'&&existingMatches&&<DiscoveryResults people={existingMatches}/>}
-      {communication && <div className="invite-callout"><span>{communication.existing ? `${communication.name} was added. Send them a notification:` : `No user found for ${inviteMobile}. Send a registration invitation:`}</span><div className="communication-actions"><a className="btn btn-secondary" href={`sms:${communication.mobile}?body=${encodeURIComponent(communicationMessage(communication))}`}>Send SMS</a>{communication.email && <a className="btn btn-secondary" href={`mailto:${communication.email}?subject=${encodeURIComponent('MyAaptha relationship notification')}&body=${encodeURIComponent(communicationMessage(communication))}`}>Send email</a>}<button type="button" className="btn btn-secondary" onClick={copyInvitation}>Copy message</button></div></div>}
       </div>
     </details>
   );

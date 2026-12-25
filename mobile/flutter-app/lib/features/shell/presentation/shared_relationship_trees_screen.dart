@@ -367,7 +367,9 @@ class _SharedGraphState extends State<SharedFamilyGraph> {
                                                             'Recorded relationship: ${layout.records[entry.key]!['relationship']}'),
                                                       Text(
                                                           'Tree owner: ${widget.tree['owner']['displayName']}'),
-                                                      Text(entry.value[
+                                                      Text(entry.value['identityType'] == 'MANAGED' || entry.value['accountStatus'] == 'MANAGED'
+                                                          ? 'Managed profile'
+                                                          : entry.value[
                                                                   'accountStatus'] ==
                                                               'ACTIVE'
                                                           ? 'Joined'

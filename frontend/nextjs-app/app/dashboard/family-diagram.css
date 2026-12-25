@@ -8,3 +8,8 @@
 
 .family-diagram .family-graph-node .compact-relationship-label{left:8px;transform:none;box-sizing:border-box;max-width:calc(100% - 68px);padding:2px 4px;overflow-wrap:anywhere;text-align:left}
 .family-diagram-viewport{cursor:grab;overscroll-behavior:contain}.family-diagram-viewport[data-dragging=true]{cursor:grabbing;user-select:none}.family-diagram .family-search-match .relationship-node,.family-diagram .family-search-match .self-node{outline:4px solid #b76b07;outline-offset:4px;box-shadow:0 0 0 8px #fff0ca}.family-diagram .family-details-incomplete .person-avatar,.family-diagram .family-details-incomplete .self-avatar{border-style:dashed!important}.family-diagram .family-details-incomplete:not(.family-search-match) .relationship-node:not(.is-expanded){border-style:dashed}.family-search-notice{font-size:12px;color:#795414}.family-diagram-tools select{max-width:150px}.family-person-results{max-height:280px;overflow:auto}
+
+.relationship-node[data-invite-pending="true"],
+.shared-family-person[data-invite-pending="true"] {
+  border: 3px dashed #ad580c !important;
+}

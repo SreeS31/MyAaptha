@@ -162,6 +162,7 @@ public class NetworkService {
     String phoneNumber = request.phoneNumber() == null || request.phoneNumber().isBlank()
         ? null : normalizePhoneNumber(request.phoneNumber());
     UserEntity person;
+    boolean newInvitation=false;
     if ("MANAGED".equals(identityType)) {
       String category = requireText(request.managedCategory(), "Managed person category").toUpperCase();
       if (!Set.of("CHILD", "MEMORIAL", "OTHER").contains(category)) {
@@ -188,6 +189,7 @@ public class NetworkService {
       var byEmail=accountEmail==null?null:userRepository.findByEmail(accountEmail).orElse(null);
       if(byPhone!=null&&byEmail!=null&&!byPhone.getId().equals(byEmail.getId()))throw new ResponseStatusException(HttpStatus.CONFLICT,"These contacts belong to different people. Check the details; accounts cannot be merged automatically.");
       var matched=byPhone!=null?byPhone:byEmail;
+      newInvitation=matched==null;
       final String accountPhone = phoneNumber;
       person = matched!=null?matched:java.util.Optional.<UserEntity>empty().orElseGet(() -> {
       UserEntity invited = new UserEntity();
@@ -237,9 +239,13 @@ public class NetworkService {
     relationship = relationshipRepository.save(relationship);
     if("ACCOUNT".equals(identityType)){
       UserEntity owner=requireUser(actor);
-      String notificationType="INVITED".equals(person.getAccountStatus())?"INVITATION":"RELATIONSHIP";
-      String title="INVITATION".equals(notificationType)?"Join MyAaptha":"New relationship";
-      notificationService.notify(new NotificationCommand(person.getId(),notificationType,title,profileDisplayName(owner)+" added you as "+type,"/dashboard","RELATIONSHIP",relationship.getId()));
+      if(newInvitation){
+        notificationService.notify(new NotificationCommand(person.getId(),"INVITATION","Join MyAaptha",
+            "You have been invited to MyAaptha. Visit https://myaaptha.com/auth to join using this contact. If unexpected, ignore this invitation.",
+            "/auth","RELATIONSHIP",relationship.getId()));
+      }else if("ACTIVE".equals(person.getAccountStatus())){
+        notificationService.notify(new NotificationCommand(person.getId(),"RELATIONSHIP","New relationship",profileDisplayName(owner)+" added you as "+type,"/dashboard","RELATIONSHIP",relationship.getId()));
+      }
     }
     if(!actor.equals(currentUserId))notificationService.notify(new NotificationCommand(currentUserId,"RELATIONSHIP","Relationship added to your tree",profileDisplayName(requireUser(actor))+" added "+fullName,"/relationship-tree","RELATIONSHIP",relationship.getId()));
     return relationshipDto(relationship, person);

@@ -14,10 +14,12 @@ public class NotificationDeliveryDispatcher {
   private final List<NotificationChannelProvider> providers;
   private final boolean enabled;
   private final NotificationService service;
+  private final TreeInvitations invitations;
   private final com.myaaptha.domain.settings.AppSettingsService settings;
   public NotificationDeliveryDispatcher(NotificationDeliveryLease leases,NotificationRepository notifications,
       List<NotificationChannelProvider> providers,@Value("${myaaptha.notifications.dispatch-enabled:true}") boolean enabled,
-      NotificationService service,com.myaaptha.domain.settings.AppSettingsService settings) {
+      NotificationService service,com.myaaptha.domain.settings.AppSettingsService settings,TreeInvitations invitations) {
+    this.invitations=invitations;
     this.leases=leases;this.notifications=notifications;this.providers=providers;this.enabled=enabled;this.service=service;this.settings=settings;
   }
   @Scheduled(fixedDelayString="${myaaptha.notifications.dispatch-delay-ms:5000}")
@@ -27,17 +29,22 @@ public class NotificationDeliveryDispatcher {
       var claimed=leases.claim();if(claimed.isEmpty())return;
       var delivery=claimed.get();
       var provider=providers.stream().filter(p->p.channel().equalsIgnoreCase(delivery.getChannel())).findFirst().orElse(null);
-      if(provider==null||!provider.configured()) {
-        leases.finish(delivery,"SKIPPED",null,"No provider is configured",Instant.now());continue;
-      }
       try {
         var notification=notifications.findById(delivery.getNotificationId()).orElseThrow();
+        boolean invite=TreeInvitations.matches(notification);
+        if(!invite&&(provider==null||!provider.configured())){
+          leases.finish(delivery,"SKIPPED",null,"No provider is configured",Instant.now());continue;
+        }
         if(!service.deliveryEnabled(notification,delivery.getChannel())) {
           leases.finish(delivery,"SKIPPED",null,"Disabled in notification preferences",Instant.now());continue;
         }
         var preference=settings.get(notification.getUserId());var now=Instant.now();
         var next=com.myaaptha.domain.settings.AppSettingsService.deliveryTime(preference,now);
         if(next.isAfter(now)){leases.defer(delivery,next);continue;}
+        if(invite){
+          String reason=invitations.send(notification,delivery);
+          leases.finish(delivery,reason==null?"SENT":"SKIPPED",null,reason,Instant.now());continue;
+        }
         String id=provider.send(preference.notificationPreviews()?notification:notification.withoutPreview(),delivery);
         leases.finish(delivery,"SENT",id,null,Instant.now());
       } catch(Exception error) {

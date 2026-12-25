@@ -14,8 +14,10 @@ import org.springframework.web.server.ResponseStatusException;
 public class Msg91Otp {
   private final RestClient http;
   private final String key,sender;
+  private final String invitationTemplate;
   private final Map<String,String> templates=new HashMap<>(),variables=new HashMap<>();
   public Msg91Otp(RestClient.Builder builder,Environment env) {
+    invitationTemplate=env.getProperty("MSG91_INVITATION_TEMPLATE_ID","").trim();
     key=env.getProperty("MSG91_AUTHKEY","").trim();sender=env.getProperty("MSG91_SENDER_ID","").trim();
     for(String purpose:List.of("REGISTER","RECOVER","LOGIN","VERIFY")) {
       String prefix=switch(purpose){case "REGISTER"->"REGISTRATION";case "RECOVER"->"RESETPASSWORD";default->purpose;};
@@ -45,6 +47,22 @@ public class Msg91Otp {
     Map<String,Object> body=new LinkedHashMap<>();body.put("template_id",templates.get(purpose));body.put("short_url","0");body.put("realTimeResponse","1");
     if(!sender.isBlank())body.put("sender",sender);
     body.put("recipients",List.of(Map.of("mobiles",phone.substring(1),variables.get(purpose),code)));
+    post(body);
+  }
+  public boolean invitationConfigured(){
+    return !key.isBlank()&&invitationTemplate.matches("[a-fA-F0-9]{24}")&&!templates.containsValue(invitationTemplate);
+  }
+  /** Approved static invitation flow. Never substitute an OTP or a user-supplied message. */
+  public void invite(String phone){
+    if(!invitationConfigured()||!phone.matches("\\+[1-9][0-9]{7,14}"))throw unavailable();
+    Map<String,Object> body=new LinkedHashMap<>();
+    body.put("template_id",invitationTemplate);
+    body.put("short_url","0");body.put("realTimeResponse","1");
+    if(!sender.isBlank())body.put("sender",sender);
+    body.put("recipients",List.of(Map.of("mobiles",phone.substring(1))));
+    post(body);
+  }
+  private void post(Map<String,Object> body){
     try {
       var response=http.post().uri("/api/v5/flow/").header("authkey",key).accept(MediaType.APPLICATION_JSON)
           .contentType(MediaType.APPLICATION_JSON).body(body).retrieve()
