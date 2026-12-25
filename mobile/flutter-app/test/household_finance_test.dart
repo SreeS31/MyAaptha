@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:myaaptha_mobile/features/shell/presentation/finance_dictation.dart';
 import 'package:myaaptha_mobile/core/network/myaaptha_api.dart';
 import 'package:myaaptha_mobile/features/auth/models/auth_models.dart';
 import 'package:myaaptha_mobile/features/shell/presentation/household_finance_screen.dart';
@@ -57,6 +58,56 @@ class HouseholdApi extends MyAapthaApi {
 }
 
 void main() {
+  test('dictation parses localized amounts and rejects ambiguous payments', () {
+    expect(
+        financeDraft('ప్రతి మూడు నెలలకు స్కూల్ ఫీజు ౨౫,౦౦౦ రూపాయలు', 'EXPENSE'),
+        {
+          'name': 'స్కూల్ ఫీజు',
+          'category': 'EDUCATION',
+          'amount': 25000,
+          'frequency': 'QUARTERLY'
+        });
+    expect(financeDraft('बीमा १२,००० रुपये सालाना।', 'EXPENSE')?['frequency'],
+        'YEARLY');
+    expect(financeDraft('एक बार बोनस ₹१,५०,०००.२५', 'INCOME')?['amount'],
+        150000.25);
+    expect(financeDraft('Home rent 15000 monthly', 'EXPENSE')?['category'],
+        'RENT');
+    for (final text in [
+      'Rent 100 monthly yearly',
+      'Rent 1,23 monthly',
+      'Rent -200 monthly',
+      'Rent 0 once',
+      'Rent 50 60 monthly',
+      'Rent 500'
+    ]) {
+      expect(financeDraft(text, 'EXPENSE'), isNull);
+    }
+  });
+  testWidgets('dictation saves only corrected details after Apply',
+      (tester) async {
+    final api = HouseholdApi();
+    await tester
+        .pumpWidget(MaterialApp(home: HouseholdFinanceScreen(api: api)));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Dictate income'));
+    await tester.tap(find.text('Dictate income'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Review dictation'),
+        'నెలకు జీతం ౫౦,౦౦౦');
+    await tester.tap(find.text('Review item'));
+    await tester.pumpAndSettle();
+    expect(api.saved, isNull);
+    expect(find.text('50000'), findsOneWidget);
+    await tester.enterText(
+        find.widgetWithText(TextFormField, 'Amount at start date'), '50500');
+    await tester.tap(find.text('Apply'));
+    await tester.pumpAndSettle();
+    final item = (api.saved!['items'] as List).single;
+    expect(item['amount'], 50500);
+    expect(item['name'], 'జీతం');
+    expect(item['frequency'], 'MONTHLY');
+  });
   testWidgets('income entry persists and failed saves keep the draft',
       (tester) async {
     final api = HouseholdApi();

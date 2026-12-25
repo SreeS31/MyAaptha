@@ -1,5 +1,13 @@
 # MyAaptha mobile voice mode
 
+## Household plan dictation
+
+In the household planner, tap **Dictate income** or **Dictate expense**. Choose English, Telugu or Hindi and tap **Start microphone**. The app requests on-device recognition. If that language is unavailable, type in the same field.
+
+Try “Salary 50000 monthly”, “ఇంటి అద్దె ౧౫,౦౦౦ నెలకు” or “बीमा १२,००० रुपये सालाना”. Check that the transcript shows one amount in digits and one frequency. Tap **Review item** to check the category, amount, frequency and plan dates. Tap **Apply** to save the planned item. This does not create a bank transaction.
+
+## General voice assistant
+
 Sign in normally. Tap the microphone in the top bar. Use headphones for private information. Set up device security and an English speech pack. Choose **Start voice mode** and unlock with your phone. Grant microphone and speech permissions. Speak after the listening indicator appears.
 
 Enable **Start voice mode on launch** after reading the privacy notice. This setting applies to the selected account on this phone. A fresh launch into that account opens voice mode after checking the session. Returning to an already open screen may require the microphone button. Turning the switch off restores normal startup.

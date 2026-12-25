@@ -111,6 +111,8 @@ class _VoiceAssistantState extends State<VoiceAssistant>
 
   void stop() {
     generation++;
+    speech.errorListener = null;
+    speech.statusListener = null;
     complete(null);
     if (speech.isListening) unawaited(speech.cancel());
     unawaited(tts.stop());
@@ -127,6 +129,8 @@ class _VoiceAssistantState extends State<VoiceAssistant>
   @override
   void dispose() {
     generation++;
+    speech.errorListener = null;
+    speech.statusListener = null;
     WidgetsBinding.instance.removeObserver(this);
     complete(null);
     if (speech.isListening) unawaited(speech.cancel());
@@ -205,12 +209,13 @@ class _VoiceAssistantState extends State<VoiceAssistant>
         if (live(id)) stop();
         return;
       }
-      final ready = await dialog(() => speech.initialize(
-          onError: (_) => complete(null),
-          onStatus: (status) {
-            if (status == SpeechToText.doneStatus) complete(null);
-          }));
+      final ready = await dialog(() => speech.initialize());
       if (!live(id)) return;
+      // The shared recognizer only applies initialize callbacks on first use.
+      speech.errorListener = (_) => complete(null);
+      speech.statusListener = (status) {
+        if (status == SpeechToText.doneStatus) complete(null);
+      };
       if (!ready) {
         setState(() => message =
             'Enable microphone and speech recognition to use voice mode.');

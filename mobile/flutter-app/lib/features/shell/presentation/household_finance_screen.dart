@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../../../core/models/date_display.dart';
 import '../../../core/network/myaaptha_api.dart';
+import 'finance_dictation.dart';
 
 Map<String, dynamic> newHouseholdPlan() => {
       'name': 'My household plan',
@@ -373,7 +374,15 @@ class _HouseholdFinanceState extends State<HouseholdFinanceScreen> {
     return result;
   }
 
-  Future<void> editItem(String direction, [int? index]) async {
+  Future<void> dictate(String direction) async {
+    final draft = await showDialog<Map<String, dynamic>>(
+        context: context,
+        builder: (_) => FinanceDictation(direction: direction));
+    if (mounted && draft != null) await editItem(direction, null, draft);
+  }
+
+  Future<void> editItem(String direction,
+      [int? index, Map<String, dynamic>? draft]) async {
     final initial = index == null
         ? {
             'name': '',
@@ -383,7 +392,8 @@ class _HouseholdFinanceState extends State<HouseholdFinanceScreen> {
             'frequency': 'MONTHLY',
             'startDate': plan['startDate'],
             'endDate': null,
-            'annualGrowthPct': null
+            'annualGrowthPct': null,
+            ...?draft
           }
         : rows('items')[index];
     final result = await form(
@@ -591,6 +601,12 @@ class _HouseholdFinanceState extends State<HouseholdFinanceScreen> {
                   label: Text(direction == 'INCOME'
                       ? 'Add income source'
                       : 'Add expense')),
+              TextButton.icon(
+                  onPressed: busy || !loaded ? null : () => dictate(direction),
+                  icon: const Icon(Icons.mic_outlined),
+                  label: Text(direction == 'INCOME'
+                      ? 'Dictate income'
+                      : 'Dictate expense')),
               if (!items.any((item) => item['direction'] == direction))
                 Text(
                     direction == 'INCOME'
