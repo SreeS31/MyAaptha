@@ -2,7 +2,7 @@ import {test,expect,type Page} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import type {HouseholdPlan,SavedPlan} from '../app/lib/household-finance';
 
-async function mount(page:Page){
+async function mount(page:Page,review=false){
  let saved:SavedPlan[]=[];let failSave=false;let preview:HouseholdPlan|undefined;let owner=1;let delay=0;const keys:string[]=[];
  await page.addInitScript(()=>localStorage.setItem('myaaptha.web-session.metadata',JSON.stringify({expiresIn:3600,receivedAtEpochMs:Date.now(),expiresAtEpochMs:Date.now()+3600000})));
  await page.route('**/api/**',async route=>{
@@ -23,6 +23,11 @@ async function mount(page:Page){
     {name:'Small spending cuts',action:'Review flexible costs.',firstYearSavings:{TRAVEL:600},firstYearNet:72600,firstCashShortfall:null,years:annual.map((row,index)=>({...row,balance:row.balance+600*(index+1)}))}
    ];
    value={budgetOptions,months:[{...point,period:'2027-01'}],quarters:[{...point,period:'2027 Q1'}],years:[point,{...point,period:'2028',balance:144000,realBalance:140000}],horizons:[{years:5,income:600000,spending:240000,balance:360000,realBalance:360000}],scenarios:[{name:'Base',balance:360000,realBalance:360000},{name:'Cautious',balance:300000,realBalance:300000}],goals:[{name:'College',years:1,target:84000,balance:72000,shortfall:12000}],incomeCategories:{SALARY:120000},expenseCategories:{RENT:48000},firstYearIncome:120000,firstYearSpending:48000,insights:['First 12 months: cash surplus 72000 INR.'],notice:'Editable assumptions; actual transactions stay separate.'};
+   if(review)Object.assign(value as object,{months:Array.from({length:24},(_,i)=>({
+    period:String(2027+Math.floor(i/12))+'-'+String(i%12+1).padStart(2,'0'),
+    income:10000,spending:i===1||i===12?13000:8000,net:i===1||i===12?-3000:2000,
+    balance:i===1?-1000:2000,realBalance:0
+   }))});
   }else if(path==='/api/finance/plans/export'){await route.fulfill({contentType:'text/csv',body:'Period,Currency,Income\r\n2027,INR,120000.00\r\n'});return;}
   else if(path==='/api/finance/reports')value={period:'MONTH',anchor:'2026-12',zone:'Asia/Kolkata',currency:'INR',income:0,spending:0,net:0,transfers:0,categories:{},incomeCategories:{},timeline:[],transactions:[]};
   await route.fulfill({json:value});
@@ -71,6 +76,32 @@ for(const sample of [
   await expect.poll(()=>state.saved()[0]?.data.items[0]).toMatchObject({name:sample.name,category:sample.category,frequency:'MONTHLY',amount:sample.amount});
  });
 }
+
+test('monthly alerts and emergency savings are temporary and respect the plan window',async({page})=>{
+ const state=await mount(page,true);
+ await page.getByRole('button',{name:'Calculate projections',exact:true}).click();
+ const panel=page.getByRole('region',{name:'Monthly spending and emergency fund'});
+ await expect(panel.getByRole('listitem')).toHaveCount(1);
+ await expect(panel).toContainText(/Income gap .*3,000/);
+ await expect(panel).toContainText(/Closing shortfall .*1,000/);
+ await panel.getByLabel('Monthly spending limit').fill('8000');
+ await expect(panel).toContainText(/Over limit by .*5,000/);
+ await expect(panel.getByRole('listitem')).toHaveCount(1);
+ await panel.getByLabel('Monthly spending limit').fill('7999');
+ await expect(panel.getByRole('listitem')).toHaveCount(12);
+ await panel.getByLabel('Monthly essentials').fill('5000');
+ await panel.getByLabel('Emergency savings available').fill('3000');
+ await expect(panel).toContainText(/1,000.* per month/);
+ await expect(panel).toContainText('1 of the first 12 months');
+ await panel.getByLabel('Months to build fund').selectOption('24');
+ await expect(panel).toContainText('2 of the first 24 months');
+ await panel.getByLabel('Months to cover').selectOption('6');
+ await panel.getByLabel('Emergency savings available').fill('30000');
+ await expect(panel).toContainText('cover this target');
+ await panel.getByLabel('Emergency savings available').fill('-1');
+ await expect(panel.getByRole('alert')).toBeVisible();
+ expect(state.saved()).toHaveLength(0);
+});
 
 test('voice drafts require review and year details expand on demand',async({page})=>{
  await page.addInitScript(()=>Object.defineProperty(window,'SpeechRecognition',{value:class {

@@ -6,3 +6,10 @@
 .finance-voice {padding:.8rem; margin:.5rem 0; border:1px solid #aacbce; border-radius:.7rem}
 .finance-voice textarea {width:100%; min-height:4rem}
 .finance-voice summary {cursor:pointer;font-weight:600}
+.cash-review{margin-block:1.5rem;padding:clamp(.9rem,2vw,1.5rem);border:1px solid #b6d7d9;border-radius:1rem;overflow-wrap:anywhere}
+.cash-review h4{font-size:1.1rem;margin:1.4rem 0 .6rem}
+.cash-review h4:first-child{margin-top:0}
+.cash-review>label{display:grid;gap:.35rem;max-width:22rem}
+.cash-review ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.75rem;list-style:none;padding:0}
+.cash-review li{display:grid;align-content:start;gap:.3rem;background:#fff7ec;color:#653916;border-left:4px solid #bb6416;padding:.85rem;border-radius:.5rem}
+.cash-review input,.cash-review select{min-width:0;width:100%;box-sizing:border-box}
