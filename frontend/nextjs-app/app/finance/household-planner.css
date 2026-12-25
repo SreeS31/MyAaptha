@@ -13,3 +13,7 @@
 .cash-review ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.75rem;list-style:none;padding:0}
 .cash-review li{display:grid;align-content:start;gap:.3rem;background:#fff7ec;color:#653916;border-left:4px solid #bb6416;padding:.85rem;border-radius:.5rem}
 .cash-review input,.cash-review select{min-width:0;width:100%;box-sizing:border-box}
+.monthly-review{overflow-wrap:anywhere}
+.monthly-review summary{cursor:pointer;font-weight:600}
+.review-totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.8rem}
+.review-totals>div{display:grid;gap:.4rem;background:#edf7f6;color:#164b52;border-radius:.75rem;padding:1rem}

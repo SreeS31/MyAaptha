@@ -1,5 +1,35 @@
 import {test,expect,Page} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import {precedingMonth} from '../app/finance/MonthlyReview';
+
+test('monthly review compares recorded categories across years on request',async({page})=>{
+ expect(precedingMonth('2026-01')).toBe('2025-12');
+ expect(precedingMonth('2026-10')).toBe('2026-09');
+ await mount(page);
+ let reads=0;
+ await page.route('**/api/finance/reports?*',route=>{
+  const params=new URL(route.request().url()).searchParams;
+  const anchor=params.get('anchor'),prior=anchor==='2025-12';
+  if(prior)reads++;
+  return route.fulfill({json:{anchor,zone:params.get('zone'),period:'MONTH',currency:'INR',income:5000,
+   spending:prior?1500:1900,net:prior?3500:3100,transfers:0,transactions:[],timeline:[],incomeCategories:{},
+   categories:prior?{FOOD:1000,TRAVEL:500}:{FOOD:1100,HEALTH:800},to:'2099-02-01T00:00:00Z'}});
+ });
+ await page.goto('/finance');
+ await page.locator('input[type=month]').first().fill('2026-01');
+ const panel=page.getByRole('region',{name:'Monthly review'});
+ await expect(panel).toBeVisible();
+ expect(reads).toBe(0);
+ await panel.getByText('Compare with previous month').click();
+ await expect(panel).toContainText('This period is incomplete');
+ await expect(panel).toContainText(/HEALTH.*800\.00/);
+ await expect(panel).toContainText(/400\.00 higher/);
+ await panel.getByText('Compare spending by category').click();
+ await expect(panel).toContainText(/TRAVEL.*500\.00 lower/);
+ expect(reads).toBe(1);
+ await panel.getByText('Close monthly review').click();
+ await expect(panel.getByText('Compare spending by category')).toHaveCount(0);
+});
 async function mount(page:Page){
  await page.addInitScript(()=>localStorage.setItem('myaaptha.web-session.metadata',JSON.stringify({expiresIn:3600,receivedAtEpochMs:Date.now(),expiresAtEpochMs:Date.now()+3600000})));
  let committed:{account:string;rows:{category:string;sourceKey:string}[]}|undefined;let period='MONTH';
