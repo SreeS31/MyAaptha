@@ -1,3 +1,4 @@
+import 'pending_tree_members.dart';
 import 'iso_date_field.dart';
 import 'voice_assistant.dart';
 import 'package:myaaptha_mobile/core/models/date_display.dart';
@@ -2559,7 +2560,19 @@ class _FamilyTreeViewState extends State<_FamilyTreeView> {
             border: Border.all(color: const Color(0xFFEAF4F5)),
             borderRadius: BorderRadius.circular(22)),
         clipBehavior: Clip.antiAlias,
-        child:Column(children:[_familyTools(),Expanded(child:LayoutBuilder(builder: (context, constraints) {
+        child:Column(children:[_familyTools(),
+          PendingTreeMembers(
+            members: [
+              for (final row in widget.relationships)
+                if (isPendingMember(row.person.accountStatus, row.person.identityType))
+                  (id: row.person.id, name: row.person.displayName, relation: row.type),
+            ],
+            reveal: (id) => setState(() {
+              focusedPerson = id;
+              lastTreeSize = null;
+            }),
+          ),
+          Expanded(child:LayoutBuilder(builder: (context, constraints) {
           final viewport = Size(constraints.maxWidth, constraints.maxHeight);
           final treeSize = Size(layout.width, layout.height);
           if (lastViewport != viewport || lastTreeSize != treeSize) {

@@ -1,3 +1,4 @@
+import 'pending_tree_members.dart';
 import 'dart:math' as math;
 import '../../../core/models/mother_tongues.dart';
 import 'package:myaaptha_mobile/core/models/shared_family_layout.dart';
@@ -284,6 +285,22 @@ class _SharedGraphState extends State<SharedFamilyGraph> {
                 onPressed: () =>
                     zoom(transform.value.getMaxScaleOnAxis() * 1.2),
                 icon: const Icon(Icons.add)),
+            PendingTreeMembers(
+              members: [
+                for (final entry in layout.people.entries)
+                  if (isPendingMember(entry.value['accountStatus'], entry.value['identityType']))
+                    (id: entry.key, name: entry.value['displayName'] as String, relation: recorded[entry.key] ?? ''),
+              ],
+              reveal: (id) {
+                final point = layout.positions[id];
+                if (point == null) return;
+                setState(() {
+                  transform.value = Matrix4.identity()
+                    ..translateByDouble(viewport.width / 2 - point.dx - layout.nodeWidth / 2,
+                        viewport.height / 2 - point.dy - layout.nodeHeight / 2, 0, 1);
+                });
+              },
+            ),
             TextButton(onPressed: fit, child: const Text('Fit family')),
             TextButton(onPressed: () => zoom(1), child: const Text('100%')),
             ChoiceChip(

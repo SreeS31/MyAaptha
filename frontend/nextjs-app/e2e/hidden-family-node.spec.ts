@@ -136,8 +136,12 @@ test('owner finds a pending account beyond the first ten in a collapsed branch',
  const pending=graph.locator('.pending-tree-members');
  await pending.locator('summary').click();
  await expect(pending.locator('summary')).toHaveText('Not joined yet (12)');
- const target=pending.getByRole('button',{name:'Person 22',exact:true});
+ const target=pending.getByRole('button',{name:'Person 22 (Daughter)',exact:true});
  await expect(target).toHaveCount(0);
+ await pending.getByRole('searchbox').fill('brother');
+ await expect(pending.getByText('No matching names')).toBeVisible();
+ await pending.getByRole('searchbox').fill('DAUGHTER');
+ await expect(pending.getByRole('button',{name:'Show more names'})).toBeVisible();
  await pending.getByRole('searchbox').fill('person 22');
  await target.click();
  await expect(graph.locator('[data-family-person="22"] [data-invite-pending="true"]')).toBeVisible();

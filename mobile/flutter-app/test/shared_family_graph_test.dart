@@ -3,6 +3,41 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:myaaptha_mobile/features/shell/presentation/shared_relationship_trees_screen.dart';
 
 void main() {
+  testWidgets('pending member selection centers the shared tree on that person',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: ListView(children: const [
+      SharedFamilyGraph(tree: {
+        'owner': {'id': 5, 'displayName': 'Owner', 'accountStatus': 'ACTIVE'},
+        'nodes': [
+          {
+            'relationshipId': 1,
+            'person': {
+              'id': 88,
+              'displayName': 'Alex',
+              'accountStatus': 'INVITED',
+              'identityType': 'ACCOUNT'
+            },
+            'relationship': 'Wife',
+            'visibilityScope': 'FRIENDS',
+            'anchorVisible': true,
+            'anchorId': 5,
+            'coParentId': null
+          }
+        ]
+      })
+    ]))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Not joined yet (1)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Alex'));
+    await tester.pumpAndSettle();
+    final center = tester.getCenter(find.byType(InteractiveViewer));
+    final card = tester.getCenter(find.widgetWithText(Card, 'Alex'));
+    expect((center - card).distance, lessThan(2));
+  });
+
   testWidgets(
       'mobile family zoom controls and compact long names do not overflow',
       (tester) async {

@@ -20,7 +20,7 @@ for(const explicitFamily of [false,true])test(`incoming wife sees shared trees i
  if(explicitFamily){
    await pending.locator('summary').click();
    await expect(pending.locator('summary')).toHaveText('Not joined yet (1)');
-   await pending.getByRole('button',{name:'Partner',exact:true}).click();
+   await pending.getByRole('button',{name:'Partner (Wife)',exact:true}).click();
  }
  await expect(shared.locator('[data-invite-pending="true"]')).toHaveCount(explicitFamily?1:0);
  await expect(shared.locator('aside')).toContainText(explicitFamily?'Not joined yet':'Managed profile');
