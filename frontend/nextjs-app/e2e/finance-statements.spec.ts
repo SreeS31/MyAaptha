@@ -6,13 +6,19 @@ test('monthly review compares recorded categories across years on request',async
  expect(precedingMonth('2026-01')).toBe('2025-12');
  expect(precedingMonth('2026-10')).toBe('2026-09');
  await mount(page);
- let reads=0;
+ let reads=0,annualReads=0;
  await page.route('**/api/finance/reports?*',route=>{
   const params=new URL(route.request().url()).searchParams;
   const anchor=params.get('anchor'),prior=anchor==='2025-12';
   if(prior)reads++;
+  if(anchor==='2025-01'){
+   annualReads++;
+   return route.fulfill({json:{anchor,zone:params.get('zone'),period:'MONTH',currency:annualReads===1?'USD':'INR',
+    income:4000,spending:1800,net:2200,transfers:0,transactions:[],timeline:[],
+    incomeCategories:{SALARY:3800,BONUS:200},categories:{FOOD:1800},to:'2025-02-01T00:00:00Z'}});
+  }
   return route.fulfill({json:{anchor,zone:params.get('zone'),period:'MONTH',currency:'INR',income:5000,
-   spending:prior?1500:1900,net:prior?3500:3100,transfers:0,transactions:[],timeline:[],incomeCategories:{},
+   spending:prior?1500:1900,net:prior?3500:3100,transfers:0,transactions:[],timeline:[],incomeCategories:{SALARY:5000},
    categories:prior?{FOOD:1000,TRAVEL:500}:{FOOD:1100,HEALTH:800},to:'2099-02-01T00:00:00Z'}});
  });
  await page.goto('/finance');
@@ -20,13 +26,26 @@ test('monthly review compares recorded categories across years on request',async
  const panel=page.getByRole('region',{name:'Monthly review'});
  await expect(panel).toBeVisible();
  expect(reads).toBe(0);
- await panel.getByText('Compare with previous month').click();
+ await panel.getByRole('button',{name:'Compare with previous month or last year'}).click();
  await expect(panel).toContainText('This period is incomplete');
  await expect(panel).toContainText(/HEALTH.*800\.00/);
  await expect(panel).toContainText(/400\.00 higher/);
  await panel.getByText('Compare spending by category').click();
  await expect(panel).toContainText(/TRAVEL.*500\.00 lower/);
  expect(reads).toBe(1);
+ expect(annualReads).toBe(0);
+ const comparison=panel.getByRole('combobox',{name:'Compare against'});
+ await comparison.selectOption('year');
+ await expect(panel.getByRole('alert')).toContainText('unavailable');
+ await expect(panel.getByText('Compare spending by category')).toHaveCount(0);
+ await panel.getByRole('button',{name:'Retry comparison'}).click();
+ await panel.getByText('Compare income by category').click();
+ await expect(panel).toContainText(/BONUS.*200\.00 lower/);
+ await expect(panel).toContainText(/900\.00 higher/);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ await comparison.selectOption('month');
+ await expect(panel).toContainText(/400\.00 higher/);
+ expect(annualReads).toBe(2);
  await panel.getByText('Close monthly review').click();
  await expect(panel.getByText('Compare spending by category')).toHaveCount(0);
 });

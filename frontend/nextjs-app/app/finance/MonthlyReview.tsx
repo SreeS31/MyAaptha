@@ -2,7 +2,7 @@ import {useEffect,useState} from 'react';
 import {formatReportPeriod} from '../lib/date-display';
 import {financeReport,type FinanceReport} from '../lib/finance-statements';
 
-type Totals=Pick<FinanceReport,'income'|'spending'|'net'|'categories'>;
+type Totals=Pick<FinanceReport,'income'|'spending'|'net'|'categories'|'incomeCategories'>;
 type Money=(value:number)=>string;
 
 export function precedingMonth(anchor:string){
@@ -10,8 +10,7 @@ export function precedingMonth(anchor:string){
  return month===1?(year-1)+'-12':year+'-'+String(month-1).padStart(2,'0');
 }
 
-function Comparison({current,money}:{current:FinanceReport;money:Money}){
- const prior=precedingMonth(current.anchor);
+function Comparison({current,money,prior}:{current:FinanceReport;money:Money;prior:string}){
  const [previous,setPrevious]=useState<Totals>();
  const [failed,setFailed]=useState(false);
  const [attempt,setAttempt]=useState(0);
@@ -24,13 +23,13 @@ function Comparison({current,money}:{current:FinanceReport;money:Money}){
    if(result.anchor!==prior||result.period!=='MONTH'||result.zone!==zone||result.currency!==currency){
     setFailed(true);return;
    }
-   const {income,spending,net,categories}=result;
-   setPrevious({income,spending,net,categories});
+   const {income,spending,net,categories,incomeCategories}=result;
+   setPrevious({income,spending,net,categories,incomeCategories});
   }).catch(()=>{if(active)setFailed(true);}),0);
   return ()=>{active=false;window.clearTimeout(timer);};
  },[prior,zone,currency,attempt]);
- if(failed)return <p role="alert">The previous month is unavailable. <button type="button" onClick={()=>{setFailed(false);setAttempt(a=>a+1);}}>Retry comparison</button></p>;
- if(!previous)return <p role="status">Loading the previous month…</p>;
+ if(failed)return <p role="alert">The report for {formatReportPeriod(prior)} is unavailable. <button type="button" onClick={()=>{setFailed(false);setAttempt(a=>a+1);}}>Retry comparison</button></p>;
+ if(!previous)return <p role="status">Loading {formatReportPeriod(prior)}…</p>;
  const from=formatReportPeriod(prior),to=formatReportPeriod(current.anchor);
  if(!previous.income&&!previous.spending)return <p>No recorded income or spending in {from}. Add or import records before comparing.</p>;
  const delta=(a:number,b:number)=>Math.round(a*100)-Math.round(b*100);
@@ -38,9 +37,12 @@ function Comparison({current,money}:{current:FinanceReport;money:Money}){
   const cents=delta(a,b);
   return cents===0?'Unchanged':money(Math.abs(cents)/100)+(cents>0?' higher':' lower');
  };
- const categories=Array.from(new Set([...Object.keys(previous.categories),...Object.keys(current.categories)]))
-  .map(name=>({name,before:previous.categories[name]??0,now:current.categories[name]??0}))
-  .sort((a,b)=>delta(b.now,b.before)-delta(a.now,a.before));
+ const compareCategories=(before:Record<string,number>,now:Record<string,number>)=>
+  Array.from(new Set([...Object.keys(before),...Object.keys(now)]))
+   .map(name=>({name,before:before[name]??0,now:now[name]??0}))
+   .sort((a,b)=>delta(b.now,b.before)-delta(a.now,a.before));
+ const categories=compareCategories(previous.categories,current.categories);
+ const income=compareCategories(previous.incomeCategories??{},current.incomeCategories??{});
  const biggest=categories[0];
  return <>
   <p>{from} → {to} · {zone}. Transfers are excluded. Check that both months include all accounts.</p>
@@ -50,17 +52,29 @@ function Comparison({current,money}:{current:FinanceReport;money:Money}){
     <div key={key}><strong>{label}</strong><span>{money(previous[key])} → {money(current[key])}</span><b>{change(current[key],previous[key])}</b></div>)}
   </div>
   {biggest&&biggest.now>biggest.before&&<p>Largest spending increase · <strong>{biggest.name.replaceAll('_',' ')} — {money(delta(biggest.now,biggest.before)/100)}</strong>. Check for one-off bills or duplicate entries before changing your budget.</p>}
-  {categories.length>0&&<details><summary>Compare spending by category</summary>
-   {categories.map(({name,before,now})=><p key={name}><strong>{name.replaceAll('_',' ')}</strong> · {money(before)} → {money(now)} · {change(now,before)}</p>)}
-  </details>}
+  {([['spending',categories],['income',income]] as const).map(([label,rows])=>rows.length>0&&
+   <details key={label}><summary>Compare {label} by category</summary>
+    {rows.map(({name,before,now})=><p key={name}><strong>{name.replaceAll('_',' ')}</strong> &middot; {money(before)} &rarr; {money(now)} &middot; {change(now,before)}</p>)}
+   </details>)}
  </>;
 }
 
 export default function MonthlyReview({report,money}:{report:FinanceReport;money:Money}){
  const [open,setOpen]=useState(false);
+ const [annual,setAnnual]=useState(false);
+ const year=Number(report.anchor.slice(0,4));
+ const prior=annual?String(year-1).padStart(4,'0')+report.anchor.slice(4):precedingMonth(report.anchor);
  if(!report.income&&!report.spending)return null;
  return <section className="card monthly-review" aria-label="Monthly review">
-  <button type="button" aria-expanded={open} onClick={()=>setOpen(!open)}>{open?'Close monthly review':'Compare with previous month'}</button>
-  {open&&<Comparison current={report} money={money}/>}
+  <button type="button" aria-expanded={open} onClick={()=>{setAnnual(false);setOpen(!open);}}>{open?'Close monthly review':'Compare with previous month or last year'}</button>
+  {open&&<>
+   <label>Compare against
+    <select value={annual?'year':'month'} onChange={event=>setAnnual(event.target.value==='year')}>
+     <option value="month">Previous month</option>
+     <option value="year" disabled={year<=1}>Same month last year</option>
+    </select>
+   </label>
+   <Comparison key={prior+report.currency} prior={prior} current={report} money={money}/>
+  </>}
  </section>;
 }
