@@ -13,3 +13,9 @@
 .shared-family-person[data-invite-pending="true"] {
   border: 3px dashed #ad580c !important;
 }
+
+.pending-tree-members { margin-block: .5rem; }
+.pending-tree-members summary { cursor: pointer; font-weight: 600; }
+.pending-tree-members summary::before { content: ''; display: inline-block; width: 1.4em; border-top: 3px dashed #ad580c; vertical-align: middle; margin-right: .5em; }
+.pending-tree-members div { display: flex; gap: .5rem; flex-wrap: wrap; margin-block: .5rem; }
+.pending-tree-members button { max-width: 100%; overflow-wrap: anywhere; padding: .5rem .75rem; }

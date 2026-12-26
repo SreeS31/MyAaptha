@@ -1,7 +1,14 @@
 import {test,expect,type Page} from '@playwright/test';
-async function mount(page:Page,url='/relationship-tree'){
+async function mount(page:Page,url='/relationship-tree',withPending=false){
  const person=(id:number,name:string)=>({id,displayName:name,accountStatus:'MANAGED',identityType:'MANAGED'}),row=(id:number,type:string,anchor?:number,co?:number)=>({id,type,relativeToUserId:anchor,coParentUserId:co,person:person(id,id===7?'New aunt':`Person ${id}`),visibilityScope:'RELATIVES'});
  const rows=[row(2,'Father'),row(3,'Father',2),row(4,'Father',3),row(5,'Wife',4),row(6,'Wife',4),row(7,'Daughter',4,5),row(8,'Wife'),row(9,'Mother',8),row(10,'Father',8)];
+ if(withPending){
+   for(let id=11;id<=22;id++){
+     const pending=row(id,'Daughter',4,5);
+     Object.assign(pending.person,{accountStatus:'INVITED',identityType:'ACCOUNT'});
+     rows.push(pending);
+   }
+ }
  let motherTongue:string|null=null;
  await page.addInitScript(()=>localStorage.setItem('myaaptha.web-session.metadata',JSON.stringify({expiresIn:3600,receivedAtEpochMs:Date.now(),expiresAtEpochMs:Date.now()+3600000})));
  await page.route('**/api/**',async route=>{const path=new URL(route.request().url()).pathname;let data:unknown=[];
@@ -121,4 +128,17 @@ test('AI tree review requires consent and sends only temporary IDs and links',as
  await expect(results.getByRole('button',{name:'Person 2',exact:true})).toBeVisible();
  await expect(run).toBeDisabled();
  expect(requests).toBe(1);
+});
+
+test('owner finds a pending account beyond the first ten in a collapsed branch',async({page})=>{
+ const graph=await mount(page,'/relationship-tree',true);
+ await graph.getByRole('button',{name:'Focus my family',exact:true}).click();
+ const pending=graph.locator('.pending-tree-members');
+ await pending.locator('summary').click();
+ await expect(pending.locator('summary')).toHaveText('Not joined yet (12)');
+ const target=pending.getByRole('button',{name:'Person 22',exact:true});
+ await expect(target).toHaveCount(0);
+ await pending.getByRole('searchbox').fill('person 22');
+ await target.click();
+ await expect(graph.locator('[data-family-person="22"] [data-invite-pending="true"]')).toBeVisible();
 });
