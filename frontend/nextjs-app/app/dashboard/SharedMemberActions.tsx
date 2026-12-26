@@ -4,9 +4,9 @@ import {useState} from 'react';
 import {authenticatedRequest,fetchMyCircles,type NetworkCircle} from '../lib/api';
 
 type Dates={birth:string|null;anniversary:string|null;remembrance:string|null};
-type Props={owner:number;person:number;relationship?:number;viewer:number;name:string};
+type Props={onDatesSaved:()=>void;owner:number;person:number;relationship?:number;viewer:number;name:string};
 
-export default function SharedMemberActions({owner,person,relationship,viewer,name}:Props){
+export default function SharedMemberActions({onDatesSaved,owner,person,relationship,viewer,name}:Props){
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[error,setError]=useState('');
  const [dates,setDates]=useState<Dates>(),[circles,setCircles]=useState<NetworkCircle[]>();
  const [circle,setCircle]=useState('');
@@ -34,7 +34,7 @@ export default function SharedMemberActions({owner,person,relationship,viewer,na
    const fields=new FormData(e.currentTarget);
    void perform(async()=>{
     await authenticatedRequest(path,{method:'PUT',body:JSON.stringify({previous:dates,dates:Object.fromEntries(fields)})});
-    setNotice('Tree dates saved. Reopen Calendar to see updates.');setDates(undefined);
+    onDatesSaved();setNotice('Tree dates saved. Reopen Calendar to see updates.');setDates(undefined);
    });
   }}>
    <strong>{name}</strong>

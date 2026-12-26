@@ -18,7 +18,7 @@ class SharedFamilyLayout {
       people[normalize(p['id'] as int)] = p;
       records[normalize(p['id'] as int)] = n;
     }
-    final rows = nodes
+    rows = nodes
         .where((n) => n['anchorVisible'] == true && n['anchorId'] != null)
         .map((n) => Relationship.fromJson({
               'id': n['relationshipId'],
@@ -146,6 +146,7 @@ class SharedFamilyLayout {
       }
     }
   }
+  late final List<Relationship> rows;
   late final FamilyStructure family;
   final people = <int, Map<String, dynamic>>{},
       records = <int, Map<String, dynamic>>{};

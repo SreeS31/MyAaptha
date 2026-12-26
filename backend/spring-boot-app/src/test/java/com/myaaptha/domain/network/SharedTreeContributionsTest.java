@@ -102,4 +102,19 @@ class SharedTreeContributionsTest {
   var projected=json.readTree(tree(wife,owner)).path("parentOptions").path(father.getId().toString());
   assertThat(projected.size()).isEqualTo(1);assertThat(projected.get(0).asLong()).isEqualTo(mother.getId());
  }
+
+ @Test void sharedSearchIncludesOnlyVisibleMemberDatesAndNoOwnerContactRecords()throws Exception{
+  var owner=user();var member=user();var hidden=user();var outsider=user();
+  var visible=row(owner,member,"Wife","PUBLIC",null);
+  visible.setRelatedBirthDate("1992-03-04");relationships.saveAndFlush(visible);
+  var secret=row(owner,hidden,"Brother","PRIVATE",null);
+  secret.setRelatedBirthDate("1980-12-31");relationships.saveAndFlush(secret);
+  var path="/api/network/shared-trees/"+owner.getId()+"/search-metadata";
+  var data=mvc.perform(get(path).header("Authorization","Bearer "+token(member)))
+    .andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-store"))
+    .andReturn().getResponse().getContentAsString();
+  assertThat(data).contains("1992-03-04").doesNotContain("1980-12-31","Private notes","private@example.test","+15555551001");
+  assertThat(json.readTree(data).size()).isEqualTo(1);
+  mvc.perform(get(path).header("Authorization","Bearer "+token(outsider))).andExpect(status().isForbidden());
+ }
 }

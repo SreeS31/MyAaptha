@@ -4,6 +4,7 @@ import com.myaaptha.domain.network.dto.AddPersonRequest;
 import com.myaaptha.domain.relationship.RelationshipRepository;
 import com.myaaptha.domain.user.UserRepository;
 import com.myaaptha.domain.privacy.UserBlockRepository;
+import com.myaaptha.domain.person.FamilySearchMetadata;
 import jakarta.validation.Valid;
 import java.security.Principal;
 import java.util.*;
@@ -19,7 +20,8 @@ public class SharedTreeContributions {
   private final SharedRelationshipTrees trees;private final NetworkService network;
   private final UserRepository users;private final RelationshipRepository relationships;
   private final UserBlockRepository blocks;private final JdbcTemplate jdbc;
-  public SharedTreeContributions(SharedRelationshipTrees trees,NetworkService network,UserRepository users,RelationshipRepository relationships,UserBlockRepository blocks,JdbcTemplate jdbc){this.trees=trees;this.network=network;this.users=users;this.relationships=relationships;this.blocks=blocks;this.jdbc=jdbc;}
+  private final FamilySearchMetadata search;
+  public SharedTreeContributions(SharedRelationshipTrees trees,NetworkService network,UserRepository users,RelationshipRepository relationships,UserBlockRepository blocks,JdbcTemplate jdbc,FamilySearchMetadata search){this.search=search;this.trees=trees;this.network=network;this.users=users;this.relationships=relationships;this.blocks=blocks;this.jdbc=jdbc;}
 
   @org.springframework.beans.factory.annotation.Autowired
   private com.myaaptha.platform.security.EncryptedTextConverter encryption;
@@ -56,6 +58,34 @@ public class SharedTreeContributions {
     var row=lock?relationships.findLockedByIdAndOwnerUserId(relationshipId,ownerId):relationships.findById(relationshipId);
     return row.filter(r->ownerId.equals(r.getOwnerUserId())&&Objects.equals(r.getRelatedUserId(),node.person().id()))
       .orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Person unavailable"));
+  }
+
+  // Intersect the viewer's own searchable fields with the authorized tree.
+  // Only dates already editable by this member come from the tree owner.
+  @GetMapping("/{ownerId}/search-metadata")
+  @Transactional(readOnly=true)
+  public ResponseEntity<List<FamilySearchMetadata.Detail>> searchMetadata(
+      Principal principal, @PathVariable Long ownerId) {
+    var tree = memberTree(principal, ownerId);
+    var personal = new HashMap<Long, FamilySearchMetadata.Detail>();
+    for (var item : Objects.requireNonNull(search.get(principal).getBody())) {
+      personal.put(item.id(), item);
+    }
+    var visible = new HashMap<Long, Long>();
+    for (var node : tree.nodes()) visible.put(node.relationshipId(), node.person().id());
+    var result = new ArrayList<FamilySearchMetadata.Detail>();
+    if (personal.containsKey(ownerId)) result.add(personal.get(ownerId));
+    var ids = new ArrayList<>(visible.keySet());
+    for (int start = 0; start < ids.size(); start += 500) {
+      for (var row : relationships.findAllById(ids.subList(start, Math.min(start+500, ids.size())))) {
+        var id = row.getRelatedUserId();
+        if (!ownerId.equals(row.getOwnerUserId()) || !Objects.equals(visible.get(row.getId()), id)) continue;
+        var own = personal.get(id);
+        result.add(new FamilySearchMetadata.Detail(id, own == null ? null : own.occupation(),
+            own == null ? null : own.location(), row.getRelatedBirthDate()));
+      }
+    }
+    return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(result);
   }
 
   private Dates dates(com.myaaptha.domain.relationship.model.RelationshipEntity row){

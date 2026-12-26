@@ -1,7 +1,8 @@
 'use client';
 import {useEffect,useId,useLayoutEffect,useMemo,useRef,useState,type CSSProperties,type ReactNode} from 'react';
 import {familyTopology,familyVisible,layoutSharedFamily as layoutFamily,type FamilyPerson} from '../lib/shared-family-layout';
-import type {NetworkRelationship} from '../lib/api';
+import './family-birth-date-review.css';
+import {authenticatedRequest,type NetworkRelationship} from '../lib/api';
 import './family-diagram.css';
 import MotherTongueSelect from '../components/MotherTongueSelect';
 import {localizedFamilyLabels,useFamilyLabelLanguage} from '../lib/localized-family-labels';
@@ -10,7 +11,7 @@ import {useFamilyZoom} from './useFamilyZoom';
 import {PendingTreeMembers} from './PendingTreeMembers';
 import {FamilySearch,useFamilySearch} from './FamilySearch';
 import type {FamilySearchDetail} from '../lib/family-search';
-export default function SharedFamilyDiagram({nodes,people,relationships,root,selfUserId,view,expandAllToken,revealRequest,renderPerson}:{nodes:import('../lib/shared-trees').SharedNode[];people:FamilyPerson[];relationships:NetworkRelationship[];root:number;selfUserId?:number;view:string;expandAllToken:number;revealRequest?:{personId:number;token:number};renderPerson:(person:FamilyPerson)=>ReactNode}){
+export default function SharedFamilyDiagram({member,revision,nodes,people,relationships,root,selfUserId,view,expandAllToken,revealRequest,renderPerson}:{member:boolean;revision:number;nodes:import('../lib/shared-trees').SharedNode[];people:FamilyPerson[];relationships:NetworkRelationship[];root:number;selfUserId?:number;view:string;expandAllToken:number;revealRequest?:{personId:number;token:number};renderPerson:(person:FamilyPerson)=>ReactNode}){
  const topology=useMemo(()=>familyTopology(people,relationships,root,selfUserId),[people,relationships,root,selfUserId]);
  const recent=useMemo(()=>relationships.slice().sort((a,b)=>b.id-a.id).slice(0,10).map(row=>row.person.id),[relationships]);
  const [showRecent,setShowRecent]=useState(true);
@@ -19,6 +20,31 @@ export default function SharedFamilyDiagram({nodes,people,relationships,root,sel
  const english=useMemo(()=>familyPerspective(topology,people,reference),[topology,people,reference]);
  const {language,saveLanguage,saving,error:languageError}=useFamilyLabelLanguage();
  const [details,setDetails]=useState<Map<number,FamilySearchDetail>>(new Map());
+ const [retry,setRetry]=useState(0);
+ const [failed,setFailed]=useState(false);
+ const [review,setReview]=useState(false);
+ useEffect(()=>{
+  let active=true;
+  setFailed(false);
+  setDetails(new Map());
+  if(!member)return;
+  const timer=window.setTimeout(()=>void authenticatedRequest<FamilySearchDetail[]>('/api/network/shared-trees/'+root+'/search-metadata')
+   .then(rows=>{
+    if(!active)return;
+    if(!Array.isArray(rows))throw new Error();
+    const allowed=new Set(people.map(person=>person.id));
+    setDetails(new Map(rows.filter(row=>allowed.has(row.id)).map(row=>[row.id,row])));
+   }).catch(()=>{if(active)setFailed(true);}),0);
+  return ()=>{active=false;window.clearTimeout(timer);};
+ },[root,member,people,revision,retry]);
+ const missing=useMemo(()=>{
+  const ids=new Set<number>();
+  for(const node of nodes){
+   const detail=details.get(node.person.id);
+   if(detail&&detail.dateOfBirth===null)ids.add(node.person.id);
+  }
+  return ids;
+ },[details,nodes]);
  const perspective=useMemo(()=>localizedFamilyLabels(language,topology,people,reference,english,details),[language,topology,people,reference,english,details]);
  const search=useFamilySearch(people,english,details,perspective);
  const [expanded,setExpanded]=useState<Set<number>>(new Set()),[showAll,setShowAll]=useState(true),[zoom,setZoom]=useState(1),[focus,setFocus]=useState(root),[fitRequest,setFitRequest]=useState(0);
@@ -49,6 +75,15 @@ export default function SharedFamilyDiagram({nodes,people,relationships,root,sel
  }
  return <div className={`family-tree family-diagram family-view-${view}`} style={{'--family-node-height':`${layout.nodeHeight}px`} as CSSProperties}>
   <PendingTreeMembers members={nodes.map(row=>({id:row.person.id,displayName:row.person.displayName,identityType:row.person.identityType,accountStatus:row.person.accountStatus,relation:row.relationship}))} reveal={reveal}/>
+  {failed&&<p role="alert">Additional search fields could not load. You can still search by name or relationship. <button type="button" onClick={()=>setRetry(n=>n+1)}>Retry search details</button></p>}
+  {member&&details.size>0&&<div className="family-diagram-tools">
+   <button type="button" aria-pressed={review} onClick={()=>setReview(value=>!value)}>Review missing birth dates</button>
+   {review&&<span role="status">{missing.size} missing in this tree. A dotted outline marks each one.</span>}
+   {review&&missing.size>0&&<button type="button" onClick={()=>{
+    const ids=[...missing];
+    reveal(ids[(ids.indexOf(focus)+1)%ids.length]);
+   }}>Next missing birth date</button>}
+  </div>}
   <FamilySearch search={search} reveal={reveal}/>
   <div className="family-diagram-tools"><button type="button" onClick={()=>{fitAll.current=true;setExpanded(new Set(topology.known));setShowAll(true);setFocus(root);setFitRequest(n=>n+1);}}>Fit family</button><button type="button" onClick={()=>{setZoom(1);setFocus(reference);}}>100%</button><button type="button" aria-label="Zoom out" onClick={()=>zoomAt(zoomValue.current/1.2)}>&minus;</button><button type="button" aria-label="Zoom in" onClick={()=>zoomAt(zoomValue.current*1.2)}>+</button><label>Zoom<input type="range" min="0.001" max="2.5" step="0.001" value={zoom} onChange={event=>zoomAt(Number(event.target.value))}/><output>{Math.round(zoom*100)}%</output></label><button type="button" onClick={()=>{setShowRecent(false);setShowAll(false);setExpanded(new Set([root,...Array.from(topology.parents.get(root)||[])]));setFocus(root);setFitRequest(n=>n+1);}}>Focus tree owner</button><button type="button" onClick={()=>{setShowRecent(false);setShowAll(false);setExpanded(new Set());setFocus(root);}}>Collapse all</button><span role="status">{visible.size} of {people.length} people</span></div>
   <div className="family-perspective-toolbar" role="group" aria-label="Relationship perspective"><MotherTongueSelect value={language} onChange={saveLanguage} disabled={saving}/>{languageError&&<span role="status">{languageError}</span>}<span>Relationships from <strong>{people.find(p=>p.id===reference)?.name||'You'}</strong></span>{reference!==root&&<><button type="button" onClick={()=>setReference(root)}>Owner view</button><span className="family-self-perspective">Tree owner&apos;s relationship to {people.find(p=>p.id===reference)?.name}: <strong>{perspective.get(root)}</strong></span></>}</div>
@@ -69,7 +104,7 @@ export default function SharedFamilyDiagram({nodes,people,relationships,root,sel
     {topology.ancestry.filter(e=>visible.has(e.source)&&visible.has(e.target)).map((edge,i)=>{const a=centers([edge.source])[0],b=layout.positions.get(edge.target)!;return <g key={`ancestor-${i}`} className="graph-edge family-inferred-parent-link"><path d={`M ${a.x} ${a.y} V ${b.y-38} H ${b.x+layout.nodeWidth/2} V ${b.y-12}`} markerEnd={`url(#${marker})`}/><title>{edge.label}: intermediate parent not recorded</title></g>;})}
     {[...topology.other.map(edge=>({...edge,label:'Connection'})),...topology.siblings.filter(edge=>!topology.parents.has(edge.person)).map(edge=>({source:edge.anchor,target:edge.person,label:'Sibling: parents not recorded'}))].filter(edge=>visible.has(edge.source)&&visible.has(edge.target)).map((edge,i)=>{const a=layout.positions.get(edge.source)!,b=layout.positions.get(edge.target)!,ax=a.x+layout.nodeWidth/2,bx=b.x+layout.nodeWidth/2,lane=Math.min(a.y,b.y)-20;return <g key={`association-${i}`} className="graph-edge family-inferred-parent-link"><title>{edge.label}</title><path d={`M ${ax} ${a.y} V ${lane} H ${bx} V ${b.y}`}/></g>;})}
     </svg>
-    {people.filter(person=>visible.has(person.id)).map(person=>{const point=layout.positions.get(person.id);if(!point)return null;const count=topology.children.get(person.id)?.size||0,gender=(person.gender||'').toLowerCase(),color=gender==='male'?'family-gender-male':gender==='female'?'family-gender-female':'family-gender-other';return <div key={person.id} className="family-graph-node" data-generation={layout.levels.get(layout.find(person.id))} data-search-match={search.ids.has(person.id)?"true":undefined} data-search-selected={search.selected===person.id&&search.ids.has(person.id)?"true":undefined} data-family-person={person.id} data-family-reference={reference===person.id?"true":undefined} onClickCapture={event=>{const target=event.target as HTMLElement;if(target.closest('.person-avatar-link')){event.preventDefault();selectReference(person.id);}else if(!target.closest('button,a,input,select,textarea,summary'))selectReference(person.id);}} onKeyDownCapture={event=>{if((event.key==='Enter'||event.key===' ')&&!(event.target as HTMLElement).closest('button,a,input,select,textarea,summary'))selectReference(person.id);}} data-family-self={person.self?'true':undefined} style={{left:point.x,top:point.y,width:layout.nodeWidth}}>{count?<button type="button" className={`family-branch-marker filled ${color}`} aria-label={`${expanded.has(person.id)?'Collapse':'Expand'} children of ${person.name}`} aria-expanded={expanded.has(person.id)} title={`${count} children`} onClick={()=>{setShowRecent(false);setShowAll(false);setExpanded(previous=>{const next=new Set(previous);if(next.has(person.id))next.delete(person.id);else next.add(person.id);return next;});setFocus(person.id);}}>{expanded.has(person.id)?'−':'+'}</button>:<span className={`family-branch-marker ${color}`} role="img" aria-label={`${person.name}: end of available branch`}/>}<div className="family-person-card">{renderPerson({...person,perspectiveLabel:perspective.get(person.id)})}</div></div>;})}
+    {people.filter(person=>visible.has(person.id)).map(person=>{const point=layout.positions.get(person.id);if(!point)return null;const count=topology.children.get(person.id)?.size||0,gender=(person.gender||'').toLowerCase(),color=gender==='male'?'family-gender-male':gender==='female'?'family-gender-female':'family-gender-other';return <div key={person.id} className="family-graph-node" data-generation={layout.levels.get(layout.find(person.id))} data-search-match={search.ids.has(person.id)?"true":undefined} data-search-selected={search.selected===person.id&&search.ids.has(person.id)?"true":undefined} data-family-person={person.id} data-family-reference={reference===person.id?"true":undefined} onClickCapture={event=>{const target=event.target as HTMLElement;if(target.closest('.person-avatar-link')){event.preventDefault();selectReference(person.id);}else if(!target.closest('button,a,input,select,textarea,summary'))selectReference(person.id);}} onKeyDownCapture={event=>{if((event.key==='Enter'||event.key===' ')&&!(event.target as HTMLElement).closest('button,a,input,select,textarea,summary'))selectReference(person.id);}} data-family-self={person.self?'true':undefined} style={{left:point.x,top:point.y,width:layout.nodeWidth}}>{count?<button type="button" className={`family-branch-marker filled ${color}`} aria-label={`${expanded.has(person.id)?'Collapse':'Expand'} children of ${person.name}`} aria-expanded={expanded.has(person.id)} title={`${count} children`} onClick={()=>{setShowRecent(false);setShowAll(false);setExpanded(previous=>{const next=new Set(previous);if(next.has(person.id))next.delete(person.id);else next.add(person.id);return next;});setFocus(person.id);}}>{expanded.has(person.id)?'−':'+'}</button>:<span className={`family-branch-marker ${color}`} role="img" aria-label={`${person.name}: end of available branch`}/>}<div className="family-person-card">{review&&missing.has(person.id)&&<span className="family-missing-birth-date" role="img" aria-label={person.name+': birth date not recorded'} title="Birth date not recorded"/>}{renderPerson({...person,perspectiveLabel:perspective.get(person.id)})}</div></div>;})}
    </div></div>
   </div>
  </div>;

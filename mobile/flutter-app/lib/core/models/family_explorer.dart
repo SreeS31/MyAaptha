@@ -77,7 +77,7 @@ bool familySearchMatches(
           today: today);
   final fields = <String, String>{
     'name': row.person.displayName,
-    'surname': row.person.surname ?? '',
+    'surname': row.person.surname ?? row.person.displayName,
     'location': '${row.person.location ?? ''} ${detail?['location'] ?? ''}',
     'profession': detail?['occupation'] as String? ?? '',
     'gender': gender,

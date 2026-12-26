@@ -1,3 +1,6 @@
+import '../../../core/models/family_explorer.dart';
+import '../../../core/models/family_perspective.dart';
+import '../../../core/models/network_models.dart';
 import 'pending_tree_members.dart';
 import 'dart:math' as math;
 import '../../../core/models/mother_tongues.dart';
@@ -229,6 +232,51 @@ class _SharedGraphState extends State<SharedFamilyGraph> {
   final transform = TransformationController();
   bool compact = false, initialized = false;
   Size viewport = Size.zero;
+  String query = '';
+  bool failed = false, review = false;
+  int request = 0;
+  int? selectedMatch;
+  Map<int, Map<String, dynamic>> details = {};
+
+  @override
+  void initState() {
+    super.initState();
+    loadDetails();
+  }
+
+  @override
+  void didUpdateWidget(SharedFamilyGraph oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.tree != widget.tree || oldWidget.api != widget.api) {
+      initialized = false;
+      review = false;
+      loadDetails();
+    }
+  }
+
+  Future<void> loadDetails() async {
+    final token = ++request;
+    details = {};
+    failed = false;
+    final api = widget.api;
+    if (api == null || widget.tree['canAddRelationships'] != true) return;
+    final owner = widget.tree['owner']['id'] as int;
+    try {
+      final rows = await api.sharedSearchMetadata(owner);
+      if (mounted && request == token) {
+        setState(() => details = {
+          for (final row in rows) row['id'] == owner ? -1 : row['id'] as int: row,
+        });
+      }
+    } catch (_) {
+      if (mounted && request == token) setState(() => failed = true);
+    }
+  }
+
+  void refreshDetails() {
+    if (mounted) setState(() { loadDetails(); });
+  }
+
   @override
   void dispose() {
     transform.dispose();
@@ -253,7 +301,36 @@ class _SharedGraphState extends State<SharedFamilyGraph> {
   Widget build(BuildContext context) {
     final layout = SharedFamilyLayout(widget.tree, compact: compact);
     final recorded = layout.records.map((id, row) => MapEntry(id, row['relationship'] as String? ?? ''));
-    final labels = localizeFamilyLabels(widget.labelLanguage, recorded, const {});
+    final gender = layout.people[-1]?['gender'] as String?;
+    final english = {...recorded, ...familyPerspective(layout.rows,
+        selfId: widget.tree['owner']['id'], selfGender: gender)};
+    final labels = localizeFamilyLabels(widget.labelLanguage, english,
+        indianFamilyLabels(layout.family, layout.rows, -1, english, details, selfGender: gender));
+    labels[-1] = 'Tree owner';
+    final missing = <int>[
+      for (final id in layout.records.keys)
+        if (details[id]?.containsKey('dateOfBirth') == true && details[id]?['dateOfBirth'] == null) id,
+    ];
+    final matches = <int>[
+      if (query.isNotEmpty)
+        for (final entry in layout.people.entries)
+          if (familySearchMatches(Relationship(id: entry.key, type: recorded[entry.key] ?? 'Tree owner',
+              person: Person.fromJson(entry.value), visibilityScope: 'PRIVATE'),
+              query, details[entry.key], label: '${recorded[entry.key] ?? ''} ${labels[entry.key] ?? ''}'))
+            entry.key,
+    ];
+    final matchIds = matches.toSet(), missingIds = missing.toSet();
+    void reveal(int id) {
+      final point = layout.positions[id];
+      if (point == null) return;
+      setState(() {
+        selectedMatch = id;
+        transform.value = Matrix4.identity()
+          ..translateByDouble(viewport.width / 2 - point.dx - layout.nodeWidth / 2,
+              viewport.height / 2 - point.dy - layout.nodeHeight / 2, 0, 1);
+      });
+    }
+    void next(List<int> ids) => reveal(ids[(ids.indexOf(selectedMatch ?? -2) + 1) % ids.length]);
     void fit() {
       final scale = math
           .min(
@@ -270,6 +347,20 @@ class _SharedGraphState extends State<SharedFamilyGraph> {
     }
 
     return Column(children: [
+      TextField(
+        decoration: const InputDecoration(labelText: 'Search this tree', prefixIcon: Icon(Icons.search)),
+        onChanged: (value) => setState(() { query = value.trim(); selectedMatch = null; }),
+      ),
+      if (failed) TextButton(onPressed: refreshDetails, child: const Text('Retry loading search details')),
+      if (query.isNotEmpty) TextButton(
+        onPressed: matches.isEmpty ? null : () => next(matches),
+        child: Text(matches.isEmpty ? 'No matches' : '${matches.length} matches - Next match'),
+      ),
+      if (details.isNotEmpty) Wrap(children: [
+        FilterChip(label: Text('Missing birth dates (${missing.length})'), selected: review,
+            onSelected: (v) => setState(() => review = v)),
+        if (review && missing.isNotEmpty) TextButton(onPressed: () => next(missing), child: const Text('Next missing birth date')),
+      ]),
       Wrap(
           spacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
@@ -291,15 +382,7 @@ class _SharedGraphState extends State<SharedFamilyGraph> {
                   if (isPendingMember(entry.value['accountStatus'], entry.value['identityType']))
                     (id: entry.key, name: entry.value['displayName'] as String, relation: recorded[entry.key] ?? ''),
               ],
-              reveal: (id) {
-                final point = layout.positions[id];
-                if (point == null) return;
-                setState(() {
-                  transform.value = Matrix4.identity()
-                    ..translateByDouble(viewport.width / 2 - point.dx - layout.nodeWidth / 2,
-                        viewport.height / 2 - point.dy - layout.nodeHeight / 2, 0, 1);
-                });
-              },
+              reveal: reveal,
             ),
             TextButton(onPressed: fit, child: const Text('Fit family')),
             TextButton(onPressed: () => zoom(1), child: const Text('100%')),
@@ -344,6 +427,7 @@ class _SharedGraphState extends State<SharedFamilyGraph> {
                             width: layout.nodeWidth,
                             height: layout.nodeHeight,
                             child: Card(
+                                color: matchIds.contains(entry.key) ? const Color(0xffffe89b) : null,
                                 shape: RoundedRectangleBorder(
                                     side: BorderSide(
                                         color: entry.value['gender'] == 'MALE'
@@ -394,13 +478,13 @@ class _SharedGraphState extends State<SharedFamilyGraph> {
                                                       const Text(
                                                           'Contact details are private.'),
                                                       if (widget.api != null && widget.onMemory != null)
-                                                        SharedNodeActions(api:widget.api!,owner:widget.tree['owner']['id'],person:entry.key,
+                                                        SharedNodeActions(onDatesSaved:refreshDetails,api:widget.api!,owner:widget.tree['owner']['id'],person:entry.value['id'] as int,
                                                           viewer:widget.viewerId!,relationship:layout.records[entry.key]?['relationshipId']),
                                                       if (widget.onMemory != null)
                                                         OutlinedButton(
                                                           onPressed: () {
                                                             Navigator.pop(c);
-                                                            widget.onMemory!(entry.key, entry.value['displayName']);
+                                                            widget.onMemory!(entry.value['id'] as int, entry.value['displayName']);
                                                           },
                                                           child: const Text('+ Memory'),
                                                         ),
@@ -459,7 +543,8 @@ class _SharedGraphState extends State<SharedFamilyGraph> {
                                                   .labelSmall,
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis),
-                                          Icon(Icons.person,
+                                          Icon(review && missingIds.contains(entry.key) ? Icons.help_outline : Icons.person,
+                                              semanticLabel: review && missingIds.contains(entry.key) ? 'Birth date not recorded' : null,
                                               color: entry.value['gender'] ==
                                                       'MALE'
                                                   ? Colors.blue

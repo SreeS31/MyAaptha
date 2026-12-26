@@ -10,7 +10,9 @@ class SharedNodeActions extends StatefulWidget {
       required this.owner,
       required this.person,
       required this.viewer,
+      this.onDatesSaved,
       this.relationship});
+  final VoidCallback? onDatesSaved;
   final MyAapthaApi api;
   final int owner, person, viewer;
   final int? relationship;
@@ -127,6 +129,7 @@ class _SharedNodeActionsState extends State<SharedNodeActions> {
                             widget.relationship!,
                             previous!,
                             dates.map((k, v) => MapEntry(k, v.text)));
+                        widget.onDatesSaved?.call();
                         message = 'Tree dates saved.';
                         previous = null;
                       }),

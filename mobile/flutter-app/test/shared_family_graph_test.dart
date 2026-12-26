@@ -1,14 +1,31 @@
 import 'package:flutter/material.dart';
+import 'package:myaaptha_mobile/core/network/myaaptha_api.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:myaaptha_mobile/features/shell/presentation/shared_relationship_trees_screen.dart';
+
+class _SearchApi implements MyAapthaApi {
+  int reads = 0;
+  @override
+  Future<List<Map<String, dynamic>>> sharedSearchMetadata(int owner) async {
+    if (++reads == 1) throw Exception('Temporary failure');
+    return [{'id': 88, 'occupation': 'Engineer', 'location': 'Hyderabad', 'dateOfBirth': null}];
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 void main() {
   testWidgets('pending member selection centers the shared tree on that person',
       (tester) async {
+    final api = _SearchApi();
+    int? memoryId;
     await tester.pumpWidget(MaterialApp(
         home: Scaffold(
-            body: ListView(children: const [
-      SharedFamilyGraph(tree: {
+            body: ListView(children: [
+      SharedFamilyGraph(api: api, viewerId: 88,
+          onMemory: (id, name) => memoryId = id, tree: const {
+        'canAddRelationships': true,
         'owner': {'id': 5, 'displayName': 'Owner', 'accountStatus': 'ACTIVE'},
         'nodes': [
           {
@@ -29,6 +46,21 @@ void main() {
       })
     ]))));
     await tester.pumpAndSettle();
+    expect(find.text('Tree owner'), findsOneWidget);
+    await tester.tap(find.text('Owner'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('+ Memory'));
+    await tester.tap(find.text('+ Memory'));
+    await tester.pumpAndSettle();
+    expect(memoryId, 5);
+    await tester.tap(find.text('Retry loading search details'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'profession:engineer location:hyderabad');
+    await tester.pumpAndSettle();
+    expect(find.text('1 matches - Next match'), findsOneWidget);
+    await tester.tap(find.text('Missing birth dates (1)'));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.help_outline), findsOneWidget);
     await tester.tap(find.text('Not joined yet (1)'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ListTile, 'Alex'));
