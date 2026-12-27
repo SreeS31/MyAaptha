@@ -18,7 +18,9 @@ class TreeInvitationsTest {
     var relationships=mock(RelationshipRepository.class);
     var email=mock(InvitationEmailSender.class);
     var sms=mock(Msg91Otp.class);
-    var service=new TreeInvitations(users,relationships,email,sms,mock(EphemeralState.class),100);
+    var circles=mock(com.myaaptha.domain.circle.CircleRepository.class);
+    var blocks=mock(com.myaaptha.domain.privacy.UserBlockRepository.class);
+    var service=new TreeInvitations(users,relationships,email,sms,mock(EphemeralState.class),circles,blocks,100);
     var n=new NotificationEntity();
     n.setUserId(2L);n.setEntityId(3L);n.setType("INVITATION");n.setEntityType("RELATIONSHIP");n.setActionUrl("/auth");
     assertTrue(TreeInvitations.matches(n));
@@ -50,5 +52,18 @@ class TreeInvitationsTest {
     when(relationships.findById(3L)).thenReturn(Optional.empty());
     assertNotNull(service.send(n,d));
     verify(sms).invite(person.getPhoneNumber());
+    n.setEntityType("CIRCLE");
+    assertTrue(TreeInvitations.matches(n));
+    assertEquals("Circle membership removed",service.send(n,d));
+    when(circles.invitationOwner(3L,2L)).thenReturn(Optional.of(4L));
+    assertNull(service.send(n,d));
+    d.setChannel("EMAIL");d.setDestination(person.getEmail());
+    assertNull(service.send(n,d));
+    when(blocks.blockedEitherWay(4L,2L)).thenReturn(true);
+    assertNotNull(service.send(n,d));
+    verify(email,times(2)).sendTreeInvitation(eq(person.getEmail()),any(),any(),anyString());
+    verify(sms,times(2)).invite(person.getPhoneNumber());
+    n.setActionUrl("/dashboard?circleId=3");
+    assertFalse(TreeInvitations.matches(n));
   }
 }

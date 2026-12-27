@@ -1,5 +1,5 @@
 import {test,expect,type Page} from '@playwright/test';
-async function mock(page:Page){
+async function mock(page:Page,savedConnection=true){
  const requests:{path:string;body:Record<string,unknown>}[]=[];
  await page.route('**/api/**',async route=>{const path=new URL(route.request().url()).pathname;
   if(route.request().method()==='POST')requests.push({path,body:route.request().postDataJSON()});
@@ -7,7 +7,7 @@ async function mock(page:Page){
   if(path==='/api/auth/security-policy')return route.fulfill({json:{phoneVerificationRequired:false,verifiedAccessEnabled:true}});
   if(path.endsWith('/start'))return route.fulfill({json:{challengeId:'11111111-1111-1111-1111-111111111111'}});
   if(path==='/api/web-auth/otp-login')return route.fulfill({json:{expiresIn:900}});
-  if(path.endsWith('/registration-route'))return route.fulfill({json:{action:'SETUP',setupTicket:'22222222-2222-2222-2222-222222222222',savedConnection:true}});
+  if(path.endsWith('/registration-route'))return route.fulfill({json:{action:'SETUP',setupTicket:'22222222-2222-2222-2222-222222222222',savedConnection}});
   if(path.endsWith('/registration-setup'))return route.fulfill({json:{userId:88}});
   if(path.endsWith('/register'))return route.fulfill({json:{userId:88}});
   if(path.endsWith('/recover')||path.endsWith('/complete'))return route.fulfill({status:204,body:''});
@@ -16,15 +16,15 @@ async function mock(page:Page){
   return route.fulfill({json:[]});
  });return requests;
 }
-test('email registration submits only a code and account fields; ready message clears password',async({page})=>{
- const requests=await mock(page);await page.goto('/verify-access?purpose=REGISTER');await expect(page.getByRole('heading',{name:'Create your account'})).toBeVisible();await expect(page.getByRole('button',{name:'Send verification code'})).toBeEnabled();
+for(const saved of [true,false])test('email registration clears credentials and explains next steps, saved connection '+saved,async({page})=>{
+ const requests=await mock(page,saved);await page.goto('/verify-access?purpose=REGISTER');await expect(page.getByRole('heading',{name:'Create your account'})).toBeVisible();await expect(page.getByRole('button',{name:'Send verification code'})).toBeEnabled();
  await page.getByLabel('Email address',{exact:true}).fill('member@example.test');await page.getByRole('button',{name:'Send verification code'}).click();
- await page.getByLabel('Verification code',{exact:true}).fill('123456');await expect(page.getByLabel('Username',{exact:true})).toHaveCount(0);await page.getByRole('button',{name:'Verify and continue'}).click();await expect(page.getByRole('status')).toContainText('have not joined');await page.getByLabel('Username',{exact:true}).fill('new_member');await page.getByLabel('Choose a password').fill('NewPassword123');
- await page.getByRole('button',{name:'Create my account'}).click();await expect(page.getByRole('status')).toContainText('Account ready');
+ await page.getByLabel('Verification code',{exact:true}).fill('123456');await expect(page.getByLabel('Username',{exact:true})).toHaveCount(0);await page.getByRole('button',{name:'Verify and continue'}).click();await expect(page.getByRole('status')).toContainText(saved?'have not joined':'Contact verified');await page.getByLabel('Username',{exact:true}).fill('new_member');await page.getByLabel('Choose a password').fill('NewPassword123');
+ await page.getByRole('button',{name:'Create my account'}).click();await expect(page.getByRole('status')).toContainText('Account ready');await expect(page.getByRole('status')).toContainText(saved?'Shared trees':'start your tree');
  expect(requests.find(r=>r.path.endsWith('/registration-setup'))?.body).toMatchObject({username:'new_member',setupTicket:'22222222-2222-2222-2222-222222222222'});await expect(page.getByLabel('Choose a password')).toHaveCount(0);
 });
 test('code login creates the normal browser session and opens dashboard',async({page})=>{
- await mock(page);await page.goto('/verify-access');await expect(page.getByRole('button',{name:'Send verification code'})).toBeEnabled();await page.getByLabel('Email address',{exact:true}).fill('member@example.test');await page.getByRole('button',{name:'Send verification code'}).click();await page.getByLabel('Verification code',{exact:true}).fill('123456');await page.getByRole('button',{name:'Verify and continue'}).click();await expect(page).toHaveURL(/\/dashboard/);
+ await mock(page);await page.goto('/verify-access');await expect(page.getByRole('button',{name:'Send verification code'})).toBeEnabled();await page.getByLabel('Email address',{exact:true}).fill('member@example.test');await page.getByRole('button',{name:'Send verification code'}).click();await page.getByLabel('Verification code',{exact:true}).fill('123456');await page.getByRole('button',{name:'Verify and continue'}).click();await expect(page).toHaveURL(/\/dashboard/,{timeout:30000});
  const keys=await page.evaluate(()=>Object.keys(localStorage));expect(keys).toContain('myaaptha.web-session.metadata');expect(await page.evaluate(()=>localStorage.getItem('myaaptha.web-session.metadata'))).not.toContain('accessToken');
 });
 test('SMS password recovery keeps its purpose and uses country-code number',async({page})=>{

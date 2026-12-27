@@ -240,9 +240,7 @@ public class NetworkService {
     if("ACCOUNT".equals(identityType)){
       UserEntity owner=requireUser(actor);
       if(newInvitation){
-        notificationService.notify(new NotificationCommand(person.getId(),"INVITATION","Join MyAaptha",
-            "You have been invited to MyAaptha. Visit https://myaaptha.com/auth to join using this contact. If unexpected, ignore this invitation.",
-            "/auth","RELATIONSHIP",relationship.getId()));
+        inviteAccount(person.getId(),"RELATIONSHIP",relationship.getId());
       }else if("ACTIVE".equals(person.getAccountStatus())){
         notificationService.notify(new NotificationCommand(person.getId(),"RELATIONSHIP","New relationship",profileDisplayName(owner)+" added you as "+type,"/dashboard","RELATIONSHIP",relationship.getId()));
       }
@@ -383,12 +381,22 @@ public class NetworkService {
     addVerifiedMember(actor,administeredCircle(actor,circleId),userId);
   }
 
+  private void inviteAccount(Long personId,String entity,Long id) {
+    notificationService.notify(new NotificationCommand(personId,"INVITATION","Join MyAaptha",
+        "You have been invited to MyAaptha. Visit https://myaaptha.com/verify-access?purpose=REGISTER and verify this contact. If unexpected, ignore this invitation.",
+        "/auth",entity,id));
+  }
+
   private NetworkCircleDto addVerifiedMember(Long currentUserId,CircleEntity circle,Long userId) {
     if(circle.getMemberUserIds().contains(userId))return toCircle(circle,currentUserId);
     Long circleId=circle.getId();
     circle.getMemberUserIds().add(userId);
     circle=circleRepository.save(circle);
-    notificationService.notify(new NotificationCommand(userId,"INVITATION","Added to "+circle.getName(),profileDisplayName(requireUser(currentUserId))+" added you to this circle","/dashboard?circleId="+circleId,"CIRCLE",circleId));
+    var member=requireUser(userId);
+    if ("INVITED".equals(member.getAccountStatus()) && "ACCOUNT".equals(member.getIdentityType())) {
+      inviteAccount(userId,"CIRCLE",circleId);
+    } else if ("ACTIVE".equals(member.getAccountStatus()) && !"MANAGED".equals(member.getIdentityType()))
+      notificationService.notify(new NotificationCommand(userId,"INVITATION","Added to "+circle.getName(),profileDisplayName(requireUser(currentUserId))+" added you to this circle","/dashboard?circleId="+circleId,"CIRCLE",circleId));
     return toCircle(circle, currentUserId);
   }
 

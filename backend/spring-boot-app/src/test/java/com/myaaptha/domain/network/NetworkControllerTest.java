@@ -146,6 +146,18 @@ class NetworkControllerTest {
         .andExpect(jsonPath("$.person.username").doesNotExist())
         .andExpect(jsonPath("$.person.accountStatus").value("INVITED")).andReturn();
     long relationshipId = objectMapper.readTree(relationshipResult.getResponse().getContentAsString()).get("id").asLong();
+    long pendingId = objectMapper.readTree(relationshipResult.getResponse().getContentAsString()).at("/person/id").asLong();
+    var created = mockMvc.perform(post("/api/network/circles").header(auth(), "Bearer " + token)
+        .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Private group\",\"description\":\"Friends\"}"))
+        .andExpect(status().isOk()).andReturn();
+    long group = objectMapper.readTree(created.getResponse().getContentAsString()).get("id").asLong();
+    for (int i=0; i<2; i++) {
+      mockMvc.perform(post("/api/network/circles/"+group+"/members").header(auth(), "Bearer "+token)
+          .contentType(MediaType.APPLICATION_JSON).content("{\"userId\":"+pendingId+"}")).andExpect(status().isOk());
+    }
+    org.assertj.core.api.Assertions.assertThat(familyJdbc.queryForList(
+        "select concat(n.entity_type, ':', d.channel) from notifications n join notification_deliveries d on d.notification_id=n.id where n.user_id=? and n.type='INVITATION' and n.action_url='/auth'",
+        String.class,pendingId)).containsExactlyInAnyOrder("RELATIONSHIP:EMAIL","RELATIONSHIP:SMS","CIRCLE:EMAIL","CIRCLE:SMS");
 
     mockMvc.perform(put("/api/network/relationships/" + relationshipId).header(auth(), "Bearer " + token)
         .contentType(MediaType.APPLICATION_JSON)

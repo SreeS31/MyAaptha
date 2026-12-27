@@ -32,6 +32,7 @@ import { addMemberToMyCircle, addMyRelationship, addPersonToMyNetwork, ApiError,
 import { startDirectCall, fetchIncomingCalls, fetchDirectCall, acceptDirectCall, rejectDirectCall, endDirectCall } from '../lib/api';
 import type { BroadcastAudience, BroadcastAudienceType, CirclePost, CirclePostingPermission, DirectCall, DirectMessage, PresenceStatus, VisibilityScope } from '../lib/api';
 import CountryPhoneInput from '../components/CountryPhoneInput';
+import InvitationManager from './InvitationManager';
 import WebContactOrganizer from './WebContactOrganizer';
 import LifeTimeline from '../components/LifeTimeline';
 import NetworkInsights from '../components/NetworkInsights';
@@ -98,7 +99,7 @@ function PersonStatus({ person }: { person: NetworkPerson }) {
     return <span className={`status-tag ${person.managedCategory === 'MEMORIAL' ? 'status-memorial' : 'status-managed'}`}>{label}</span>;
   }
   const invited = person.accountStatus === 'INVITED';
-  return <span className={`status-tag ${invited ? 'status-not-verified' : 'status-verified'}`}>{invited ? 'Not joined yet' : 'Verified'}</span>;
+  return <span className={`status-tag ${invited ? 'status-not-verified' : 'status-verified'}`}>{invited ? 'Not joined yet' : person.accountStatus==='ACTIVE'?'Joined':'Unavailable'}</span>;
 }
 
 function genderClass(person: NetworkPerson, relationshipType = '') {
@@ -616,6 +617,7 @@ export default function UserNetworkDashboard({ username, treeOnly=false }: { use
   return <main className="container user-network-dashboard">
     {editingRelationship&&<RelationshipEditDialog relationship={editingRelationship} relationships={relationships} companies={employmentCompanies} onClose={()=>setEditingRelationship(null)} onSaved={async()=>{const id=editingRelationship?.person.id;await refresh();if(id)setFamilyRevealRequest({personId:id,token:Date.now()});}}/>}
     <PageHeading title={treeOnly?"Relationship tree":"Dashboard"} help="Find people you know, define relationships and organize them into circles."/>
+    {selfUserId!==undefined&&<InvitationManager key={selfUserId} viewer={selfUserId} circles={circles} relationships={relationships} refresh={refresh}/>}
     {!treeOnly&&<>
     <UpcomingOccasions/>
     <AppDownloadCard/>

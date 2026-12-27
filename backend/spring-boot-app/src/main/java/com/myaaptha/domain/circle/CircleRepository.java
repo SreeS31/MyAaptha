@@ -13,6 +13,9 @@ public interface CircleRepository extends JpaRepository<CircleEntity, Long> {
   @Query("select c from CircleEntity c where c.id=:id")
   java.util.Optional<CircleEntity> findForUpdate(@Param("id") Long id);
 
+  @Query("select c.ownerUserId from CircleEntity c where c.id=:circle and :person member of c.memberUserIds")
+  java.util.Optional<Long> invitationOwner(@Param("circle") Long circle, @Param("person") Long person);
+
   List<CircleEntity> findByOwnerUserId(Long ownerUserId);
 
   @Query(value = "SELECT c.* FROM circles c WHERE c.owner_user_id = :userId UNION SELECT c.* FROM circles c JOIN circle_members cm ON cm.circle_id = c.id "

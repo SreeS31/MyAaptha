@@ -1,0 +1,12 @@
+.invite-manager{margin-block:1rem;padding:.65rem 1rem;border:1px solid #b5d3d2;border-radius:1rem;background:#fff;color:#183541;overflow-wrap:anywhere}
+.invite-manager .invite-summary,.invite-manager li{display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap;width:100%}
+.invite-manager .invite-summary{color:#155e63;background:transparent;border:0;font-weight:700;text-align:left}
+.invite-manager .invite-tools{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin-top:.8rem}
+.invite-manager :is(button,input,select,a){font:inherit;max-width:100%;min-height:44px;padding:.55rem .8rem;border-radius:.6rem}
+.invite-manager :is(button,input,select){border:1px solid #789698;background:white;color:#164b52}
+.invite-manager button[aria-pressed=true]{background:#155e63;color:white}
+.invite-manager input{flex:1 1 16rem;min-width:0}
+.invite-manager ul{padding:0;margin:0}
+.invite-manager li{border-bottom:1px solid #d5e4e4;padding:.7rem 0}
+.invite-manager li span{font-weight:600}
+.invite-manager a{color:#155e63;text-decoration:underline}

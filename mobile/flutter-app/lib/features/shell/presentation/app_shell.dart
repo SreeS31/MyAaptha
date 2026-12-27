@@ -1,4 +1,5 @@
 import 'pending_tree_members.dart';
+import 'invitation_screen.dart';
 import 'iso_date_field.dart';
 import 'voice_assistant.dart';
 import 'package:myaaptha_mobile/core/models/date_display.dart';
@@ -2157,7 +2158,15 @@ class _NetworkHomeState extends State<NetworkHome> {
                       onSelectionChanged: (value) =>
                           setState(() {treeView = value.first;collectionView='network';})),
                 ]))),
-        SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.symmetric(horizontal:16),child:Wrap(spacing:8,children:[ActionChip(label:const Text('Shared trees'),avatar:const Icon(Icons.account_tree_outlined),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>SharedRelationshipTreesScreen(api:widget.api,onMessage:(person,owner)=>Navigator.push(context,MaterialPageRoute(builder:(_)=>DirectChatScreen(api:widget.api,person:Person.fromJson(person),sharedTreeOwnerId:owner))))))),for(final mode in ['network','suggestions','saved'])ChoiceChip(label:Text(mode=='network'?'Relationships':mode=='suggestions'?'Suggested trees':'My trees'),selected:collectionView==mode,onSelected:(_)=>setState(()=>collectionView=mode))]))),
+        SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.symmetric(horizontal:16),child:Wrap(spacing:8,children:[
+          ActionChip(label:const Text('Invitations'),avatar:const Icon(Icons.mark_email_read_outlined),
+            onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>InvitationScreen(
+              api:widget.api,
+              contacts:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>AddressBookScreen(api:widget.api))),
+              trees:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>SharedRelationshipTreesScreen(api:widget.api,
+                onMessage:(person,owner)=>Navigator.push(context,MaterialPageRoute(builder:(_)=>DirectChatScreen(api:widget.api,person:Person.fromJson(person),sharedTreeOwnerId:owner)))))),
+            )))),
+          ActionChip(label:const Text('Shared trees'),avatar:const Icon(Icons.account_tree_outlined),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>SharedRelationshipTreesScreen(api:widget.api,onMessage:(person,owner)=>Navigator.push(context,MaterialPageRoute(builder:(_)=>DirectChatScreen(api:widget.api,person:Person.fromJson(person),sharedTreeOwnerId:owner))))))),for(final mode in ['network','suggestions','saved'])ChoiceChip(label:Text(mode=='network'?'Relationships':mode=='suggestions'?'Suggested trees':'My trees'),selected:collectionView==mode,onSelected:(_)=>setState(()=>collectionView=mode))]))),
         if(collectionView!='network')SliverFillRemaining(hasScrollBody:true,child:ReviewedTreesScreen(key:ValueKey(collectionView),api:widget.api,saved:collectionView=='saved',embedded:true))
         else if (error != null)
           SliverFillRemaining(child: _ErrorState(error!, retry: load))
