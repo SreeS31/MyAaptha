@@ -80,3 +80,25 @@ test('contact verification never allows entering somebody else recipient',async(
 test('existing forgot-password URL offers the new verification flow',async({page})=>{
  await mock(page);await page.goto('/recover-account');await expect(page.getByRole('heading',{name:'Reset password'})).toBeVisible();await expect(page.getByLabel('Send code by')).toBeVisible();await expect(page.getByRole('button',{name:'Send verification code'})).toBeEnabled();
 });
+
+test('invitation voice shortcut keeps shared trees through code sign-in',async({page})=>{
+ const requests=await mock(page);
+ await page.addInitScript(()=>{Object.assign(window,{SpeechRecognition:class{
+  onresult?:(event:unknown)=>void;
+  start(){this.onresult?.({results:[[{transcript:'Open shared trees.'}]]});}
+  abort(){}
+ }});});
+ await page.goto('/auth');
+ await page.getByText('Voice shortcuts',{exact:true}).click();
+ await page.getByRole('button',{name:'Speak a menu choice'}).click();
+ await expect(page.getByText(/Shared trees will open/)).toBeVisible();
+ await expect(page.getByRole('link',{name:/Invited or new/})).toHaveAttribute('href','/verify-access?purpose=REGISTER&after=shared');
+ await page.getByRole('link',{name:'Sign in with SMS or email'}).click();
+ await expect(page.getByRole('link',{name:'Password sign-in'})).toHaveAttribute('href','/auth?after=shared');
+ expect(requests).toEqual([]);
+ await page.getByLabel('Email address',{exact:true}).fill('member@example.test');
+ await page.getByRole('button',{name:'Send verification code'}).click();
+ await page.getByLabel('Verification code',{exact:true}).fill('123456');
+ await page.getByRole('button',{name:'Verify and continue'}).click();
+ await expect(page).toHaveURL(/\/relationship-tree\?view=shared/,{timeout:30000});
+});

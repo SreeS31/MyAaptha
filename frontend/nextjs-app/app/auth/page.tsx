@@ -15,7 +15,8 @@ import CountryPhoneInput from '../components/CountryPhoneInput';
 function AuthForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const destination=searchParams.get('after')==='shared'?'/relationship-tree?view=shared':'/dashboard';
+  const shared=searchParams.get('after')==='shared';
+  const destination=shared?'/relationship-tree?view=shared':'/dashboard';
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword,setShowPassword]=useState(false);
@@ -98,9 +99,12 @@ function AuthForm() {
         <h2>{mode === 'signin' ? 'Sign in to your workspace' : 'Create your account'}</h2>
         <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem' }}>{mode === 'signin' ? 'Use your credentials to continue.' : 'Your unique mobile number keeps duplicate accounts out.'}</p>
 
+        {mode==='signin'&&(shared?
+          <p role="status">Shared trees will open after sign-in. <Link href="/auth">Go to dashboard instead</Link></p>:
+          <Link href="/auth?after=shared">Invited to a tree? Open shared trees after sign-in</Link>)}
         {mode === 'signin' && otpEnabled && <div style={{display:'grid',gap:8,marginBottom:12}}>
-          <Link href="/verify-access?purpose=REGISTER">Invited or new here? Join MyAaptha</Link>
-          <AccessShortcuts/>
+          <Link href={shared?'/verify-access?purpose=REGISTER&after=shared':'/verify-access?purpose=REGISTER'}>Invited or new here? Join MyAaptha</Link>
+          <AccessShortcuts shared={shared}/>
         </div>}
         {mode === 'signin' ? <form aria-busy={!ready||isSubmitting} onSubmit={handleSubmit} style={{ display: 'grid', gap: '1rem' }}>
           <fieldset disabled={!ready||isSubmitting} style={{display:'contents'}}>
@@ -132,14 +136,14 @@ function AuthForm() {
             <input type="checkbox" checked={showPassword} onChange={event=>setShowPassword(event.target.checked)}/>Show password
           </label>
           <label><span>Authenticator code (administrators)</span><input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={otpCode} onChange={e=>setOtpCode(e.target.value)}/></label>
-          {otpEnabled&&<Link href="/verify-access">Sign in with SMS or email</Link>}
+          {otpEnabled&&<Link href={shared?'/verify-access?after=shared':'/verify-access'}>Sign in with SMS or email</Link>}
           {!otpEnabled&&<Link href="/activate-invitation">Added to a relationship tree? Activate with email</Link>}
-          <Link href={otpEnabled?'/verify-access?purpose=RECOVER':'/recover-account'}>Forgot password or need to verify your account?</Link>
+          <Link href={otpEnabled?(shared?'/verify-access?purpose=RECOVER&after=shared':'/verify-access?purpose=RECOVER'):'/recover-account'}>Forgot password or need to verify your account?</Link>
           <button className="btn btn-primary" type="submit" disabled={isSubmitting}>
             {isSubmitting ? 'Signing in...' : 'Continue'}
           </button>
           </fieldset>
-        </form> : otpEnabled?<p><Link href="/verify-access?purpose=REGISTER">Create your account with SMS or email verification</Link></p>:<form aria-busy={!ready||isSubmitting} onSubmit={handleRegistration} className="registration-form">
+        </form> : otpEnabled?<p><Link href={shared?'/verify-access?purpose=REGISTER&after=shared':'/verify-access?purpose=REGISTER'}>Create your account with SMS or email verification</Link></p>:<form aria-busy={!ready||isSubmitting} onSubmit={handleRegistration} className="registration-form">
           <fieldset disabled={!ready||isSubmitting} style={{display:'contents'}}>
           <div className="registration-row"><label><span>First name</span><input required value={profile.firstName} onChange={e => setProfile({...profile, firstName:e.target.value})} /></label><label><span>Surname</span><input required value={profile.surname} onChange={e => setProfile({...profile, surname:e.target.value})} /></label></div>
           <label><span>Username</span><input required value={profile.username} onChange={e => setProfile({...profile, username:e.target.value})} /></label>
