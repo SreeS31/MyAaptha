@@ -5,7 +5,7 @@ test('people are counted once, voice search stays local and refresh shows a join
   localStorage.setItem('myaaptha.web-session.metadata',JSON.stringify({expiresIn:3600,receivedAtEpochMs:Date.now(),expiresAtEpochMs:Date.now()+3600000}));
   Object.assign(window,{SpeechRecognition:class {
    lang=''; onresult?: (e:unknown)=>void; onend?:()=>void;
-   start(){this.onresult?.({results:[[{transcript:'Mira'}]]});this.onend?.();}
+   start(){this.onresult?.({results:[[{transcript:document.body.dataset.command||'Mira'}]]});this.onend?.();}
    abort(){}
   }});
  });
@@ -40,5 +40,15 @@ test('people are counted once, voice search stays local and refresh shows a join
  await panel.getByRole('button',{name:'Joined (2)'}).click();
  await expect(panel.getByRole('listitem')).toHaveCount(1);
  await expect(panel.getByRole('listitem')).toContainText('Mira');
+ await page.evaluate(()=>{document.body.dataset.command='Show pending.';});
+ await panel.getByRole('button',{name:'Speak a name'}).click();
+ await expect(panel.getByRole('button',{name:'Pending (0)'})).toHaveAttribute('aria-pressed','true');
+ await panel.getByLabel('Invitation voice language').selectOption('te-IN');
+ await page.evaluate(()=>{document.body.dataset.command='చేరిన వారిని చూపించు';});
+ await panel.getByRole('button',{name:'Speak a name'}).click();
+ await expect(panel.getByRole('listitem')).toHaveCount(2);
+ await page.evaluate(()=>{document.body.dataset.command='Open shared trees';});
+ await panel.getByRole('button',{name:'Speak a name'}).click();
+ await expect(page).toHaveURL(/view=shared/);
  expect(writes).toEqual([]);
 });

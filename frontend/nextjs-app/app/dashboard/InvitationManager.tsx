@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import {useRouter} from 'next/navigation';
+import {phrases,shortcut} from '../components/voiceShortcuts';
 import {useMemo,useState} from 'react';
 import type {NetworkCircle,NetworkPerson,NetworkRelationship} from '../lib/api';
 import {useVoice} from '../myaaptha-ai/useVoice';
@@ -20,6 +22,17 @@ export default function InvitationManager({relationships,circles,viewer,refresh}
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState('');
   const voice=useVoice();
+  const router=useRouter();
+  function handleSpeech(text:string){
+    const action=shortcut(text,voice.language);
+    voice.cancel();
+    if(action===4||action===5){
+      setJoined(action===5);search('');
+      setMessage(action===5?'Showing joined members.':'Showing pending invitations.');
+    }else if(action===6)router.push('/relationship-tree?view=shared');
+    else if(action===7)router.push('/contacts');
+    else search(text);
+  }
   const people=useMemo(()=>{
     const entries=new Map<number,Entry>();
     function include(person:NetworkPerson,group:string){
@@ -67,9 +80,10 @@ export default function InvitationManager({relationships,circles,viewer,refresh}
             <option value="">Device language</option>
             {Object.entries({'en-IN':'English','te-IN':'Telugu','hi-IN':'Hindi','ta-IN':'Tamil','kn-IN':'Kannada','ml-IN':'Malayalam','mr-IN':'Marathi','bn-IN':'Bengali','gu-IN':'Gujarati','pa-IN':'Punjabi','ur-IN':'Urdu'}).map(([code,label])=><option key={code} value={code}>{label}</option>)}
           </select>
-          <button type="button" onClick={()=>{setMessage('');if(voice.listening)voice.cancel();else voice.start(search,setMessage);}}>{voice.listening?'Stop listening':'Speak a name'}</button>
+          <button type="button" onClick={()=>{setMessage('');if(voice.listening)voice.cancel();else voice.start(handleSpeech,setMessage);}}>{voice.listening?'Stop listening':'Speak a name'}</button>
         </>}
       </div>
+      {voice.supported&&<p>Say a name or try {phrases(voice.language).slice(4).map(word=>'“'+word+'”').join(', ')}. Your browser may process audio online.</p>}
       <p role="status">{message||(!results.length?(term?'No matching people in this list.':joined?'No joined members yet.':'No pending invitations.'):'')}</p>
       <ul>{results.slice(0,limit).map(([id,entry])=><li key={id}>
         <div><strong>{entry.name}</strong><div>{[...entry.groups].join(' / ')}</div></div>

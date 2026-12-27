@@ -22,6 +22,32 @@ for(const saved of [true,false])test('email registration clears credentials and 
  await page.getByLabel('Verification code',{exact:true}).fill('123456');await expect(page.getByLabel('Username',{exact:true})).toHaveCount(0);await page.getByRole('button',{name:'Verify and continue'}).click();await expect(page.getByRole('status')).toContainText(saved?'have not joined':'Contact verified');await page.getByLabel('Username',{exact:true}).fill('new_member');await page.getByLabel('Choose a password').fill('NewPassword123');
  await page.getByRole('button',{name:'Create my account'}).click();await expect(page.getByRole('status')).toContainText('Account ready');await expect(page.getByRole('status')).toContainText(saved?'Shared trees':'start your tree');
  expect(requests.find(r=>r.path.endsWith('/registration-setup'))?.body).toMatchObject({username:'new_member',setupTicket:'22222222-2222-2222-2222-222222222222'});await expect(page.getByLabel('Choose a password')).toHaveCount(0);
+ await page.getByRole('button',{name:'Send a sign-in code to the same email'}).click();
+ await expect(page.getByLabel('Verification code',{exact:true})).toHaveValue('');
+ expect(requests.filter(r=>r.path.endsWith('/start')).at(-1)?.body).toMatchObject({purpose:'LOGIN',channel:'EMAIL',destination:'member@example.test'});
+ await page.getByLabel('Verification code',{exact:true}).fill('654321');
+ await page.getByRole('button',{name:'Verify and continue'}).click();
+ await expect(page).toHaveURL(saved?/\/relationship-tree\?view=shared/:/\/dashboard/,{timeout:30000});
+});
+test('voice menu ignores digits and navigates without sending a code',async({page})=>{
+ const requests=await mock(page);
+ await page.addInitScript(()=>{
+  Object.assign(window,{SpeechRecognition:class {
+   onresult?: (e:unknown)=>void;
+   start(){this.onresult?.({results:[[{transcript:document.body.dataset.command||'123456'}]]});}
+   abort(){}
+  }});
+ });
+ await page.goto('/auth');
+ await page.getByText('Voice shortcuts',{exact:true}).click();
+ await page.getByRole('button',{name:'Speak a menu choice'}).click();
+ await expect(page.getByText(/Please say one/)).toBeVisible();
+ await expect(page.locator('input[type=password]')).toHaveValue('');
+ await page.getByLabel('Voice language').selectOption('hi-IN');
+ await page.evaluate(()=>{document.body.dataset.command='खाता बनाएं';});
+ await page.getByRole('button',{name:'Speak a menu choice'}).click();
+ await expect(page).toHaveURL(/verify-access\?purpose=REGISTER/,{timeout:30000});
+ expect(requests).toEqual([]);
 });
 test('code login creates the normal browser session and opens dashboard',async({page})=>{
  await mock(page);await page.goto('/verify-access');await expect(page.getByRole('button',{name:'Send verification code'})).toBeEnabled();await page.getByLabel('Email address',{exact:true}).fill('member@example.test');await page.getByRole('button',{name:'Send verification code'}).click();await page.getByLabel('Verification code',{exact:true}).fill('123456');await page.getByRole('button',{name:'Verify and continue'}).click();await expect(page).toHaveURL(/\/dashboard/,{timeout:30000});

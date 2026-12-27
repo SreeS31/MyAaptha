@@ -1,5 +1,6 @@
 'use client';
 import MotherTongueSelect from '../components/MotherTongueSelect';
+import AccessShortcuts from '../components/AccessShortcuts';
 import ChoiceField from '../components/ChoiceField';
 
 import Link from 'next/link';
@@ -94,6 +95,10 @@ function AuthForm() {
         <h2>{mode === 'signin' ? 'Sign in to your workspace' : 'Create your account'}</h2>
         <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem' }}>{mode === 'signin' ? 'Use your credentials to continue.' : 'Your unique mobile number keeps duplicate accounts out.'}</p>
 
+        {mode === 'signin' && otpEnabled && <div style={{display:'grid',gap:8,marginBottom:12}}>
+          <Link href="/verify-access?purpose=REGISTER">Invited or new here? Join MyAaptha</Link>
+          <AccessShortcuts/>
+        </div>}
         {mode === 'signin' ? <form aria-busy={!ready||isSubmitting} onSubmit={handleSubmit} style={{ display: 'grid', gap: '1rem' }}>
           <fieldset disabled={!ready||isSubmitting} style={{display:'contents'}}>
           <label style={{ display: 'grid', gap: '0.4rem' }}>
