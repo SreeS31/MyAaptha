@@ -18,6 +18,7 @@ function AuthForm() {
   const destination=searchParams.get('after')==='shared'?'/relationship-tree?view=shared':'/dashboard';
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword,setShowPassword]=useState(false);
   const [ready,setReady]=useState(false);
   useEffect(()=>setReady(true),[]);
   const [otpCode,setOtpCode]=useState('');
@@ -45,6 +46,7 @@ function AuthForm() {
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setShowPassword(false);
     setIsSubmitting(true);
     setStatus('Signing you in...');
 
@@ -117,7 +119,7 @@ function AuthForm() {
           <label style={{ display: 'grid', gap: '0.4rem' }}>
             <span>Password</span>
             <input
-              type="password"
+              type={showPassword?'text':'password'}
               autoComplete="current-password"
               required
               value={password}
@@ -125,6 +127,9 @@ function AuthForm() {
               placeholder="Enter your password"
               style={{ padding: '0.8rem', borderRadius: '0.75rem', border: '1px solid #dbe3ee' }}
             />
+          </label>
+          <label style={{display:'flex',alignItems:'center',gap:8,minHeight:44}}>
+            <input type="checkbox" checked={showPassword} onChange={event=>setShowPassword(event.target.checked)}/>Show password
           </label>
           <label><span>Authenticator code (administrators)</span><input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={otpCode} onChange={e=>setOtpCode(e.target.value)}/></label>
           {otpEnabled&&<Link href="/verify-access">Sign in with SMS or email</Link>}

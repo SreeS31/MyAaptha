@@ -10,11 +10,13 @@ type Props={
   relationships:NetworkRelationship[];
   circles:NetworkCircle[];
   viewer:number;
+  onReveal?:(id:number)=>void;
   refresh:()=>Promise<void>;
 };
 type Entry={name:string; joined:boolean; groups:Set<string>};
 
-export default function InvitationManager({relationships,circles,viewer,refresh}:Props){
+export default function InvitationManager({relationships,circles,viewer,refresh,onReveal}:Props){
+  const treeIds=useMemo(()=>new Set(relationships.map(row=>row.person.id)),[relationships]);
   const [open,setOpen]=useState(false);
   const [query,setQuery]=useState('');
   const [joined,setJoined]=useState(false);
@@ -86,6 +88,9 @@ export default function InvitationManager({relationships,circles,viewer,refresh}
       {voice.supported&&<p>Say a name or try {phrases(voice.language).slice(4).map(word=>'“'+word+'”').join(', ')}. Your browser may process audio online.</p>}
       <p role="status">{message||(!results.length?(term?'No matching people in this list.':joined?'No joined members yet.':'No pending invitations.'):'')}</p>
       <ul>{results.slice(0,limit).map(([id,entry])=><li key={id}>
+        {treeIds.has(id)&&(onReveal?
+          <button type="button" aria-label={`Show ${entry.name} in tree`} onClick={()=>{voice.cancel();setOpen(false);onReveal(id);}}>Show in tree</button>:
+          <Link aria-label={`Show ${entry.name} in tree`} href={`/relationship-tree?view=tree&person=${id}`}>Show in tree</Link>)}
         <div><strong>{entry.name}</strong><div>{[...entry.groups].join(' / ')}</div></div>
         <span>{joined?'Joined':'Pending'}</span>
       </li>)}</ul>

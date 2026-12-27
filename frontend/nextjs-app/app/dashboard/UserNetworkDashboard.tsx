@@ -33,6 +33,7 @@ import { startDirectCall, fetchIncomingCalls, fetchDirectCall, acceptDirectCall,
 import type { BroadcastAudience, BroadcastAudienceType, CirclePost, CirclePostingPermission, DirectCall, DirectMessage, PresenceStatus, VisibilityScope } from '../lib/api';
 import CountryPhoneInput from '../components/CountryPhoneInput';
 import InvitationManager from './InvitationManager';
+import RelationshipVoice from './RelationshipVoice';
 import WebContactOrganizer from './WebContactOrganizer';
 import LifeTimeline from '../components/LifeTimeline';
 import NetworkInsights from '../components/NetworkInsights';
@@ -594,6 +595,8 @@ export default function UserNetworkDashboard({ username, treeOnly=false }: { use
     <details className="card dashboard-tool-disclosure" id="add-network-person">
       <summary><span className="dashboard-tool-icon">＋</span><span><strong>{addingRelativeTo ? `Add a relation to ${addingRelativeTo.displayName}` : 'Add a person or relationship'}</strong></span><i>⌄</i></summary>
       <div className="dashboard-tool-content quick-add-card">
+       {!mobileToAdd.trim()&&!emailToAdd.trim()&&<RelationshipVoice key={String(addingRelativeTo?.id)+'-'+familyRevealRequest?.token} allowed={relationshipTypes} disabled={busy}
+        apply={(name,type)=>{setFullNameToAdd(name);setDirectRelationshipType(type);setExistingMatches(null);}}/>}
       <form onSubmit={addByMobile} className={`quick-add-form ${addingRelativeTo ? 'has-relative-target' : ''}`}>
         {addingRelativeTo && <div className="relative-to-banner"><span>Relationship owner: <strong>{addingRelativeTo.displayName}</strong></span><button type="button" className="action-tag action-tag-danger" onClick={() => setAddingRelativeTo(null)}>Use me instead</button></div>}
         <fieldset className="quick-add-identity person-type-choice"><legend>Person type<InfoTip label="Adding relationships"><p>Choose a MyAaptha account for someone who can sign in, or a managed profile for a child, dependent or memorial. Contact details stay private. Select a relationship and who may view it.</p>{addingRelativeTo&&<p>This relationship belongs to {addingRelativeTo.displayName}. Choose Use me instead to add to your own network.</p>}</InfoTip></legend><label><input type="radio" name="identityType" value="ACCOUNT" checked={identityType === 'ACCOUNT'} onChange={() => setIdentityType('ACCOUNT')}/><span><strong>MyAaptha account</strong></span></label><label><input type="radio" name="identityType" value="MANAGED" checked={identityType === 'MANAGED'} onChange={() => setIdentityType('MANAGED')}/><span><strong>Managed person</strong></span></label></fieldset>
@@ -625,7 +628,7 @@ export default function UserNetworkDashboard({ username, treeOnly=false }: { use
   return <main className="container user-network-dashboard">
     {editingRelationship&&<RelationshipEditDialog relationship={editingRelationship} relationships={relationships} companies={employmentCompanies} onClose={()=>setEditingRelationship(null)} onSaved={async()=>{const id=editingRelationship?.person.id;await refresh();if(id)setFamilyRevealRequest({personId:id,token:Date.now()});}}/>}
     <PageHeading title={treeOnly?"Relationship tree":"Dashboard"} help="Find people you know, define relationships and organize them into circles."/>
-    {selfUserId!==undefined&&<InvitationManager key={selfUserId} viewer={selfUserId} circles={circles} relationships={relationships} refresh={refresh}/>}
+    {selfUserId!==undefined&&<InvitationManager onReveal={treeOnly?personId=>{chooseNetworkView('tree');setFamilyRevealRequest({personId,token:Date.now()});}:undefined} key={selfUserId} viewer={selfUserId} circles={circles} relationships={relationships} refresh={refresh}/>}
     {!treeOnly&&<>
     <UpcomingOccasions/>
     <AppDownloadCard/>

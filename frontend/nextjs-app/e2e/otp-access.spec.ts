@@ -35,6 +35,12 @@ for(const shared of [true,false])test('password sign-in uses only a fixed return
  await page.route('**/api/web-auth/login',route=>route.fulfill({json:{expiresIn:900}}));
  await page.goto('/auth?after='+(shared?'shared':'https://outside.invalid'));
  await page.getByPlaceholder('Username or mobile number').fill('new_member');
+ const field=page.getByPlaceholder('Enter your password');
+ await expect(field).toHaveAttribute('type','password');
+ await page.getByLabel('Show password').check();
+ await expect(field).toHaveAttribute('type','text');
+ await page.getByLabel('Show password').uncheck();
+ await expect(field).toHaveAttribute('type','password');
  await page.getByPlaceholder('Enter your password').fill('TestPassword123');
  await page.locator('form button[type=submit]').click();
  await expect(page).toHaveURL(shared?/\/relationship-tree\?view=shared/:/\/dashboard/,{timeout:30000});

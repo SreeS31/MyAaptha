@@ -35,6 +35,9 @@ test('people are counted once, voice search stays local and refresh shows a join
  await expect(panel.getByRole('link',{name:'See trees I belong to'})).toHaveAttribute('href','/relationship-tree?view=shared');
  await expect(panel.getByRole('listitem')).toHaveCount(1);
  await expect(panel.getByRole('listitem')).toContainText('Sister / Home');
+ await panel.getByRole('button',{name:'Show Mira in tree'}).click();
+ await expect(page.locator('[data-family-person="2"]').first()).toBeVisible();
+ await panel.getByRole('button',{name:/1 pending.*1 joined/}).click();
  await panel.getByRole('button',{name:'Speak a name'}).click();
  await expect(panel.getByRole('searchbox')).toHaveValue('Mira');
  joined=true;

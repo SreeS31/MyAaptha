@@ -50,3 +50,31 @@ for(const managed of [false,true])test(`personal fields and reversible checkbox 
  await panel.getByRole('button',{name:'Add person',exact:true}).click();
  await expect.poll(()=>submitted()?.gender).toBe('MALE');expect(submitted()?.dateOfBirth).toBe('1960-02-04');expect(submitted()).not.toHaveProperty('dateOfDeath');if(managed)expect(submitted()?.managedCategory).toBe('OTHER');
 });
+
+test('voice draft requires review and never submits the invitation',async({page})=>{
+ await page.addInitScript(()=>Object.assign(window,{SpeechRecognition:class {
+  onresult?:(e:unknown)=>void;
+  start(){this.onresult?.({results:[[{transcript:document.body.dataset.command}]]});}
+  abort(){}
+ }}));
+ const {panel,submitted}=await mount(page);
+ await panel.getByText('Fill name and relationship by voice').click();
+ const name=panel.getByPlaceholder('Full name',{exact:true});
+ const speak=panel.getByRole('button',{name:'Speak relationship and name'});
+ await page.evaluate(()=>{document.body.dataset.command='Sister Mira 123';});
+ await speak.click();
+ await expect(panel.getByText(/Please try a family/)).toBeVisible();
+ for(const [code,command,value] of [['en-IN','Sister Mira','Mira'],['te-IN','అక్క మీరా','మీరా'],['hi-IN','बहन मीरा','मीरा']]){
+  await panel.getByLabel('Relationship voice language').selectOption(code);
+  await page.evaluate(t=>{document.body.dataset.command=t;},command);
+  await speak.click();
+  await expect(name).toHaveValue('');
+  await panel.getByText('Use these details').click();
+  await expect(name).toHaveValue(value);
+  await expect(panel.locator('.quick-add-relationship summary')).toHaveText('Sister');
+  await name.clear();
+ }
+ await panel.getByPlaceholder('Email address (optional)').fill('example@example.com');
+ await expect(speak).toHaveCount(0);
+ expect(submitted()).toBeUndefined();
+});
