@@ -21,6 +21,33 @@ async function mount(page:Page,url='/relationship-tree',withPending=false){
   await route.fulfill({json:data});
  });await page.goto(url);return page.locator('.family-diagram');
 }
+test('voice finds a person and steps between matches without editing the tree',async({page})=>{
+ await page.addInitScript(()=>{
+  Object.assign(window,{SpeechRecognition:class {
+   onresult?: (e:unknown)=>void;
+   start(){this.onresult?.({results:[[{transcript:document.body.dataset.command}]]});}
+   abort(){}
+  }});
+ });
+ const graph=await mount(page);
+ await graph.getByText('Voice search',{exact:true}).click();
+ async function say(text:string){
+  await page.evaluate(value=>{document.body.dataset.command=value;},text);
+  await graph.getByRole('button',{name:'Speak to search'}).click();
+ }
+ await say('Person');
+ const selected=graph.locator('[data-search-selected=true]');
+ await expect(selected).toHaveCount(1);
+ const first=await selected.getAttribute('data-family-person');
+ await say('Next match.');
+ await expect(selected).not.toHaveAttribute('data-family-person',first!);
+ await graph.getByLabel('Tree voice language').selectOption('te-IN');
+ await say('మునుపటి ఫలితం');
+ await expect(selected).toHaveAttribute('data-family-person',first!);
+ await graph.getByLabel('Tree voice language').selectOption('hi-IN');
+ await say('खोज हटाएं');
+ await expect(graph.getByRole('searchbox',{name:'Search tree keywords'})).toHaveValue('');
+});
 test.describe('local birthday boundary',()=>{
  test.use({timezoneId:'Asia/Kolkata'});
  test('age search refreshes at Indian midnight without reloading',async({page})=>{

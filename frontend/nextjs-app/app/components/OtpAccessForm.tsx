@@ -47,6 +47,6 @@ export default function OtpAccessForm({own=false,initialPurpose='LOGIN'}:{own?:b
    {busy?'Please wait...':'Send a sign-in code to the same '+(channel==='SMS'?'phone':'email')}
   </button>}
  <p role="status" aria-live="polite">{message}</p>{policy&&!policy.enabled&&<p>Verified access is awaiting provider setup.</p>}
- {!own&&<><p>Sign-in and recovery use verified contacts only. Existing members can sign in with their password, then <Link href="/verify-contact">verify their contact</Link> once. Administrators continue using their password and authenticator.</p><Link href="/auth">Password sign-in</Link> ? <Link href="/recover-account">Forgot password</Link></>}
+ {!own&&<><p>Sign-in and recovery use verified contacts only. Existing members can sign in with their password, then <Link href="/verify-contact">verify their contact</Link> once. Administrators continue using their password and authenticator.</p><Link href={savedConnection&&(done||openShared)?'/auth?after=shared':'/auth'}>Password sign-in</Link> &middot; <Link href="/recover-account">Forgot password</Link></>}
  </section>;
 }

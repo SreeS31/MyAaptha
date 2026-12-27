@@ -291,12 +291,20 @@ export default function UserNetworkDashboard({ username, treeOnly=false }: { use
   const [networkView, setNetworkView] = useState<'tree' | 'chain' | 'suggestions' | 'saved' | 'whatsapp' | 'shared'>('tree');
   useEffect(() => {
     if(selfUserId===undefined)return;
-    const requested=new URLSearchParams(window.location.search).get('view');
+    const requested=searchParams.get('view');
     const saved=window.localStorage.getItem(`myaaptha-network-view:${selfUserId}`),value=requested||saved;
     if(value==='tree'||value==='chain'||treeOnly&&(value==='suggestions'||value==='saved'||value==='whatsapp'||value==='shared'))setNetworkView(value as 'tree'|'chain'|'suggestions'|'saved'|'whatsapp'|'shared');
     else setNetworkView('tree');
-  }, [treeOnly,selfUserId]);
-  const chooseNetworkView = (view: 'tree' | 'chain' | 'suggestions' | 'saved' | 'whatsapp' | 'shared') => { setNetworkView(view); if(selfUserId!==undefined)window.localStorage.setItem(`myaaptha-network-view:${selfUserId}`, view); };
+  }, [treeOnly,selfUserId,searchParams]);
+  const chooseNetworkView = (view: 'tree' | 'chain' | 'suggestions' | 'saved' | 'whatsapp' | 'shared') => {
+    setNetworkView(view);
+    if(selfUserId!==undefined)window.localStorage.setItem(`myaaptha-network-view:${selfUserId}`,view);
+    if(treeOnly&&searchParams.has('view')){
+      const url=new URL(window.location.href);
+      url.searchParams.set('view',view);
+      window.history.replaceState(null,'',url);
+    }
+  };
   const [treeView, setTreeView] = useState<'modern' | 'heritage' | 'compact'>('modern');
   const [directView,setDirectView]=useState<'all'|'starred'|'pinned'>('all');
 

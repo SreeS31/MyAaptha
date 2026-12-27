@@ -22,12 +22,22 @@ for(const saved of [true,false])test('email registration clears credentials and 
  await page.getByLabel('Verification code',{exact:true}).fill('123456');await expect(page.getByLabel('Username',{exact:true})).toHaveCount(0);await page.getByRole('button',{name:'Verify and continue'}).click();await expect(page.getByRole('status')).toContainText(saved?'have not joined':'Contact verified');await page.getByLabel('Username',{exact:true}).fill('new_member');await page.getByLabel('Choose a password').fill('NewPassword123');
  await page.getByRole('button',{name:'Create my account'}).click();await expect(page.getByRole('status')).toContainText('Account ready');await expect(page.getByRole('status')).toContainText(saved?'Shared trees':'start your tree');
  expect(requests.find(r=>r.path.endsWith('/registration-setup'))?.body).toMatchObject({username:'new_member',setupTicket:'22222222-2222-2222-2222-222222222222'});await expect(page.getByLabel('Choose a password')).toHaveCount(0);
+ await expect(page.getByRole('link',{name:'Password sign-in'})).toHaveAttribute('href',saved?'/auth?after=shared':'/auth');
  await page.getByRole('button',{name:'Send a sign-in code to the same email'}).click();
  await expect(page.getByLabel('Verification code',{exact:true})).toHaveValue('');
  expect(requests.filter(r=>r.path.endsWith('/start')).at(-1)?.body).toMatchObject({purpose:'LOGIN',channel:'EMAIL',destination:'member@example.test'});
  await page.getByLabel('Verification code',{exact:true}).fill('654321');
  await page.getByRole('button',{name:'Verify and continue'}).click();
  await expect(page).toHaveURL(saved?/\/relationship-tree\?view=shared/:/\/dashboard/,{timeout:30000});
+});
+for(const shared of [true,false])test('password sign-in uses only a fixed return destination '+shared,async({page})=>{
+ await mock(page);
+ await page.route('**/api/web-auth/login',route=>route.fulfill({json:{expiresIn:900}}));
+ await page.goto('/auth?after='+(shared?'shared':'https://outside.invalid'));
+ await page.getByPlaceholder('Username or mobile number').fill('new_member');
+ await page.getByPlaceholder('Enter your password').fill('TestPassword123');
+ await page.locator('form button[type=submit]').click();
+ await expect(page).toHaveURL(shared?/\/relationship-tree\?view=shared/:/\/dashboard/,{timeout:30000});
 });
 test('voice menu ignores digits and navigates without sending a code',async({page})=>{
  const requests=await mock(page);

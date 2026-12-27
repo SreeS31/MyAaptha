@@ -22,6 +22,8 @@ test('people are counted once, voice search stays local and refresh shows a join
   else if(path==='/api/settings/me')data={};
   else if(path.includes('unread'))data={count:0};
   else if(path==='/api/network/relationships')data=[{id:2,type:'Sister',person:mira,visibilityScope:'RELATIVES'}];
+  else if(path==='/api/network/shared-trees')data={items:[{owner:person(6,'Shared owner','ACTIVE'),people:1,audience:'RELATIVES'}],nextCursor:null};
+  else if(path==='/api/network/shared-trees/6')data={owner:person(6,'Shared owner','ACTIVE'),audience:'RELATIVES',readOnly:true,edges:[],nodes:[{relationshipId:3,person:mira,relationship:'Sister',anchorId:6,anchorVisible:true,visibilityScope:'RELATIVES'}]};
   else if(path==='/api/network/circles')data=[{id:8,name:'Home',currentUserAdmin:true,ownedByCurrentUser:true,members:[
     person(1,'Owner','ACTIVE'),mira,person(3,'Child','MANAGED'),person(4,'Sam','ACTIVE')
   ].map(person=>({person,admin:false,creator:false}))}];
@@ -50,5 +52,15 @@ test('people are counted once, voice search stays local and refresh shows a join
  await page.evaluate(()=>{document.body.dataset.command='Open shared trees';});
  await panel.getByRole('button',{name:'Speak a name'}).click();
  await expect(page).toHaveURL(/view=shared/);
+ const shared=page.getByRole('region',{name:'Shared relationship trees'});
+ await shared.getByRole('button',{name:/Shared owner.*shared people/}).click();
+ await shared.getByText('Voice search',{exact:true}).click();
+ await page.evaluate(()=>{document.body.dataset.command='Mira.';});
+ await shared.getByText('Speak to search').click();
+ await expect(shared.locator('[data-family-person="2"]')).toHaveAttribute('data-search-selected','true');
+ await page.getByRole('button',{name:'Family tree',exact:true}).click();
+ await expect(page).toHaveURL(/view=tree/);
+ await panel.getByRole('link',{name:'See trees I belong to'}).click();
+ await expect(shared).toBeVisible();
  expect(writes).toEqual([]);
 });

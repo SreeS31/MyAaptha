@@ -11,11 +11,14 @@ export function phrases(language:string){
   return shortcuts['en-IN'];
 }
 
+export function normalizeVoice(value:string){
+  return value.normalize('NFKC').toLowerCase().replace(/[\u200c\u200d]/g,'').trim().replace(/[.!?।]+$/,'').replace(/\s+/g,' ').trim();
+}
+
 export function shortcut(text:string,language:string){
-  const normalize=(value:string)=>value.normalize('NFKC').toLowerCase().replace(/[\u200c\u200d]/g,'').replace(/[.!?।]+$/,'').replace(/\s+/g,' ').trim();
-  const spoken=normalize(text.trim());
+  const spoken=normalizeVoice(text);
   for(const list of [phrases(language),shortcuts['en-IN']]){
-    const index=list.findIndex(value=>normalize(value)===spoken);
+    const index=list.findIndex(value=>normalizeVoice(value)===spoken);
     if(index>0)return index;
   }
   return -1;

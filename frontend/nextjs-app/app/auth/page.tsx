@@ -15,6 +15,7 @@ import CountryPhoneInput from '../components/CountryPhoneInput';
 function AuthForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const destination=searchParams.get('after')==='shared'?'/relationship-tree?view=shared':'/dashboard';
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [ready,setReady]=useState(false);
@@ -32,7 +33,7 @@ function AuthForm() {
 
   useEffect(() => {
     if (hasAuthSession()) {
-      router.replace('/dashboard');
+      router.replace(destination);
       return;
     }
 
@@ -40,7 +41,7 @@ function AuthForm() {
     if (reason === 'session-expired') {
       setStatus('Your session expired. Please sign in again.');
     }
-  }, [router, searchParams]);
+  }, [router, searchParams,destination]);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -49,8 +50,8 @@ function AuthForm() {
 
     try {
       await login(identifier.trim(), password,otpCode);
-      setStatus('Signed in. Redirecting to dashboard...');
-      router.replace('/dashboard');
+      setStatus('Signed in. Opening your workspace...');
+      router.replace(destination);
     } catch (error) {
       if (error instanceof ApiError && error.status === 429) {
         setStatus('Too many sign-in attempts. Please wait a minute and try again.');
