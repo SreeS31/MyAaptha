@@ -1,4 +1,5 @@
-import {useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
+import {useRelationshipPrompts} from './useRelationshipPrompts';
 import {shortcuts,normalizeVoice} from '../components/voiceShortcuts';
 import {useVoice} from '../myaaptha-ai/useVoice';
 
@@ -35,28 +36,44 @@ export default function RelationshipVoice({allowed,apply,disabled}:{
   const voice=useVoice();
   const [draft,setDraft]=useState<ReturnType<typeof draftFromSpeech>>(null);
   const [notice,setNotice]=useState('');
+  const panel=useRef<HTMLDetailsElement>(null);
+  const lang=voice.language||(typeof navigator==='undefined'?'':navigator.language);
+  const prompts=useRelationshipPrompts(lang);
+  useEffect(()=>{
+    const element=panel.current;
+    const parent=element?.parentElement?.closest('details');
+    if(!element||!parent)return;
+    const close=()=>{if(!parent.open)element.open=false;};
+    parent.addEventListener('toggle',close);
+    return ()=>parent.removeEventListener('toggle',close);
+  },[voice.supported]);
   if(!voice.supported)return null;
-  const lang=voice.language||navigator.language;
   const example=lang.startsWith('te')?'అక్క మీరా':lang.startsWith('hi')?'बहन मीरा':'Sister Mira';
   const waiting=draft&&!draft.name;
   const prompt=lang.startsWith('te')?'వారి పేరు చెప్పండి':lang.startsWith('hi')?'उनका नाम बताएं':'What is their name?';
-  return <details className="tree-voice" onToggle={e=>{if(!e.currentTarget.open){voice.cancel();setDraft(null);setNotice('');}}}>
+  return <details ref={panel} className="tree-voice" onToggle={e=>{if(!e.currentTarget.open){prompts.enable(false);voice.cancel();setDraft(null);setNotice('');}}}>
     <summary>Fill name and relationship by voice</summary>
     <p>Say “{example}” or start with just the relationship. Keep phone numbers and email private. Your browser may process audio online.</p>
+    <label style={{display:'flex',alignItems:'center',gap:8,minHeight:44}}>
+      <input type="checkbox" checked={prompts.enabled} disabled={voice.listening} onChange={e=>prompts.enable(e.target.checked)}/>
+      Read instructions aloud on this device
+    </label>
+    {prompts.warning&&<p role="status">{prompts.warning}</p>}
     {waiting&&<p role="status"><strong>{draft.relation}</strong> · {prompt}</p>}
     <div className="family-keyword-row">
       <select aria-label="Relationship voice language" value={voice.language} disabled={voice.listening||disabled}
-        onChange={e=>{voice.setLanguage(e.target.value);setDraft(null);setNotice('');}}>
+        onChange={e=>{prompts.enable(prompts.enabled);voice.setLanguage(e.target.value);setDraft(null);setNotice('');}}>
         <option value="">Device language</option>
         {Object.entries(shortcuts).map(([code,list])=><option key={code} value={code}>{list[0]}</option>)}
       </select>
       <button type="button" disabled={disabled} onClick={()=>{
-        setNotice('');
+        prompts.stop();setNotice('');
         if(voice.listening){voice.cancel();return;}
         if(!waiting)setDraft(null);
         voice.start(text=>{
           voice.cancel();
           const parsed=draftFromSpeech(text,allowed,waiting?draft.relation:undefined);
+          prompts.play(!parsed?'retry':parsed.name?'review':'name');
           if(parsed)setDraft(parsed);
           else if(waiting)setNotice('Please say only the name, without contact details.');
           else setNotice('Please try a family relationship followed by a name, or fill in the fields below.');
@@ -64,15 +81,16 @@ export default function RelationshipVoice({allowed,apply,disabled}:{
       }}>{voice.listening?'Stop listening':waiting?'Speak name':'Speak relationship and name'}</button>
     </div>
     {draft&&<div className="family-keyword-row">
+      {prompts.enabled&&<button type="button" disabled={voice.listening} onClick={()=>prompts.play(waiting?'name':'review')}>Repeat instructions</button>}
       {draft.name&&<>
       <strong role="status">{draft.name} · {draft.relation}</strong>
       <button type="button" disabled={disabled||voice.listening} onClick={()=>{
-        apply(draft.name,draft.relation);setDraft(null);
+        prompts.play('done');apply(draft.name,draft.relation);setDraft(null);
         setNotice('Check the details below. Nothing has been saved or sent yet.');
       }}>Use these details</button>
-      <button type="button" disabled={disabled||voice.listening} onClick={()=>{setDraft({...draft,name:''});setNotice('');}}>Change name</button>
+      <button type="button" disabled={disabled||voice.listening} onClick={()=>{prompts.play('name');setDraft({...draft,name:''});setNotice('');}}>Change name</button>
       </>}
-      <button type="button" onClick={()=>{voice.cancel();setDraft(null);setNotice('');}}>Discard</button>
+      <button type="button" onClick={()=>{prompts.stop();voice.cancel();setDraft(null);setNotice('');}}>Discard</button>
     </div>}
     {notice&&<p role="status">{notice}</p>}
   </details>;

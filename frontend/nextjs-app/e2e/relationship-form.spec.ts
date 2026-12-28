@@ -51,6 +51,49 @@ for(const managed of [false,true])test(`personal fields and reversible checkbox 
  await expect.poll(()=>submitted()?.gender).toBe('MALE');expect(submitted()?.dateOfBirth).toBe('1960-02-04');expect(submitted()).not.toHaveProperty('dateOfDeath');if(managed)expect(submitted()?.managedCategory).toBe('OTHER');
 });
 
+test('spoken relationship instructions use only local voices and omit personal data',async({page})=>{
+ await page.addInitScript(()=>{
+  Object.defineProperty(window,'speechSynthesis',{value:{
+   getVoices:()=>[{lang:'hi-IN',localService:false},{lang:'te-IN',localService:true},{lang:'en-IN',localService:true}],
+   speak:(speech:SpeechSynthesisUtterance)=>{document.body.dataset.spoken=speech.lang+' '+speech.text;},
+   cancel:()=>{delete document.body.dataset.spoken;}
+  }});
+  Object.assign(window,{SpeechSynthesisUtterance:class{constructor(public text:string){}},SpeechRecognition:class{
+   onresult?:(e:unknown)=>void;
+   start(){this.onresult?.({results:[[{transcript:document.body.dataset.command}]]});}
+   abort(){}
+  }});
+ });
+ const {panel,submitted}=await mount(page);
+ await panel.getByText('Fill name and relationship by voice').click();
+ const audio=panel.getByLabel('Read instructions aloud on this device');
+ const language=panel.getByLabel('Relationship voice language');
+ const body=page.locator('body');
+ async function say(text:string){
+  await page.evaluate(t=>{document.body.dataset.command=t;},text);
+  await panel.getByRole('button',{name:/^Speak (name|relationship and name)$/}).click();
+ }
+ await language.selectOption('en-IN');
+ await say('Sister');
+ await expect(body).not.toHaveAttribute('data-spoken',/.+/);
+ await audio.check();
+ await panel.getByText('Repeat instructions').click();
+ await expect(body).toHaveAttribute('data-spoken',/^en-IN What is their name/);
+ await say('Mira');
+ await expect(body).toHaveAttribute('data-spoken',/^en-IN Review/);
+ await expect(body).not.toHaveAttribute('data-spoken',/Mira/);
+ await language.selectOption('hi-IN');
+ await say('Mother');
+ await expect(panel.getByText(/No matching on-device voice/)).toBeVisible();
+ await expect(body).not.toHaveAttribute('data-spoken',/.+/);
+ await language.selectOption('te-IN');
+ await say('అక్క');
+ await expect(body).toHaveAttribute('data-spoken',/^te-IN వారి/);
+ await panel.locator(':scope > summary').click();
+ await expect(body).not.toHaveAttribute('data-spoken',/.+/);
+ expect(submitted()).toBeUndefined();
+});
+
 test('voice draft requires review and never submits the invitation',async({page})=>{
  await page.addInitScript(()=>Object.assign(window,{SpeechRecognition:class {
   onresult?:(e:unknown)=>void;
