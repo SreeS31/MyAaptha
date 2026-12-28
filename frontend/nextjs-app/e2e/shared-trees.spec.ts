@@ -1,5 +1,10 @@
 import {test,expect} from '@playwright/test';
 for(const explicitFamily of [false,true])test(`incoming wife sees shared trees inside Family tree (${explicitFamily?'explicit view':'default view'})`,async({page},info)=>{
+ await page.addInitScript(()=>{Object.assign(window,{SpeechRecognition:class {
+  onresult?:(e:unknown)=>void;
+  start(){this.onresult?.({results:[[{transcript:'Reset zoom'}]]});}
+  abort(){}
+ }});});
  await page.addInitScript(()=>localStorage.setItem('myaaptha.web-session.metadata',JSON.stringify({expiresIn:3600,receivedAtEpochMs:Date.now(),expiresAtEpochMs:Date.now()+3600000})));
  await page.addInitScript(()=>{localStorage.setItem('myaaptha-network-view','saved');localStorage.setItem('myaaptha-network-view:5','chain');localStorage.setItem('myaaptha-network-view:88','tree');});
  const owner={id:5,displayName:'Tree owner',gender:'MALE',accountStatus:'ACTIVE',identityType:'ACCOUNT'};
@@ -15,6 +20,10 @@ for(const explicitFamily of [false,true])test(`incoming wife sees shared trees i
  await page.goto(explicitFamily?'/relationship-tree?view=tree':'/relationship-tree');await expect(page.getByRole('button',{name:'Family tree',exact:true})).toHaveAttribute('aria-pressed','true');const shared=page.getByRole('region',{name:'Shared relationship trees'});
  await expect(shared).toBeVisible();await expect(shared.getByRole('button',{name:/Tree owner.*shared people/})).toHaveAttribute('aria-expanded','false');
  await shared.getByRole('button',{name:/Tree owner.*shared people/}).click();await shared.getByRole('button',{name:'View Partner',exact:true}).click();
+ await shared.getByText('Voice search',{exact:true}).click();
+ await shared.getByRole('button',{name:'Speak to search'}).click();
+ await expect(shared.getByRole('slider',{name:/Zoom/})).toHaveValue('1');
+ await shared.getByText('Voice search',{exact:true}).click();
  const pending=shared.locator('.pending-tree-members');
  await expect(pending).toHaveCount(explicitFamily?1:0);
  if(explicitFamily){

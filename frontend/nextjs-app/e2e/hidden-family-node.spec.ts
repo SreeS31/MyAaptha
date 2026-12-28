@@ -35,6 +35,17 @@ test('voice finds a person and steps between matches without editing the tree',a
   await page.evaluate(value=>{document.body.dataset.command=value;},text);
   await graph.getByRole('button',{name:'Speak to search'}).click();
  }
+ const zoom=graph.getByRole('slider',{name:/Zoom/});
+ await say('Reset zoom');
+ await expect(zoom).toHaveValue('1');
+ await say('Zoom in');
+ await expect(zoom).toHaveValue('1.2');
+ await graph.getByLabel('Tree voice language').selectOption('te-IN');
+ await say('చిన్నగా చూపించు');
+ await expect(zoom).toHaveValue('1');
+ await graph.getByLabel('Tree voice language').selectOption('hi-IN');
+ await say('पूरा परिवार दिखाएं');
+ await expect(graph.getByRole('searchbox',{name:'Search tree keywords'})).toHaveValue('');
  await say('Person');
  const selected=graph.locator('[data-search-selected=true]');
  await expect(selected).toHaveCount(1);
