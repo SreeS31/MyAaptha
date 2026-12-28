@@ -74,6 +74,33 @@ test('voice draft requires review and never submits the invitation',async({page}
   await expect(panel.locator('.quick-add-relationship summary')).toHaveText('Sister');
   await name.clear();
  }
+ async function say(text:string){
+  await page.evaluate(t=>{document.body.dataset.command=t;},text);
+  await panel.getByRole('button',{name:/^Speak (name|relationship and name)$/}).click();
+ }
+ for(const [code,relation,prompt,person] of [
+  ['en-IN','Add my sister','What is their name?','Mira'],
+  ['te-IN','నా అక్క','వారి పేరు చెప్పండి','మీరా'],
+  ['hi-IN','मेरी बहन','उनका नाम बताएं','मीरा']
+ ]){
+  await panel.getByLabel('Relationship voice language').selectOption(code);
+  await say(relation);
+  await expect(panel.getByText(prompt,{exact:false})).toBeVisible();
+  await expect(panel.getByText('Use these details')).toHaveCount(0);
+  await say('123456');
+  await expect(panel.getByText(/only the name/)).toBeVisible();
+  await say('Wrong Name');
+  await panel.getByRole('button',{name:'Change name'}).click();
+  await say(person);
+  await expect(name).toHaveValue('');
+  await panel.getByText('Use these details').click();
+  await expect(name).toHaveValue(person);
+  await expect(panel.locator('.quick-add-relationship summary')).toHaveText('Sister');
+  await name.clear();
+ }
+ await say('Mother');
+ await panel.getByRole('button',{name:'Discard'}).click();
+ await expect(speak).toBeVisible();
  await panel.getByPlaceholder('Email address (optional)').fill('example@example.com');
  await expect(speak).toHaveCount(0);
  expect(submitted()).toBeUndefined();
