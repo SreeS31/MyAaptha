@@ -61,7 +61,10 @@ export function predicate(input:string){
  const today=new Date();
  const small='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
  const tens=['','','twenty','thirty','forty','fifty','sixty'];
- const query=input.trim().replace(/^level (.+)$/i,(full,words:string)=>{
+ const query=input.trim().replace(/^(find|search for|show me)\s+/i,'')
+ .replace(/[०-९౦-౯]/g,d=>String(d.charCodeAt(0)-(d.charCodeAt(0)>=0xc66?0xc66:0x966)))
+ .replace(/^(?:స్థాయి|स्तर|लेवल|లెవెల్)\s*:?\s*/,'level ')
+ .replace(/^level (.+)$/i,(full,words:string)=>{
   const [a,b,extra]=words.toLowerCase().split(/[ -]+/);
   if(extra)return full;
   const n=small.includes(a)&&!b?small.indexOf(a):tens.includes(a)&&(!b||small.indexOf(b)>0&&small.indexOf(b)<10)?tens.indexOf(a)*10+(b?small.indexOf(b):0):0;

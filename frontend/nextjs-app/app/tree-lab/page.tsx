@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import TreeVoice from '../dashboard/TreeVoice';
+import GenerationMap from './GenerationMap';
 import '../dashboard/family-search.css';
 import {build,branch,predicate,type Data} from './data';
 import './lab.css';
@@ -20,7 +21,10 @@ function Explorer({data}:{data:Data}){
  const {nodes,groups,levels}=data;
  const person=nodes[id-1];
  const {people,layout}=useMemo(()=>branch(data,id,depth),[data,id,depth]);
- function find(value:string){setQuery(value);setIds([]);setIndex(0);setBusy(!!value.trim());}
+ function find(value:string){
+  if(value===query){if(ids.length){setIndex(0);select(ids[0]);}return;}
+  setQuery(value);setIds([]);setIndex(0);setBusy(!!value.trim());
+ }
  useEffect(()=>{
   if(!query.trim())return;
   const matches=predicate(query),result:number[]=[];
@@ -42,6 +46,19 @@ function Explorer({data}:{data:Data}){
   setIndex(next);select(ids[next]);
  }
  function jump(target:number){find('');select(target);}
+ function goToResult(n:number){
+  if(n<0||n>=ids.length)return;
+  setIndex(n);select(ids[n]);
+ }
+ function spoken(value:string){
+  const command=value.toLowerCase().trim();
+  if(['next page','अगला पेज','తర్వాతి పేజీ'].includes(command))return goToResult(page+10);
+  if(['previous page','पिछला पेज','మునుపటి పేజీ'].includes(command))return goToResult(page-10);
+  if(['last person','आखिरी व्यक्ति','చివరి వ్యక్తి'].includes(command))return jump(nodes.length);
+  if(['three wives','तीन पत्नियां','ముగ్గురు భార్యలు'].includes(command))return jump(1);
+  if(['all ancestors','सभी पूर्वज','అందరు పూర్వీకులు'].includes(command))return setDepth(60);
+  find(value);
+ }
  const fit=()=>setZoom(Math.max(.12,Math.min(1,(viewport.current?.clientWidth||800)/layout.width,520/layout.height)));
  useEffect(()=>{
   const point=layout.positions.get(id)!,v=viewport.current!;
@@ -58,12 +75,21 @@ function Explorer({data}:{data:Data}){
  <label htmlFor="labQuery">Search all people</label>
  <div className="labRow"><input id="labQuery" type="search" placeholder="Try Ravi Rao or level:60" value={query} onChange={e=>find(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')step(e.shiftKey?-1:1);}}/>
  <button onClick={()=>find('')}>Clear</button></div>
- <TreeVoice find={find} step={step} clear={()=>find('')} controls={controls}/>
+ <TreeVoice find={spoken} step={step} clear={()=>find('')} controls={controls}/>
+ <details><summary>More voice commands</summary>
+ <p>Next page · Previous page · Last person · Three wives · All ancestors</p>
+ <p lang="te">తర్వాతి పేజీ · మునుపటి పేజీ · చివరి వ్యక్తి · ముగ్గురు భార్యలు · అందరు పూర్వీకులు · స్థాయి 60</p>
+ <p lang="hi">अगला पेज · पिछला पेज · आखिरी व्यक्ति · तीन पत्नियां · सभी पूर्वज · स्तर 60</p>
+ </details>
  <div className="labRow">{['Ravi Rao','gender:female age:30-50','place:"New Delhi"','profession:Teacher','relation:Wife','surname:Reddy level:60','id:'+nodes.length].map(q=><button key={q} onClick={()=>find(q)}>{q}</button>)}</div>
  <p>Combine name, surname, city, location, place, gender, profession, occupation, relation, relationship, age, level or id. Try age:&gt;=60 or say “level sixty”.</p>
  {query.trim()&&<div role="status">{busy?'Searching…':ids.length+' matches · '+elapsed+' ms'}</div>}
- {!!ids.length&&<><div className="labRow"><button onClick={()=>step(-1)}>Previous</button>{index+1} of {ids.length}<button onClick={()=>step(1)}>Next</button></div>
+ {!!ids.length&&<><div className="labRow"><button onClick={()=>step(-1)}>Previous</button>{index+1} of {ids.length}<button onClick={()=>step(1)}>Next</button>
+ <button disabled={!page} onClick={()=>goToResult(page-10)}>Previous page</button>
+ <button disabled={page+10>=ids.length} onClick={()=>goToResult(page+10)}>Next page</button>
+ <button onClick={()=>goToResult(ids.length-1)}>Last match</button></div>
  <div className="labRow">{ids.slice(page,page+10).map((x,i)=><button key={x} aria-pressed={x===id} onClick={()=>{setIndex(page+i);select(x);}}>{nodes[x-1].name} #{x}</button>)}</div></>}
+ <GenerationMap data={data} id={id} matches={ids} filtered={!!query.trim()} jump={jump}/>
  </section>
  <section><h2>{person.name} · #{id}</h2><p>Level {person.level} · {person.gender} · {person.detail.location} · {person.detail.occupation} · Born {person.detail.dateOfBirth} · {person.relationship?.type}</p>
  <div className="labRow"><select aria-label="Jump to level" value={person.level} onChange={e=>jump(levels[Number(e.target.value)-1])}>{levels.map((x,i)=><option key={x} value={i+1}>Level {i+1}</option>)}</select>

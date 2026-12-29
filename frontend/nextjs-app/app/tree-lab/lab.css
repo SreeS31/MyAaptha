@@ -12,3 +12,8 @@
 .lab .labNode{position:absolute;display:grid;place-items:center;width:128px;height:102px;padding:4px;font-size:14px;line-height:1.15;box-shadow:0 4px 10px #163a5614}
 
 .lab header h1{color:#fff;font-size:clamp(1.6rem,3vw,2.2rem);font-weight:700}
+.generationMap{margin-top:14px;border-top:1px solid #ccdce4;padding-top:12px}
+.generationMap summary{font-weight:700;color:#105565;padding-block:10px}
+.mapScroll{overflow:auto;max-height:350px;background:#f4f8fa;border:1px solid #b1c9d4}
+.mapScroll canvas{display:block;max-width:none;cursor:crosshair;image-rendering:pixelated}
+.lab button:disabled{opacity:.6;cursor:default}
