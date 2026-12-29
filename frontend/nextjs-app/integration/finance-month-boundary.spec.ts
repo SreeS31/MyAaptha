@@ -15,7 +15,7 @@ test('UTC midnight transactions belong to one month in both cookie and bearer se
       expect(direct.status()).toBe(200);expect(web.status()).toBe(200);expect(await web.json()).toEqual(await direct.json());expect((await direct.json()).spending).toBe(expected);
     }
     const policy=await api.get('/api/auth/security-policy');expect(policy.status()).toBe(200);const security=await policy.json();expect(typeof security.phoneVerificationRequired).toBe('boolean');expect(typeof security.phoneVerificationConfigured).toBe('boolean');
-    await page.goto('/finance');await page.getByLabel('Month',{exact:true}).fill('2026-08');await expect(page.getByText('Before midnight',{exact:true})).toBeVisible({timeout:15000});await expect(page.getByText('At midnight',{exact:true})).toHaveCount(0);
+    await page.goto('/finance');await page.getByRole('combobox',{name:'Report',exact:true}).selectOption('MONTH');await page.getByLabel('Month',{exact:true}).fill('2026-08');await expect(page.getByText('Before midnight',{exact:true})).toBeVisible({timeout:15000});await expect(page.getByText('At midnight',{exact:true})).toHaveCount(0);
     await page.getByLabel('Month',{exact:true}).fill('2026-09');await expect(page.getByText('At midnight',{exact:true})).toBeVisible();await expect(page.getByText('Before midnight',{exact:true})).toHaveCount(0);await expect(page.getByText('Next month midnight',{exact:true})).toHaveCount(0);
   }finally{await api.dispose();}
 });

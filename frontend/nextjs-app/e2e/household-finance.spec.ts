@@ -220,3 +220,13 @@ test('budget comparison shows all 30 years and previews a different cash outlook
  await expect(comparison.getByText(/TRAVEL.*less spending/)).toBeVisible();
  expect(server.saved()).toHaveLength(0);
 });
+
+test('calendar projections align to January without moving dated items',async({page})=>{
+ const state=await mount(page);
+ const planner=await addItem(page,'income','Monthly salary','10000');
+ await planner.getByLabel('Plan starts',{exact:true}).fill('2027-06-14');
+ await planner.getByRole('button',{name:'Calculate projections'}).click();
+ await expect.poll(()=>state.preview()?.startDate).toBe('2027-01-01');
+ await planner.locator('.household-summary').getByRole('button',{name:'Investment suggestions'}).click();
+ await expect(planner.locator('.household-summary')).toContainText('Projected surplus');
+});

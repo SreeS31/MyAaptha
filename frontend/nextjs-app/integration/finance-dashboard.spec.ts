@@ -11,7 +11,7 @@ test('finance overview supports a compact start, renewal shortcuts and clear tra
   expect((await api.post('/api/users',{data:{username,password,phoneNumber:`+1882${String(Math.floor(Math.random()*1e10)).padStart(10,'0')}`}})).ok()).toBe(true);
   const auth=await(await api.post('/api/auth/login',{data:{identifier:username,password}})).json();headers={Authorization:`Bearer ${auth.accessToken}`};
   await page.goto('/auth');await page.getByLabel('Username or mobile number',{exact:true}).fill(username);await page.getByLabel('Password',{exact:true}).fill(password);await page.getByRole('button',{name:'Continue',exact:true}).click();await expect(page).toHaveURL(/dashboard/);
-  await page.goto('/finance');const overview=page.getByRole('region',{name:'Monthly overview',exact:true}),renewals=page.getByRole('region',{name:/^Bills & warranties/});
+  await page.goto('/finance');await page.getByRole('combobox',{name:'Report',exact:true}).selectOption('MONTH');const overview=page.getByRole('region',{name:'Monthly overview',exact:true}),renewals=page.getByRole('region',{name:/^Bills & warranties/});
   await expect(overview).toHaveAttribute('aria-busy','false');await expect(renewals).toHaveAttribute('aria-busy','false');
   expect((await overview.boundingBox())!.y).toBeLessThan((await renewals.boundingBox())!.y);
   await expect(renewals.getByRole('searchbox')).toHaveCount(0);

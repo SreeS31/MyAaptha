@@ -1,0 +1,14 @@
+.lab{max-width:1240px;margin:auto;padding:clamp(10px,3vw,36px);color:#17334b;font:16px/1.5 system-ui}
+.lab header,.lab section{padding:clamp(14px,2vw,26px);border:1px solid #d3e2eb;border-radius:18px;margin-bottom:16px;background:white}
+.lab header,.lab button[aria-pressed=true]{background:#105565;color:white}
+.lab h1,.lab h2,.lab p{margin:6px 0 12px;color:inherit}
+.labRow{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:10px 0}
+.labRow strong{background:#e3f4ef;padding:8px 16px;border-radius:10px}
+.lab :is(button,input,select){font:inherit;min-height:44px;max-width:100%;border-radius:10px;border:1px solid #9bb8c8;background:white;color:#124c62;padding:8px 12px}
+.lab input{min-width:0;flex:1}
+.lab button,.lab summary{cursor:pointer}
+.lab button:hover{border-color:#008277;box-shadow:0 0 0 2px #3db6aa}
+.labView{overflow:auto;height:clamp(370px,60vh,640px);background:#f3f8fc;border:1px solid #cddde9;border-radius:12px}
+.lab .labNode{position:absolute;display:grid;place-items:center;width:128px;height:102px;padding:4px;font-size:14px;line-height:1.15;box-shadow:0 4px 10px #163a5614}
+
+.lab header h1{color:#fff;font-size:clamp(1.6rem,3vw,2.2rem);font-weight:700}

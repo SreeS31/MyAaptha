@@ -32,11 +32,28 @@ function Breakdown({plan,year,option,money}:{plan:HouseholdPlan;year:number;opti
  </div>;
 }
 
+export function InvestmentSuggestions({row,money,recorded}:{row:{net:number;balance?:number};money:Money;recorded?:string}){
+ const [show,setShow]=useState(false);
+ if(row.net<=0&&!(Number(row.balance)>0))return null;
+ return <div style={{marginTop:8}}>
+  <button type="button" aria-expanded={show} onClick={()=>setShow(!show)}>Investment suggestions</button>
+  {show&&<div style={{whiteSpace:'normal',minWidth:210,maxWidth:350,textAlign:'left',fontWeight:400}}>
+   {row.net<=0?<p>Closing cash is {money(row.balance!)} but this year has no surplus. Reserve enough to cover future deficits before committing funds.</p>:<p>{recorded?'Recorded net savings':'Projected surplus'} {money(row.net)}. {recorded?'Confirm that all expenses for the period are recorded.':'Monthly average '+money(row.net/12)+'.'} Check available cash before committing.</p>}
+   {row.balance!==undefined&&row.balance<=0?<p>Closing cash is still zero or negative. Cover the shortfall before investing.</p>:<>
+    <p>Keep upcoming bills and emergency savings accessible. Compare high-interest debt costs with potential investment returns first.</p>
+    <p>For near-term goals, compare accessible savings and short deposits. Check withdrawal restrictions and applicable deposit protection.</p>
+    <p>For longer goals, consider diversified low-cost funds only if you can tolerate losses. Compare fees, taxes and risk. Returns are uncertain.</p>
+   </>}
+   <small>Educational guidance only. <a href="https://investor.sebi.gov.in/" target="_blank" rel="noreferrer">SEBI investor education</a></small>
+  </div>}
+ </div>;
+}
+
 export function YearRow({plan,index,row,money,option='Current budget'}:{plan:HouseholdPlan;index:number;row:ProjectionPoint;money:Money;option?:string}){
  const [open,setOpen]=useState(false);
  return <><tr><th scope="row">Year {index+1} · {formatReportPeriod(row.period)}<br/>
   <button type="button" aria-expanded={open} aria-label={(open?'See less':'See more')+' for year '+(index+1)} onClick={()=>setOpen(!open)}>{open?'See less':'See more'}</button></th>
-  {[row.income,row.spending,row.net,row.balance,row.realBalance].map((n,i)=><td key={i}>{money(n)}</td>)}</tr>
+  {[row.income,row.spending,row.net,row.balance,row.realBalance].map((n,i)=><td key={i}>{money(n)}{i===2&&<InvestmentSuggestions row={row} money={money}/>}</td>)}</tr>
   {open&&<tr><td colSpan={6}><Breakdown plan={plan} year={index+1} option={option} money={money}/></td></tr>}</>;
 }
 

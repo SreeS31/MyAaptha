@@ -1,6 +1,7 @@
 'use client';
 import {formatDateTime,formatReportPeriod} from '../lib/date-display';
  
+import {InvestmentSuggestions} from './PlanGuidance';
 import PrivateSharing from '../components/PrivateSharing';
 import RenewalTracker from './RenewalTracker';
 import HouseholdPlanner from './HouseholdPlanner';
@@ -24,8 +25,8 @@ const money=(value:number)=>new Intl.NumberFormat('en-IN',{style:'currency',curr
 const friendly=(value:string)=>value.toLowerCase().replaceAll('_',' ').replace(/^./,char=>char.toUpperCase());
 export default function FinancePage(){
  const router=useRouter();
- const [month,setMonth]=useState(new Date().toISOString().slice(0,7)),[data,setData]=useState<FinancialSummary>(),[error,setError]=useState('');
- const [period,setPeriod]=useState('MONTH'),[zone,setZone]=useState('Asia/Kolkata'),[report,setReport]=useState<FinanceReport>();
+ const [month,setMonth]=useState(new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit'}).format(new Date())),[data,setData]=useState<FinancialSummary>(),[error,setError]=useState('');
+ const [period,setPeriod]=useState('YEAR'),[zone,setZone]=useState('Asia/Kolkata'),[report,setReport]=useState<FinanceReport>();
  const [mode,setMode]=useState<'manual'|'sms'>('manual'),[busy,setBusy]=useState(false),[formError,setFormError]=useState(''),[notice,setNotice]=useState('');
  const [query,setQuery]=useState(''),[direction,setDirection]=useState('ALL'),[deleting,setDeleting]=useState<FinancialTransaction|null>(null);
  const entry=useRef<HTMLDetailsElement>(null),confirm=useRef<HTMLDialogElement>(null),loadSequence=useRef(0);
@@ -41,11 +42,11 @@ export default function FinancePage(){
   <PageHeading title="Financial wellbeing" help="Recorded income and spending in INR. Transfers are excluded from these totals; net saved is not a bank balance." actions={<><StatementImport zone={zone} onImported={()=>void load()}/><label className="heading-filter">Report<select aria-label="Report" value={period} onChange={e=>{setPeriod(e.target.value);setData(undefined);}}><option value="MONTH">Monthly</option><option value="QUARTER">Quarterly</option><option value="YEAR">Yearly</option></select></label><label className="heading-filter">Month<input type="month" value={month} onChange={e=>{setMonth(e.target.value);setData(undefined);}}/></label><label className="heading-filter">Timezone<select aria-label="Timezone" value={zone} onChange={e=>{setZone(e.target.value);setData(undefined);}}>{['Asia/Kolkata','UTC','America/New_York','Europe/London','Asia/Dubai','Australia/Sydney',Intl.DateTimeFormat().resolvedOptions().timeZone].filter((value,index,array)=>array.indexOf(value)===index).map(value=><option key={value}>{value}</option>)}</select></label><button className="btn btn-secondary" disabled={!data} onClick={async()=>{try{const blob=await exportFinanceReport(period,month,zone),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`myaaptha-${period.toLowerCase()}-${month}.csv`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){setError((e as Error).message);}}}>Export CSV</button><button className="btn btn-primary" aria-label="Add transaction" onClick={openEntry}>+ Add transaction</button></>}/>
   {error&&<p className="network-message error-message" role="alert">{error} <button type="button" onClick={()=>void load()}>Try again</button></p>}
   <HouseholdPlanner/>
-  <h2 className="finance-actual-heading">Actual transactions</h2>
+  <h2 className="finance-actual-heading">Actual transactions{period==='YEAR'&&month?' - January 1 to December 31, '+month.slice(0,4):''}</h2>
   <section className="finance-metrics" aria-label="Report overview" aria-busy={!data&&!error}>
    <article className="finance-income"><div className="finance-metric-label"><span className="finance-metric-icon"><FinanceIcon name="income"/></span><span>Income</span></div><strong>{data?money(data.income):'...'}</strong></article>
    <article className="finance-spending"><div className="finance-metric-label"><span className="finance-metric-icon"><FinanceIcon name="spending"/></span><span>Spending</span></div><strong>{data?money(data.spending):'...'}</strong><small>{categoryRows.length?`Across ${categoryRows.length} ${categoryRows.length===1?'category':'categories'}`:''}</small></article>
-   <article className={`finance-balance ${(data?.net||0)<0?'negative':''}`}><div className="finance-metric-label"><span className="finance-metric-icon"><FinanceIcon name="wallet"/></span><span>Net saved</span><InfoTip label="About net saved">Recorded income minus recorded spending for the selected report period. Transfers are excluded. This is not a bank balance.</InfoTip></div><strong>{data?money(data.net):'...'}</strong><small>{data&&data.net<0?'Spending exceeds recorded income':data&&data.income>0?`${Math.round(data.net/data.income*100)}% of recorded income retained`:''}</small></article>
+   <article className={`finance-balance ${(data?.net||0)<0?'negative':''}`}><div className="finance-metric-label"><span className="finance-metric-icon"><FinanceIcon name="wallet"/></span><span>Net saved</span><InfoTip label="About net saved">Recorded income minus recorded spending for the selected report period. Transfers are excluded. This is not a bank balance.</InfoTip></div><strong>{data?money(data.net):'...'}</strong><small>{data&&data.net<0?'Spending exceeds recorded income':data&&data.income>0?`${Math.round(data.net/data.income*100)}% of recorded income retained`:''}</small>{data&&<InvestmentSuggestions key={period+month+zone} recorded={period} row={data} money={money}/>}</article>
   </section>
   {report&&<section className="card statement-trends" aria-label="Report timeline"><header><h2>{period==='YEAR'?month.slice(0,4):period==='QUARTER'?`Q${Math.floor((Number(month.slice(5))-1)/3)+1} ${month.slice(0,4)}`:month}</h2>{report.transfers>0&&<small>{money(report.transfers)} transfer movements excluded</small>}</header><div className="statement-timeline">{report.timeline?.map(point=><article key={point.label}><strong>{formatReportPeriod(point.label)}</strong><span>Received {money(point.income)}</span><span>Spent {money(point.spending)}</span><span>Net {money(point.net)}</span></article>)}</div></section>}
   {!error&&period==='MONTH'&&report?.period===period&&report.anchor===month&&report.zone===zone&&
