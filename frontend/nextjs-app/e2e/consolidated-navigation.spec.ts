@@ -41,6 +41,8 @@ for(const owner of [true,false])test('tree lab opens from the admin menu with ow
  await mount(page,'ADMIN',true,owner);
  await page.goto('/admin-access');
  const menu=page.getByRole('button',{name:'Toggle main menu'});
+ // Wait for the admin profile and mobile layout before reading the menu state.
+ await expect(page.locator('#workspace-navigation a[href="/tree-lab"]')).toHaveCount(1);
  if(await menu.getAttribute('aria-expanded')==='false')await menu.click();
  const link=page.getByRole('link',{name:'Tree lab · 1 lakh+',exact:true});
  await expect(link).toHaveAttribute('href','/tree-lab');
