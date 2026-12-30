@@ -61,6 +61,15 @@ class NetworkControllerTest {
         .andExpect(jsonPath("$.members[?(@.person.id == " + friend.get("id").asLong() + " && @.admin == true)]").exists());
 
     String friendToken = login(friend.get("phoneNumber").asText());
+    mockMvc.perform(get("/api/network/shared-trees/memberships").header(auth(),"Bearer "+friendToken))
+        .andExpect(status().isOk()).andExpect(jsonPath("$[0].kind").value("TREE"))
+        .andExpect(jsonPath("$[0].addedBy").value("Asha Rao"))
+        .andExpect(jsonPath("$[1].kind").value("CIRCLE"))
+        .andExpect(jsonPath("$[1].label").value("Close friends"))
+        .andExpect(jsonPath("$[1].addedBy").value("Asha Rao"))
+        .andExpect(jsonPath("$[1].phoneNumber").doesNotExist());
+    mockMvc.perform(get("/api/network/shared-trees/memberships").header(auth(),"Bearer "+token))
+        .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
     mockMvc.perform(post("/api/network/presence/heartbeat").header(auth(), "Bearer " + friendToken)).andExpect(status().isOk());
     mockMvc.perform(post("/api/network/presence/direct/" + owner.get("id").asLong() + "/typing")
         .header(auth(), "Bearer " + friendToken).contentType(MediaType.APPLICATION_JSON).content("{\"typing\":true}"))
@@ -97,6 +106,16 @@ class NetworkControllerTest {
     mockMvc.perform(put("/api/network/circles/"+circleId+"/posts/"+circlePostId).header(auth(),"Bearer "+friendToken).contentType(MediaType.APPLICATION_JSON).content("{\"message\":\"Edited circle update\"}")).andExpect(status().isOk()).andExpect(jsonPath("$.message").value("Edited circle update")).andExpect(jsonPath("$.editedAt").exists());
     mockMvc.perform(put("/api/network/circles/"+circleId+"/posts/"+circlePostId).header(auth(),"Bearer "+token).contentType(MediaType.APPLICATION_JSON).content("{\"message\":\"Not mine\"}")).andExpect(status().isForbidden());
     mockMvc.perform(delete("/api/network/circles/"+circleId+"/posts/"+circlePostId).header(auth(),"Bearer "+friendToken)).andExpect(status().isConflict());
+    familyJdbc.update("update relationships set visibility_scope='PRIVATE' where owner_user_id=? and related_user_id=?",owner.get("id").asLong(),friend.get("id").asLong());
+    familyJdbc.update("delete from circle_members where circle_id=? and user_id=?",circleId,friend.get("id").asLong());
+    mockMvc.perform(get("/api/network/shared-trees/memberships").header(auth(),"Bearer "+friendToken))
+        .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+    mockMvc.perform(post("/api/network/chats/groups").header(auth(),"Bearer "+token)
+        .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Weekend group\",\"memberIds\":["+friend.get("id").asLong()+"]}"))
+        .andExpect(status().isOk());
+    mockMvc.perform(get("/api/network/shared-trees/memberships").header(auth(),"Bearer "+friendToken))
+        .andExpect(status().isOk()).andExpect(jsonPath("$[0].kind").value("GROUP"))
+        .andExpect(jsonPath("$[0].addedBy").value("Asha Rao"));
   }
 
   @Test

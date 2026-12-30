@@ -9,6 +9,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { bulkUpdateMilestoneStatus, createCircle, createMilestone, createPerson, createProject, createRelationship, createTask, createTaskGroup, createUser, deleteMilestone, fetchCircles, fetchDashboardSummary, fetchMilestones, fetchPeople, fetchPermissions, fetchProjects, fetchRelationships, fetchSessionProfile, fetchTaskGroups, fetchTasks, fetchUsers, hasAuthSession, isUnauthorizedError, logout, updateCircle, updateMilestone, updatePermission, updatePerson, updateProject, updateRelationship, updateTask, updateUser } from '../lib/api';
 import UserNetworkDashboard from './UserNetworkDashboard';
 import AppDownloadCard from '../components/AppDownloadCard';
+import MembershipInbox from './MembershipInbox';
 import UpcomingOccasions from './UpcomingOccasions';
 
 type ResourceType = 'user' | 'person' | 'circle' | 'project' | 'task' | 'milestone';
@@ -708,6 +709,7 @@ export default function DashboardPage() {
         <div className="welcome-orbit" aria-hidden="true"><span /><span /><span /></div>
       </section>
 
+      <MembershipInbox/>
       <UpcomingOccasions/>
       <AppDownloadCard/>
       <section className="metric-grid">

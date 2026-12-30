@@ -31,6 +31,9 @@ export default function OtpAccessForm({own=false,initialPurpose='LOGIN'}:{own?:b
  return <section className="card" style={{maxWidth:540,margin:'2rem auto',padding:24}}><h1>{own?'Verify your contact':purpose==='REGISTER'?'Create your account':purpose==='RECOVER'?'Reset password':'Sign in with a code'}</h1>
  {sharedRequested&&<p>Shared trees will open after sign-in. Use the email or mobile number from your invitation.</p>}
  {!own&&<label>Action<select disabled={busy||!!challenge} value={purpose} onChange={e=>{setPurpose(e.target.value as OtpPurpose);reset();}}><option value="LOGIN">Sign in</option><option value="REGISTER">Get started</option><option value="RECOVER">Forgot password</option></select></label>}
+ {!own&&!done&&!challenge&&purpose==='REGISTER'&&<p>Invited to a tree, circle or group? Verify the same mobile number or email that received the invitation. After sign-in, look for Who added me on your dashboard.</p>}
+ {!own&&!done&&!challenge&&purpose==='RECOVER'&&<p>Choose SMS or email below. Use a verified contact already linked to your account.</p>}
+ {done&&purpose==='RECOVER'&&<Link className="btn btn-primary" href={sharedRequested?'/auth?after=shared':'/auth'}>Sign in with your new password</Link>}
  {!done&&<form style={{display:'grid',gap:16,marginTop:16}} onSubmit={async event=>{event.preventDefault();setBusy(true);setMessage('');try{
   if(!challenge){const result=await startAccessCode(channel,purpose,destination.trim());setChallenge(result.challengeId);setMessage(`If this contact is eligible, a code has been sent. Use the latest code within ${channel==='SMS'?5:10} minutes.`);}
   else if(purpose==='REGISTER'&&!setupTicket){const route=await resolveRegistration(challenge,code);setCode('');if(route.action==='SIGN_IN'){setDone(true);setMessage('Welcome back. Your account is ready. Sign in with your password, or choose Forgot password.');}else{setSavedConnection(route.savedConnection);setSetupTicket(route.setupTicket!);setMessage(route.savedConnection?'Your contact was saved in a relationship. You have not joined yet. Choose your own login to continue.':'Contact verified. Choose your login to create your account.');}}
@@ -49,6 +52,7 @@ export default function OtpAccessForm({own=false,initialPurpose='LOGIN'}:{own?:b
    {busy?'Please wait...':'Send a sign-in code to the same '+(channel==='SMS'?'phone':'email')}
   </button>}
  <p role="status" aria-live="polite">{message}</p>{policy&&!policy.enabled&&<p>Verified access is awaiting provider setup.</p>}
- {!own&&<><p>Sign-in and recovery use verified contacts only. Existing members can sign in with their password, then <Link href="/verify-contact">verify their contact</Link> once. Administrators continue using their password and authenticator.</p><Link href={sharedRequested||(savedConnection&&(done||openShared))?'/auth?after=shared':'/auth'}>Password sign-in</Link> &middot; <Link href="/recover-account">Forgot password</Link></>}
+ {!own&&done&&purpose==='REGISTER'&&<Link className="btn btn-primary" href={sharedRequested||savedConnection?'/auth?after=shared':'/auth'}>Password sign-in</Link>}
+ {!own&&<><p>Sign-in and recovery use verified contacts only. Existing members can sign in with their password, then <Link href="/verify-contact">verify their contact</Link> once. Administrators continue using their password and authenticator.</p>{!(done&&(purpose==='REGISTER'||purpose==='RECOVER'))&&<><Link href={sharedRequested||(savedConnection&&openShared)?'/auth?after=shared':'/auth'}>Password sign-in</Link> &middot; </>}<Link href="/recover-account">Forgot password</Link></>}
  </section>;
 }

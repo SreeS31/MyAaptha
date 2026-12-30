@@ -24,7 +24,7 @@ function CircleContent(){
   },[router]);
   useEffect(()=>{if(!hasAuthSession())router.replace('/auth');else return startPolling(load,30000);},[load,router]);
   useEffect(()=>{const listener=(event:Event)=>setQuery((event as CustomEvent<string>).detail);window.addEventListener('myaaptha:page-search',listener);return()=>window.removeEventListener('myaaptha:page-search',listener);},[]);
-  const visible=useMemo(()=>{const term=query.trim().toLowerCase(),available=circles.filter(c=>ownership==='mine'?c.ownedByCurrentUser:ownership==='others'?!c.ownedByCurrentUser:true);return term?available.filter(circle=>circle.name.toLowerCase().includes(term)||circle.description?.toLowerCase().includes(term)||circle.members.some(member=>member.person.displayName.toLowerCase().includes(term))):available;},[circles,query,ownership]);
+  const visible=useMemo(()=>{const term=query.trim().toLowerCase(),available=circles.filter(c=>ownership==='mine'?c.ownedByCurrentUser:ownership==='others'?!c.ownedByCurrentUser:true);if(selectedCircle>0)available.sort((a,b)=>Number(b.id===selectedCircle)-Number(a.id===selectedCircle));return term?available.filter(circle=>circle.name.toLowerCase().includes(term)||circle.description?.toLowerCase().includes(term)||circle.members.some(member=>member.person.displayName.toLowerCase().includes(term))):available;},[circles,query,ownership,selectedCircle]);
   async function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault();if(saving)return;
     const form=event.currentTarget,values=new FormData(form),name=String(values.get('name')||'').trim();

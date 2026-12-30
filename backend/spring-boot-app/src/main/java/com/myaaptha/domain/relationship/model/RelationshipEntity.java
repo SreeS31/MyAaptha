@@ -21,6 +21,11 @@ public class RelationshipEntity {
   @Column(name = "owner_user_id")
   private Long ownerUserId;
 
+  @Column(name="added_by_user_id")
+  private Long addedByUserId;
+  public Long getAddedByUserId(){return addedByUserId;}
+  public void setAddedByUserId(Long id){addedByUserId=id;}
+
   @Column(name = "related_user_id")
   private Long relatedUserId;
 

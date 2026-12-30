@@ -1,6 +1,7 @@
 'use client';
 import {formatDateTime} from '../lib/date-display';
 
+import MembershipInbox from './MembershipInbox';
 import SharedRelationshipTrees from './SharedRelationshipTrees';
 import RelationshipEditDialog from './RelationshipEditDialog';
 import {useMessagingCalls} from '../messages/MessagingCalls';
@@ -302,7 +303,7 @@ export default function UserNetworkDashboard({ username, treeOnly=false }: { use
     if(selfUserId!==undefined)window.localStorage.setItem(`myaaptha-network-view:${selfUserId}`,view);
     if(treeOnly&&searchParams.has('view')){
       const url=new URL(window.location.href);
-      url.searchParams.set('view',view);
+      url.searchParams.set('view',view);url.searchParams.delete('owner');
       window.history.replaceState(null,'',url);
     }
   };
@@ -628,6 +629,7 @@ export default function UserNetworkDashboard({ username, treeOnly=false }: { use
   return <main className="container user-network-dashboard">
     {editingRelationship&&<RelationshipEditDialog relationship={editingRelationship} relationships={relationships} companies={employmentCompanies} onClose={()=>setEditingRelationship(null)} onSaved={async()=>{const id=editingRelationship?.person.id;await refresh();if(id)setFamilyRevealRequest({personId:id,token:Date.now()});}}/>}
     <PageHeading title={treeOnly?"Relationship tree":"Dashboard"} help="Find people you know, define relationships and organize them into circles."/>
+    {selfUserId!==undefined&&(!treeOnly||networkView==='shared')&&<MembershipInbox key={'inbox-'+selfUserId}/>}
     {selfUserId!==undefined&&<InvitationManager onReveal={treeOnly?personId=>{chooseNetworkView('tree');setFamilyRevealRequest({personId,token:Date.now()});}:undefined} key={selfUserId} viewer={selfUserId} circles={circles} relationships={relationships} refresh={refresh}/>}
     {!treeOnly&&<>
     <UpcomingOccasions/>
@@ -656,7 +658,7 @@ export default function UserNetworkDashboard({ username, treeOnly=false }: { use
 
     <div className="family-view-toolbar" role="group" aria-label="Relationship view"><button type="button" aria-pressed={networkView === 'tree'} className={networkView === 'tree' ? 'selected' : ''} onClick={() => chooseNetworkView('tree')}>Family tree</button><button type="button" aria-pressed={networkView === 'chain'} className={networkView === 'chain' ? 'selected' : ''} onClick={() => chooseNetworkView('chain')}>Chain explorer</button><button type="button" aria-pressed={networkView==='suggestions'} className={networkView==='suggestions'?'selected':''} onClick={()=>chooseNetworkView('suggestions')}>Suggested trees</button><button type="button" aria-pressed={networkView==='saved'} className={networkView==='saved'?'selected':''} onClick={()=>chooseNetworkView('saved')}>My trees</button><button type="button" aria-pressed={networkView==='whatsapp'} className={networkView==='whatsapp'?'selected':''} onClick={()=>chooseNetworkView('whatsapp')}>WhatsApp groups</button><button type="button" aria-pressed={networkView==='shared'} className={networkView==='shared'?'selected':''} onClick={()=>chooseNetworkView('shared')}>Shared trees</button></div>
     {(networkView==='suggestions'||networkView==='saved')&&<ReviewedTreeWorkspace key={networkView} mode={networkView}/>}
-    {networkView==='shared'&&<SharedRelationshipTrees/>}
+    {networkView==='shared'&&<SharedRelationshipTrees key={searchParams.get('owner')} requestedOwner={Number(searchParams.get('owner'))}/> }
     {networkView==='whatsapp'&&<WhatsAppTreeImport/>}
     {networkView === 'chain' && <ChainExplorer people={uniqueGraphPeople.map(person => ({...person, gender: person.self ? selfGender : person.relationship?.person.gender}))} edges={displayGraphEdges} root={selfGraphId}/>}
     <div hidden={networkView !== 'tree'}>

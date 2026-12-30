@@ -122,6 +122,7 @@ public class NetworkService {
         .findByOwnerUserIdAndRelatedUserId(currentUserId, related.getId())
         .orElseGet(RelationshipEntity::new);
     relationship.setOwnerUserId(currentUserId);
+    if(relationship.getId()==null)relationship.setAddedByUserId(currentUserId);
     relationship.setRelatedUserId(related.getId());
     if(relationship.getId()!=null && (!java.util.Objects.equals(relationship.getRelativeToUserId(),null) || !relationship.getType().equalsIgnoreCase(type)))throw new ResponseStatusException(HttpStatus.CONFLICT,"This person already has a relationship in your tree. Use Quick edit to review changes instead of replacing it.");
     Long chosenParent=resolveOtherParent(currentUserId,related.getId(),type,null,request.coParentUserId(),request.otherParentUnknown(),relationship);
@@ -221,6 +222,7 @@ public class NetworkService {
         .findByOwnerUserIdAndRelatedUserId(currentUserId, person.getId()).orElseGet(RelationshipEntity::new);
     if(!actor.equals(currentUserId)&&relationship.getId()!=null)throw new ResponseStatusException(HttpStatus.CONFLICT,"This person is already in the tree. Existing relationships were not changed");
     relationship.setOwnerUserId(currentUserId);
+    if(relationship.getId()==null)relationship.setAddedByUserId(actor);
     relationship.setRelatedUserId(person.getId());
 
     if(relationship.getId()!=null && (!java.util.Objects.equals(relationship.getRelativeToUserId(),relativeToUserId) || !relationship.getType().equalsIgnoreCase(type)))throw new ResponseStatusException(HttpStatus.CONFLICT,"This person already has a relationship in your tree. Use Quick edit to review changes instead of replacing it.");
@@ -387,6 +389,7 @@ public class NetworkService {
     Long circleId=circle.getId();
     circle.getMemberUserIds().add(userId);
     circle=circleRepository.save(circle);
+    circleRepository.recordInviter(circleId,userId,currentUserId);
     var member=requireUser(userId);
     if ("INVITED".equals(member.getAccountStatus()) && "ACCOUNT".equals(member.getIdentityType())) {
       notificationService.notify(TreeInvitations.invitation(userId,"CIRCLE",circleId,requireUser(currentUserId).getFirstName()));

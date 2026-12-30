@@ -67,3 +67,41 @@ test('people are counted once, voice search stays local and refresh shows a join
  await expect(shared).toBeVisible();
  expect(writes).toEqual([]);
 });
+
+test('signed-in member sees actual inviters and opens the correct shared tree',async({page})=>{
+ await page.addInitScript(()=>{
+  localStorage.setItem('myaaptha.web-session.metadata',JSON.stringify({expiresIn:3600,receivedAtEpochMs:Date.now(),expiresAtEpochMs:Date.now()+3600000}));
+  Object.assign(window,{SpeechRecognition:class{
+   onresult?:(e:unknown)=>void;
+   start(){this.onresult?.({results:[[{transcript:'Asha.'}]]});}
+   abort(){}
+  }});
+ });
+ const owner={id:6,displayName:'Mira',accountStatus:'ACTIVE',identityType:'ACCOUNT'};
+ await page.route('**/api/**',async route=>{
+  const path=new URL(route.request().url()).pathname;
+  let data:unknown=[];
+  if(path==='/api/auth/me')data={id:1,username:'Member',role:'USER'};
+  else if(path==='/api/profile/me')data={firstName:'Member',photos:[]};
+  else if(path==='/api/settings/me')data={};
+  else if(path.includes('unread'))data={count:0};
+  else if(path==='/api/network/shared-trees/memberships')data=[
+   {kind:'TREE',id:6,label:'Relationship tree',owner:'Mira',addedBy:'Asha'},
+   {kind:'CIRCLE',id:7,label:'Neighbours',owner:'Lee',addedBy:null},
+   {kind:'GROUP',id:8,label:'Book club',owner:'Sam',addedBy:'Ravi'}];
+  else if(path==='/api/network/shared-trees')data={items:[],nextCursor:null};
+  else if(path==='/api/network/shared-trees/6')data={owner,audience:'RELATIVES',nodes:[{relationshipId:9,person:{...owner,id:1,displayName:'Member'},relationship:'Sister',anchorId:6,anchorVisible:true,visibilityScope:'RELATIVES'}],edges:[]};
+  await route.fulfill({json:data});
+ });
+ await page.goto('/dashboard');
+ const inbox=page.getByRole('region',{name:'Who added me'});
+ await expect(inbox).toContainText('Added by Asha');
+ await expect(inbox).toContainText('Owner: Lee');
+ await expect(inbox).not.toContainText('Added by Lee');
+ await expect(inbox.getByRole('link',{name:'Open circle'})).toHaveAttribute('href','/circles?circle=7');
+ await expect(inbox.getByRole('link',{name:'Open group'})).toHaveAttribute('href','/circles?circle=8');
+ await inbox.getByRole('button',{name:'Speak a membership name'}).click();
+ await expect(inbox.getByRole('listitem')).toHaveCount(1);
+ await inbox.getByRole('link',{name:'Open tree'}).click();
+ await expect(page.getByRole('button',{name:/Mira.*shared people/})).toHaveAttribute('aria-expanded','true');
+});

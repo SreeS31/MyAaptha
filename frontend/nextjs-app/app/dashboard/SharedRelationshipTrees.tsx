@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import {useEffect,useMemo,useRef,useState} from 'react';
+import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {authenticatedRequest} from '../lib/api';
 import {sharedFamilyModel,type SharedTree,type SharedTreePage,type SharedPerson} from '../lib/shared-trees';
 import SharedFamilyDiagram from './SharedFamilyDiagram';
@@ -19,20 +19,33 @@ function ContributorContact({owner,relationship}:{owner:number;relationship:numb
  return <details><summary>Your private contact</summary><div>{contact.phone}</div><div>{contact.email}</div></details>;
 }
 
-export default function SharedRelationshipTrees(){
+export default function SharedRelationshipTrees({requestedOwner=0}:{requestedOwner?:number}){
  const [revision,setRevision]=useState(0);
  const [adding,setAdding]=useState<number|null>(null),[notice,setNotice]=useState('');
  const [viewer,setViewer]=useState<number|null>(null);
  useEffect(()=>{let active=true;void authenticatedRequest<{id:number}>('/api/auth/me').then(me=>{if(active)setViewer(me.id);}).catch(()=>{});return()=>{active=false;};},[]);
  const [view,setView]=useState('ALL'),[page,setPage]=useState<SharedTreePage>({items:[],nextCursor:null}),[tree,setTree]=useState<SharedTree|null>(null),[selected,setSelected]=useState<SharedPerson|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[style,setStyle]=useState('modern'),[expand,setExpand]=useState(0);
  useEffect(()=>{setAdding(null);setNotice('');},[tree?.owner.id]);
- async function load(after=0){setBusy(true);setError('');try{const result=await authenticatedRequest<SharedTreePage>(`/api/network/shared-trees?view=${view}&afterId=${after}`);if(!result||!Array.isArray(result.items))throw new Error('Could not load shared trees. Please retry.');setPage(old=>after?{...result,items:[...old.items,...result.items]}:result);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
- useEffect(()=>{setTree(null);setSelected(null);void load();},[view]);
+ const load=useCallback(async(after=0)=>{setBusy(true);setError('');try{const result=await authenticatedRequest<SharedTreePage>(`/api/network/shared-trees?view=${view}&afterId=${after}`);if(!result||!Array.isArray(result.items))throw new Error('Could not load shared trees. Please retry.');setPage(old=>after?{...result,items:[...old.items,...result.items]}:result);}catch(e){setError((e as Error).message);}finally{setBusy(false);}},[view]);
+ useEffect(()=>{
+  setTree(null);setSelected(null);
+  if(view!=='ALL'||!Number.isSafeInteger(requestedOwner)||requestedOwner<=0){void load();return;}
+  let active=true;setBusy(true);setError('');
+  authenticatedRequest<SharedTree>(`/api/network/shared-trees/${requestedOwner}?publicOnly=false`).then(value=>{
+   if(!active)return;
+   setPage({items:[{owner:value.owner,audience:value.audience,people:value.nodes.length}],nextCursor:null});
+   setTree(value);
+   requestAnimationFrame(()=>{if(active)document.querySelector('.shared-tree-card')?.scrollIntoView({block:'start'});});
+  }).catch(()=>{if(active)setError('This tree is no longer available. Refresh to see shared trees.');})
+   .finally(()=>{if(active)setBusy(false);});
+  return ()=>{active=false;};
+ },[view,requestedOwner,load]);
  async function open(owner:number){if(tree?.owner.id===owner){setTree(null);setSelected(null);return;}setBusy(true);setSelected(null);setError('');try{setExpand(0);setTree(await authenticatedRequest<SharedTree>(`/api/network/shared-trees/${owner}?publicOnly=${view==='PUBLIC'}`));}catch(e){setTree(null);setError((e as Error).message);}finally{setBusy(false);}}
  const editor=useRef<HTMLDivElement>(null);
  useEffect(()=>{if(adding!==null)editor.current?.scrollIntoView({block:'nearest'});},[adding]);
  const model=useMemo(()=>tree?sharedFamilyModel(tree):null,[tree]),node=selected?model?.byPerson.get(selected.id):undefined;
  return <section className="shared-trees" aria-label="Shared relationship trees"><header><h2>Shared trees</h2><label>Show<select value={view} disabled={busy} onChange={e=>setView(e.target.value)}><option value="ALL">All shared trees</option><option value="RELATIVES">Relatives</option><option value="FRIENDS">Friends</option><option value="PUBLIC">Public</option></select></label><button disabled={busy} onClick={()=>{setTree(null);setSelected(null);void load();}}>Refresh</button></header>
+ {requestedOwner>0&&<Link href="/relationship-tree?view=shared">See all shared trees</Link>}
  <p className="shared-note">Tree members can update shared dates and add relationships or memories. Private contacts stay hidden.</p>
  {notice&&<p role="status">{notice}</p>}
  {error&&<p role="alert">{error}</p>}{busy&&<p role="status">Loading shared trees...</p>}

@@ -20,7 +20,8 @@ public class SharedRelationshipTrees {
   private static final Set<String> FAMILY=Set.of("mother","father","wife","husband","son","daughter","brother","sister","grandmother","grandfather","granddaughter","grandson","aunt","uncle","niece","nephew","cousin","guardian","relative");
   private final RelationshipRepository relationships;private final UserRepository users;
   private final UserProfileRepository profiles;private final UserBlockRepository blocks;
-  public SharedRelationshipTrees(RelationshipRepository relationships,UserRepository users,UserProfileRepository profiles,UserBlockRepository blocks){this.relationships=relationships;this.users=users;this.profiles=profiles;this.blocks=blocks;}
+  private final org.springframework.jdbc.core.JdbcTemplate db;
+  public SharedRelationshipTrees(RelationshipRepository relationships,UserRepository users,UserProfileRepository profiles,UserBlockRepository blocks,org.springframework.jdbc.core.JdbcTemplate db){this.db=db;this.relationships=relationships;this.users=users;this.profiles=profiles;this.blocks=blocks;}
   public record Person(long id,String displayName,String gender,String accountStatus,String identityType){}
   public record Node(long relationshipId,Person person,String relationship,String visibilityScope,Long anchorId,boolean anchorVisible,Long coParentId){}
   public record Summary(Person owner,String audience,int people){}
@@ -76,6 +77,46 @@ public class SharedRelationshipTrees {
     }
     return result;
   }
+  public record Membership(String kind,long id,String label,String owner,String addedBy){}
+  private record Source(String kind,long id,String label,long owner,Long actor){}
+  private String safeName(UserEntity user){
+    var name=String.join(" ",Objects.toString(user.getFirstName(),""),Objects.toString(user.getSurname(),"")).trim();
+    return name.isBlank()||name.contains("@")||name.matches("[+0-9 ()-]+")?"MyAaptha member":name;
+  }
+
+  @GetMapping("/memberships")
+  public ResponseEntity<List<Membership>> memberships(Principal principal){
+    long viewer=Long.parseLong(principal.getName());
+    var excluded=blocked(viewer);
+    var sources=new ArrayList<Source>();
+    for(var link:relationships.findByRelatedUserId(viewer)){
+      var owner=link.getOwnerUserId();
+      if(owner==null||owner==viewer||excluded.contains(owner)||"PRIVATE".equalsIgnoreCase(link.getVisibilityScope()))continue;
+      // Fetch the wider graph only if the direct edge cannot establish visibility.
+      if(!allowed(viewer,owner,link,audience(owner,viewer,List.of(link)),false)){
+        if(link.getRelativeToUserId()==null||!allowed(viewer,owner,link,audience(owner,viewer,relationships.findByOwnerUserId(owner)),false))continue;
+      }
+      sources.add(new Source("TREE",owner,"Relationship tree",owner,link.getAddedByUserId()));
+    }
+    sources.addAll(db.query("""
+        select c.id,c.name,c.owner_user_id,m.added_by_user_id,c.description
+        from circle_members m join circles c on c.id=m.circle_id
+        where m.user_id=? and c.owner_user_id<>? and c.auto_organized=false
+        order by c.id desc
+        """,(rs,i)->new Source("Circle conversation".equals(rs.getString(5))?"GROUP":"CIRCLE",
+        rs.getLong(1),rs.getString(2),rs.getLong(3),rs.getObject(4,Long.class)),viewer,viewer));
+    var ids=new LinkedHashSet<Long>();
+    for(var s:sources){ids.add(s.owner());if(s.actor()!=null)ids.add(s.actor());}
+    ids.removeAll(excluded);
+    var list=new ArrayList<>(ids);
+    var names=new HashMap<Long,String>();
+    for(int i=0;i<list.size();i+=500)
+      users.findAllById(list.subList(i,Math.min(i+500,list.size()))).stream().filter(this::active)
+        .forEach(user->names.put(user.getId(),safeName(user)));
+    return response(sources.stream().filter(s->names.containsKey(s.owner())&&!Objects.equals(s.actor(),viewer))
+        .map(s->new Membership(s.kind(),s.id(),s.label(),names.get(s.owner()),names.get(s.actor()))).toList());
+  }
+
   @GetMapping public ResponseEntity<Page> list(Principal principal,@RequestParam(defaultValue="ALL") String view,@RequestParam(defaultValue="0") long afterId){
     long viewer=Long.parseLong(principal.getName());if(!Set.of("ALL","PUBLIC","RELATIVES","FRIENDS").contains(view))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Choose a valid shared-tree view");
     Set<Long> blocked=blocked(viewer);var candidates=relationships.sharedOwnerCandidates(viewer,Math.max(0,afterId),PageRequest.of(0,21));
