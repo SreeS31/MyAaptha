@@ -52,14 +52,18 @@ public class Msg91Otp {
   public boolean invitationConfigured(){
     return !key.isBlank()&&invitationTemplate.matches("[a-fA-F0-9]{24}")&&!templates.containsValue(invitationTemplate);
   }
-  /** Approved static invitation flow. Never substitute an OTP or a user-supplied message. */
-  public void invite(String phone){
+  public static final String JOIN_URL="https://myaaptha.com/verify-access?purpose=REGISTER";
+  public static String invitationName(String value){
+    if(value==null)return "A MyAaptha member";
+    var name=value.strip().replaceAll(" +"," ");
+    return name.matches("[\\p{L}][\\p{L}\\p{M} '-]{0,29}")?name:"A MyAaptha member";
+  }
+  public void invite(String phone,String name){
     if(!invitationConfigured()||!phone.matches("\\+[1-9][0-9]{7,14}"))throw unavailable();
     Map<String,Object> body=new LinkedHashMap<>();
     body.put("template_id",invitationTemplate);
     body.put("short_url","0");body.put("realTimeResponse","1");
-    if(!sender.isBlank())body.put("sender",sender);
-    body.put("recipients",List.of(Map.of("mobiles",phone.substring(1))));
+    body.put("recipients",List.of(Map.of("mobiles",phone.substring(1),"name",invitationName(name),"url",JOIN_URL)));
     post(body);
   }
   private void post(Map<String,Object> body){

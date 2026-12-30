@@ -23,6 +23,9 @@ class TreeInvitationsTest {
     var service=new TreeInvitations(users,relationships,email,sms,mock(EphemeralState.class),circles,blocks,100);
     var n=new NotificationEntity();
     n.setUserId(2L);n.setEntityId(3L);n.setType("INVITATION");n.setEntityType("RELATIONSHIP");n.setActionUrl("/auth");
+    var command=TreeInvitations.invitation(2L,"RELATIONSHIP",3L,"Mira");
+    n.setTitle(command.title());n.setBody(command.body());
+    assertTrue(n.getBody().contains(Msg91Otp.JOIN_URL));
     assertTrue(TreeInvitations.matches(n));
     var person=mock(UserEntity.class);
     when(users.findById(2L)).thenReturn(Optional.of(person));
@@ -51,7 +54,7 @@ class TreeInvitationsTest {
     when(person.getAccountStatus()).thenReturn("INVITED");
     when(relationships.findById(3L)).thenReturn(Optional.empty());
     assertNotNull(service.send(n,d));
-    verify(sms).invite(person.getPhoneNumber());
+    verify(sms).invite(person.getPhoneNumber(),"Mira");
     n.setEntityType("CIRCLE");
     assertTrue(TreeInvitations.matches(n));
     assertEquals("Circle membership removed",service.send(n,d));
@@ -62,7 +65,7 @@ class TreeInvitationsTest {
     when(blocks.blockedEitherWay(4L,2L)).thenReturn(true);
     assertNotNull(service.send(n,d));
     verify(email,times(2)).sendTreeInvitation(eq(person.getEmail()),any(),any(),anyString());
-    verify(sms,times(2)).invite(person.getPhoneNumber());
+    verify(sms,times(2)).invite(person.getPhoneNumber(),"Mira");
     n.setActionUrl("/dashboard?circleId=3");
     assertFalse(TreeInvitations.matches(n));
   }

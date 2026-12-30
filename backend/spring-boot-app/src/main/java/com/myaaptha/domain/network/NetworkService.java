@@ -32,6 +32,7 @@ import com.myaaptha.domain.user.model.UserEntity;
 import com.myaaptha.domain.profile.UserProfileRepository;
 import com.myaaptha.domain.profile.model.UserProfileEntity;
 import com.myaaptha.domain.notification.NotificationCommand;
+import com.myaaptha.domain.notification.TreeInvitations;
 import com.myaaptha.domain.notification.NotificationService;
 import com.myaaptha.domain.privacy.UserBlockRepository;
 
@@ -240,7 +241,7 @@ public class NetworkService {
     if("ACCOUNT".equals(identityType)){
       UserEntity owner=requireUser(actor);
       if(newInvitation){
-        inviteAccount(person.getId(),"RELATIONSHIP",relationship.getId());
+        notificationService.notify(TreeInvitations.invitation(person.getId(),"RELATIONSHIP",relationship.getId(),owner.getFirstName()));
       }else if("ACTIVE".equals(person.getAccountStatus())){
         notificationService.notify(new NotificationCommand(person.getId(),"RELATIONSHIP","New relationship",profileDisplayName(owner)+" added you as "+type,"/dashboard","RELATIONSHIP",relationship.getId()));
       }
@@ -381,12 +382,6 @@ public class NetworkService {
     addVerifiedMember(actor,administeredCircle(actor,circleId),userId);
   }
 
-  private void inviteAccount(Long personId,String entity,Long id) {
-    notificationService.notify(new NotificationCommand(personId,"INVITATION","Join MyAaptha",
-        "You have been invited to MyAaptha. Visit https://myaaptha.com/verify-access?purpose=REGISTER and verify this contact. If unexpected, ignore this invitation.",
-        "/auth",entity,id));
-  }
-
   private NetworkCircleDto addVerifiedMember(Long currentUserId,CircleEntity circle,Long userId) {
     if(circle.getMemberUserIds().contains(userId))return toCircle(circle,currentUserId);
     Long circleId=circle.getId();
@@ -394,7 +389,7 @@ public class NetworkService {
     circle=circleRepository.save(circle);
     var member=requireUser(userId);
     if ("INVITED".equals(member.getAccountStatus()) && "ACCOUNT".equals(member.getIdentityType())) {
-      inviteAccount(userId,"CIRCLE",circleId);
+      notificationService.notify(TreeInvitations.invitation(userId,"CIRCLE",circleId,requireUser(currentUserId).getFirstName()));
     } else if ("ACTIVE".equals(member.getAccountStatus()) && !"MANAGED".equals(member.getIdentityType()))
       notificationService.notify(new NotificationCommand(userId,"INVITATION","Added to "+circle.getName(),profileDisplayName(requireUser(currentUserId))+" added you to this circle","/dashboard?circleId="+circleId,"CIRCLE",circleId));
     return toCircle(circle, currentUserId);

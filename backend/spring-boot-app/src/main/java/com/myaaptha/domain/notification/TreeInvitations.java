@@ -30,6 +30,15 @@ public class TreeInvitations {
     this.users=users;this.relationships=relationships;this.email=email;this.sms=sms;this.limits=limits;this.dailyLimit=dailyLimit;
   }
 
+  private static final String INVITE_PREFIX="MyAaptha invitation from ";
+  public static NotificationCommand invitation(Long personId,String entity,Long id,String firstName){
+    var inviter=Msg91Otp.invitationName(firstName);
+    return new NotificationCommand(personId,"INVITATION",INVITE_PREFIX+inviter,
+        inviter+" invited you to MyAaptha. Verify the email address that received this invitation at "
+        +Msg91Otp.JOIN_URL+". If unexpected, ignore this invitation. Never share your verification code.",
+        "/auth",entity,id);
+  }
+
   static boolean matches(NotificationEntity n){
     return "INVITATION".equals(n.getType()) && ("RELATIONSHIP".equals(n.getEntityType()) || "CIRCLE".equals(n.getEntityType())) && "/auth".equals(n.getActionUrl());
   }
@@ -58,7 +67,9 @@ public class TreeInvitations {
       email.sendTreeInvitation(address,n.getTitle(),n.getBody(),String.valueOf(d.getId()));
     }else{
       if(limits.increment("otp-sms-budget",Duration.ofDays(1))>dailyLimit)return "SMS daily allowance reached";
-      sms.invite(address);
+      // Preserve the original contributor, who may be different from the tree owner.
+      var title=n.getTitle();
+      sms.invite(address,title!=null&&title.startsWith(INVITE_PREFIX)?title.substring(INVITE_PREFIX.length()):null);
     }
     return null;
   }

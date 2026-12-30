@@ -53,7 +53,7 @@ services:
       MYAAPTHA_EMAIL_PASSWORD: ${MYAAPTHA_EMAIL_PASSWORD:-}
       MYAAPTHA_EMAIL_FROM: ${MYAAPTHA_EMAIL_FROM:-}
       MYAAPTHA_VERIFIED_ACCESS_ENABLED: ${MYAAPTHA_VERIFIED_ACCESS_ENABLED:-false}
-      # Approved static invitation flow with the join URL, separate from OTP templates.
+      # Approved invitation flow 6b326325d3652e67dd0b64e2 uses name and url, separate from OTP templates.
       MSG91_INVITATION_TEMPLATE_ID: ${MSG91_INVITATION_TEMPLATE_ID:-}
       MSG91_AUTHKEY: ${MSG91_AUTHKEY:-}
       MSG91_SENDER_ID: ${MSG91_SENDER_ID:-}
