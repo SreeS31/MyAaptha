@@ -36,3 +36,17 @@ test('operator-approved owner can confirm authenticator without an SMS setup dep
  await expect(page.getByRole('heading',{name:'Owner / Super Admin setup',exact:true})).toBeVisible();await expect(page.getByRole('link',{name:'Verify phone',exact:true})).toHaveCount(0);
  await page.getByRole('button',{name:'Get setup key',exact:true}).click();await page.getByLabel('Authenticator code').fill('123456');await page.getByRole('button',{name:'Confirm and enable owner access',exact:true}).click();await expect.poll(()=>state.complete()).toBe(true);await expect(page.getByRole('heading',{name:'Authenticator confirmed'})).toBeVisible();
 });
+
+for(const owner of [true,false])test('tree lab opens from the admin menu with owner access '+owner,async({page})=>{
+ await mount(page,'ADMIN',true,owner);
+ await page.goto('/admin-access');
+ const menu=page.getByRole('button',{name:'Toggle main menu'});
+ if(await menu.getAttribute('aria-expanded')==='false')await menu.click();
+ const link=page.getByRole('link',{name:'Tree lab · 1 lakh+',exact:true});
+ await expect(link).toHaveAttribute('href','/tree-lab');
+ await link.click();
+ await expect(page.getByRole('heading',{name:'Family tree lab'})).toBeVisible();
+ await expect(page.getByLabel('Search all people')).toBeVisible();
+ await expect(page.locator('a[href="/tree-lab"][aria-current="page"]')).toHaveCount(1);
+ await expect(page.getByText(/Whole tree map/)).toContainText('1,11,023');
+});
