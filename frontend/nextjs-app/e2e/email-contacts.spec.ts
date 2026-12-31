@@ -80,7 +80,7 @@ test('blocked provider popup does not start an OAuth attempt',async({page})=>{
 test('contact invitations require review and send only approved channels',async({page})=>{
  const requests:unknown[]=[];
  const contact={id:82,displayName:'Lee',phones:['+15551234567'],emails:['lee@example.test'],organization:'Studio',groups:['Friends'],circleIds:[],relationshipId:null};
- await page.route('**/api/address-book',route=>route.fulfill({json:{items:[contact],total:1,nextCursor:null}}));
+ await page.route('**/api/address-book?q=*',route=>route.fulfill({json:{items:[contact],total:1,nextCursor:null}}));
  await page.route('**/api/network/circles',route=>route.fulfill({json:[{id:25,name:'Studio',currentUserAdmin:true}]}));
  await page.route('**/api/address-book/82/relation',route=>{requests.push(route.request().postDataJSON());return route.fulfill({json:{...contact,relationshipId:17}});});
  await page.goto('/contacts');
