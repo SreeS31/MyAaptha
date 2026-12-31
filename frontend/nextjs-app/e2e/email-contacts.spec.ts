@@ -76,3 +76,23 @@ test('blocked provider popup does not start an OAuth attempt',async({page})=>{
  await page.evaluate(()=>{window.open=()=>null;});await page.getByRole('button',{name:'Sign in with Microsoft',exact:true}).click();
  await expect(page.locator('main').getByRole('alert')).toContainText('Allow pop-ups');expect(starts).toBe(0);
 });
+
+test('contact invitations require review and send only approved channels',async({page})=>{
+ const requests:unknown[]=[];
+ const contact={id:82,displayName:'Lee',phones:['+15551234567'],emails:['lee@example.test'],organization:'Studio',groups:['Friends'],circleIds:[],relationshipId:null};
+ await page.route('**/api/address-book',route=>route.fulfill({json:{items:[contact],total:1,nextCursor:null}}));
+ await page.route('**/api/network/circles',route=>route.fulfill({json:[{id:25,name:'Studio',currentUserAdmin:true}]}));
+ await page.route('**/api/address-book/82/relation',route=>{requests.push(route.request().postDataJSON());return route.fulfill({json:{...contact,relationshipId:17}});});
+ await page.goto('/contacts');
+ const area=page.getByRole('region',{name:'Contact invitations'});
+ await area.getByText('Review and invite contacts').click();
+ await expect(area.getByText('Review selected (0)')).toBeDisabled();
+ await area.getByRole('checkbox').check();
+ await area.getByLabel('SMS').selectOption('');
+ await area.getByText('Review selected (1)').click();
+ await expect(area.getByText(/Friend .*Studio .*lee@example.test/)).toBeVisible();
+ expect(requests).toHaveLength(0);
+ await area.getByText('Confirm and invite (1)').click();
+ await expect(area.getByRole('status')).toContainText('1 processed');
+ expect(requests).toEqual([{consent:true,reviewedName:'Lee',phone:null,email:'lee@example.test',relationship:'Friend',circleId:25}]);
+});

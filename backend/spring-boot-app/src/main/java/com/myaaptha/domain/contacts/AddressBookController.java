@@ -33,7 +33,8 @@ public class AddressBookController {
       @NotNull @Size(min=1,max=100) List<@NotNull @Valid ContactInput> contacts,
       @NotNull @Pattern(regexp="device|csv|vcard|google|microsoft") String source,boolean organize) {}
   public record RelationRequest(@AssertTrue(message="Confirm adding this contact as a relation") boolean consent,
-      @NotBlank @Size(max=80) String relationship, @Size(max=80) String phone) {}
+      @NotBlank @Size(max=80) String relationship, @Size(max=80) String phone,
+      @Email @Size(max=254) String email, @Positive Long circleId, @Size(max=200) String reviewedName) {}
 
   public record ReviewedContact(@NotNull @Valid ContactInput contact,
       @NotNull @Size(max=20) List<@NotBlank @Size(max=100) String> circleNames) {}

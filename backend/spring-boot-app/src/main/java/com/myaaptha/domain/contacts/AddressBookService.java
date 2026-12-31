@@ -81,10 +81,13 @@ public class AddressBookService {
     lock(owner);Entry contact=required(owner,id);if(contact.relationshipId()!=null) return contact;
     String phone=request.phone()==null||request.phone().isBlank()?null:request.phone().trim();
     if(phone!=null&&!contact.phones().contains(phone)) bad("Choose a phone number saved on this contact");
-    String email=contact.emails().isEmpty()?null:contact.emails().getFirst();
+    if(request.reviewedName()!=null&&!request.reviewedName().equals(contact.displayName())) bad("Contact changed. Review again.");
+    String email=request.reviewedName()==null&&request.email()==null
+        ? (contact.emails().isEmpty()?null:contact.emails().getFirst()) : request.email();
+    if(email!=null&&!contact.emails().contains(email)) bad("Choose an email saved on this contact");
     if(phone==null&&email==null) bad("This contact needs a phone number or email before becoming a relation");
-    var relation=network.addPerson(owner,new AddPersonRequest(contact.displayName(),phone,email,request.relationship(),"FRIENDS",null,
-        phone==null?"MANAGED":"ACCOUNT",phone==null?"OTHER":null,null,null,null,"Added individually from my private address book",null));
+    var relation=network.addReviewedContact(owner,new AddPersonRequest(contact.displayName(),phone,email,request.relationship(),"FRIENDS",null,
+        "ACCOUNT",null,null,null,null,null,null,null,null,null,true),request.circleId());
     jdbc.update("UPDATE address_book_contacts SET relationship_id=? WHERE user_id=? AND id=?",relation.id(),owner,id);
     return required(owner,id);
   }

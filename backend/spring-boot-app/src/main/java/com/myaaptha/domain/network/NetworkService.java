@@ -151,6 +151,14 @@ public class NetworkService {
   }
 
   private NetworkRelationshipDto addPerson(Long currentUserId,Long actor,AddPersonRequest request) {
+    return addReviewedContactInternal(currentUserId,actor,request,null);
+  }
+
+  public NetworkRelationshipDto addReviewedContact(Long owner,AddPersonRequest request,Long circleId) {
+    return addReviewedContactInternal(owner,owner,request,circleId);
+  }
+
+  private NetworkRelationshipDto addReviewedContactInternal(Long currentUserId,Long actor,AddPersonRequest request,Long circleId) {
     userRepository.lockForTreeEdit(currentUserId);
     String fullName = requireText(request.fullName(), "Full name");
     String type = normalizeRelationshipType(request.type());
@@ -240,7 +248,10 @@ public class NetworkService {
     relationship.setContactEmail(keepContact ? cleanEmail(request.email()) : null);
     applyVisibility(currentUserId, relationship, request.visibilityScope(), request.visibilityCompany());
     relationship = relationshipRepository.save(relationship);
-    if("ACCOUNT".equals(identityType)){
+    // A combined action should enqueue just one invitation.
+    if(circleId!=null){
+      addVerifiedMember(actor,administeredCircle(actor,circleId),person.getId());
+    }else if("ACCOUNT".equals(identityType)){
       UserEntity owner=requireUser(actor);
       if(newInvitation){
         notificationService.notify(TreeInvitations.invitation(person.getId(),"RELATIONSHIP",relationship.getId(),owner.getFirstName()));

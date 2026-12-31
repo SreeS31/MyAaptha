@@ -40,6 +40,22 @@ class AddressBookTest {
     var auth=mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("identifier",name,"password","ContactTestSecret123")))).andExpect(status().isOk()).andReturn();
     return new Member(json.readTree(registered.getResponse().getContentAsString()).get("id").asLong(),"Bearer "+json.readTree(auth.getResponse().getContentAsString()).get("accessToken").asText());
   }
+  @org.junit.jupiter.api.Test void reviewOnlyInvitesSavedDestinations() throws Exception {
+    var owner=member();
+    String email="review"+owner.hashCode()+"@example.test";
+    var row=Map.of("displayName","Friend","phones",List.of(),"emails",List.of(email),"organization","");
+    mvc.perform(post("/api/address-book/import").header("Authorization",owner.bearer()).contentType(MediaType.APPLICATION_JSON)
+        .content(body(List.of(row),false))).andExpect(status().isOk());
+    var result=mvc.perform(get("/api/address-book").header("Authorization",owner.bearer())).andReturn();
+    long id=json.readTree(result.getResponse().getContentAsString()).at("/items/0/id").asLong();
+    var path="/api/address-book/"+id+"/relation";
+    String payload=json.writeValueAsString(Map.of("consent",true,"relationship","Friend","reviewedName","Friend","email",email));
+    mvc.perform(post(path).header("Authorization",owner.bearer()).contentType(MediaType.APPLICATION_JSON)
+        .content(payload.replace(email,"wrong@example.test"))).andExpect(status().isBadRequest());
+    for(int i=0;i<2;i++)mvc.perform(post(path).header("Authorization",owner.bearer()).contentType(MediaType.APPLICATION_JSON)
+        .content(payload)).andExpect(status().isOk()).andExpect(jsonPath("$.relationshipId").isNumber());
+    assertEquals(1L,jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE email=? AND account_status='INVITED'",Long.class,email));
+  }
   Map<String,Object> contact(String name){return Map.of("displayName",name,"phones",List.of("+1555 123 4567","+15551239999"),"emails",List.of("private@example.test","second@example.test"),"organization","Example","groups",List.of("Family"));}
   String body(List<?> contacts,boolean organize)throws Exception{return json.writeValueAsString(Map.of("consent",true,"contacts",contacts,"source","csv","organize",organize));}
   @Test void reviewedImportSkipsInvalidRowsAndUsesOnlyChosenCircleNames()throws Exception{
