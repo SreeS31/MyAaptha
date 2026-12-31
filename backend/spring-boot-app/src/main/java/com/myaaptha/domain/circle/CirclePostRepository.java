@@ -25,7 +25,9 @@ public interface CirclePostRepository extends JpaRepository<CirclePostEntity,Lon
   List<UnreadCount> unreadCounts(@org.springframework.data.repository.query.Param("userId") Long userId);
   List<CirclePostEntity> findByCircleIdOrderByCreatedAtAsc(Long circleId);
 
-  @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+  // Readers share the page until receipts commit. Delete-for-all still takes
+  // an exclusive lock before it rechecks unread membership.
+  @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_READ)
   @org.springframework.data.jpa.repository.Query("select p from CirclePostEntity p where p.circleId=:circleId and p.id<:before order by p.id desc")
   List<CirclePostEntity> visiblePage(@org.springframework.data.repository.query.Param("circleId") Long circleId,@org.springframework.data.repository.query.Param("before") Long before,org.springframework.data.domain.Pageable pageable);
   @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)

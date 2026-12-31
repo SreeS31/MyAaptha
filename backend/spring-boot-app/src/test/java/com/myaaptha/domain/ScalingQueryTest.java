@@ -41,11 +41,16 @@ class ScalingQueryTest {
     assertThrows(org.springframework.web.server.ResponseStatusException.class,()->direct.conversation(first,second,Long.MAX_VALUE,101));
   }
   @Test void circleAggregateIsMemberScopedAndCountsOnlyUnreadPosts(){
-    Long first=user(),second=user(),outsider=user();var c=new CircleEntity();c.setName("scale-"+java.util.UUID.randomUUID());c.setDescription("test");c.setOwnerUserId(first);c.getMemberUserIds().add(first);c.getMemberUserIds().add(second);c=circles.saveAndFlush(c);
+    Long first=user(),second=user(),outsider=user();var c=new CircleEntity();c.setName("scale-"+java.util.UUID.randomUUID());c.setDescription("test");c.setOwnerUserId(first);c.getAdminUserIds().add(first);c.getMemberUserIds().add(first);c.getMemberUserIds().add(second);c=circles.saveAndFlush(c);
     for(int i=0;i<63;i++){var p=new CirclePostEntity();p.setCircleId(c.getId());p.setAuthorUserId(first);p.setMessage("history "+i);posts.save(p);}posts.flush();
     assertEquals(63L,conversation.unreadCounts(second).get(c.getId()));
     assertTrue(conversation.unreadCounts(outsider).isEmpty());
-    var page=conversation.posts(second,c.getId());assertEquals(50,page.size());
+    assertTrue(conversation.posts(first,c.getId()).stream().allMatch(p->p.canDeleteForAll()));
+    var page=conversation.posts(second,c.getId());
+    assertTrue(page.stream().noneMatch(p->p.canDeleteForAll()));
+    assertTrue(conversation.posts(first,c.getId()).stream().noneMatch(p->p.canDeleteForAll()));
+    assertTrue(conversation.posts(first,c.getId(),page.getFirst().id(),50).stream().allMatch(p->p.canDeleteForAll()));
+    assertEquals(50,page.size());
     assertTrue(page.stream().allMatch(post->post.readCount()==1));
     assertEquals(13L,conversation.unreadCounts(second).get(c.getId()));
     assertEquals(13,conversation.posts(second,c.getId(),page.getFirst().id(),50).size());

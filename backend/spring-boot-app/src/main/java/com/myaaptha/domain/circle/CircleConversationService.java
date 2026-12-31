@@ -27,7 +27,7 @@ public class CircleConversationService {
   public CircleConversationService(CircleRepository circles,CirclePostRepository posts,UserRepository users,UserProfileRepository profiles,CircleMediaStorage storage,NotificationService notificationService,CirclePostReactionRepository reactions,CirclePostReadRepository reads){this.circles=circles;this.posts=posts;this.users=users;this.profiles=profiles;this.storage=storage;this.notificationService=notificationService;this.reactions=reactions;this.reads=reads;}
 
   public List<CirclePostDto> posts(Long userId,Long circleId){return posts(userId,circleId,Long.MAX_VALUE,50);}
-  public List<CirclePostDto> posts(Long userId,Long circleId,Long before,int limit){if(limit<1||limit>100)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Limit must be between 1 and 100");memberCircle(userId,circleId);var values=new ArrayList<>(posts.visiblePage(circleId,before,org.springframework.data.domain.PageRequest.of(0,limit)));Collections.reverse(values);readWriter.markRead(userId,values.stream().filter(post->!userId.equals(post.getAuthorUserId())&&!post.getHiddenForUsers().contains(userId)).map(CirclePostEntity::getId).toList());return pageDtos(values,userId);}
+  public List<CirclePostDto> posts(Long userId,Long circleId,Long before,int limit){if(limit<1||limit>100)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Limit must be between 1 and 100");var circle=memberCircle(userId,circleId);var values=new ArrayList<>(posts.visiblePage(circleId,before,org.springframework.data.domain.PageRequest.of(0,limit)));Collections.reverse(values);readWriter.markRead(userId,values.stream().filter(post->!userId.equals(post.getAuthorUserId())&&!post.getHiddenForUsers().contains(userId)).map(CirclePostEntity::getId).toList());return pageDtos(values,userId,circle);}
   @Transactional(readOnly=true) public Map<Long,Long> unreadCounts(Long userId){Map<Long,Long> result=new LinkedHashMap<>();for(var row:posts.unreadCounts(userId))result.put(row.getCircleId(),row.getUnreadCount());return result;}
   public CirclePostDto create(Long userId,Long circleId,Long parentPostId,String message,MultipartFile file){
     CircleEntity circle=memberCircle(userId,circleId); assertCanPost(circle,userId);
@@ -51,7 +51,7 @@ public class CircleConversationService {
   private CircleEntity memberCircle(Long userId,Long circleId){CircleEntity circle=circles.findById(circleId).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Circle not found"));if(!circle.getMemberUserIds().contains(userId))throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Only circle members can view this conversation");return circle;}
   private void assertCanPost(CircleEntity circle,Long userId){if("ADMINS_ONLY".equals(circle.getPostingPermission())&&!circle.getAdminUserIds().contains(userId))throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Only circle admins can post messages");}
   private CirclePostEntity ownedPost(Long userId,Long circleId,Long postId){CirclePostEntity post=visiblePost(userId,circleId,postId,true);if(!circleId.equals(post.getCircleId()))throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Message not found");if(!userId.equals(post.getAuthorUserId()))throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Only the author can change this message");return post;}
-  private List<CirclePostDto> pageDtos(List<CirclePostEntity> page, Long currentUserId) {
+  private List<CirclePostDto> pageDtos(List<CirclePostEntity> page, Long currentUserId, CircleEntity circle) {
     if (page.isEmpty()) return List.of();
     var authorIds=page.stream().map(CirclePostEntity::getAuthorUserId).distinct().toList();
     Map<Long,UserEntity> authors=new HashMap<>();
@@ -63,18 +63,26 @@ public class CircleConversationService {
     reactions.findByPostIdIn(postIds).forEach(reaction->byPost.computeIfAbsent(reaction.getPostId(),ignored->new ArrayList<>()).add(reaction));
     Map<Long,Long> readCounts=new HashMap<>();
     reads.countsForPosts(postIds).forEach(count->readCounts.put(count.getPostId(),count.getReadCount()));
-    return page.stream().map(post->dto(post,currentUserId,authors.get(post.getAuthorUserId()),photos.get(post.getAuthorUserId()),byPost.getOrDefault(post.getId(),List.of()),readCounts.getOrDefault(post.getId(),0L))).toList();
+    Set<Long> deletable=Set.of();
+    if(circle.getAdminUserIds().contains(currentUserId)){
+      Instant cutoff=Instant.now().minus(java.time.Duration.ofHours(24));
+      var candidates=page.stream().filter(p->p.getDeletedAt()==null&&p.getCreatedAt().isAfter(cutoff))
+          .map(CirclePostEntity::getId).toList();
+      if(!candidates.isEmpty())deletable=reads.postsWithUnreadMembers(candidates);
+    }
+    final Set<Long> allowed=deletable;
+    return page.stream().map(post->dto(post,currentUserId,authors.get(post.getAuthorUserId()),photos.get(post.getAuthorUserId()),byPost.getOrDefault(post.getId(),List.of()),readCounts.getOrDefault(post.getId(),0L),allowed.contains(post.getId()))).toList();
   }
   private CirclePostDto dto(CirclePostEntity post,Long currentUserId){
-    return dto(post,currentUserId,users.findById(post.getAuthorUserId()).orElseThrow(),profiles.findById(post.getAuthorUserId()).map(p->p.getProfilePhoto()).orElse(null),reactions.findByPostId(post.getId()),reads.countByPostId(post.getId()));
+    return dto(post,currentUserId,users.findById(post.getAuthorUserId()).orElseThrow(),profiles.findById(post.getAuthorUserId()).map(p->p.getProfilePhoto()).orElse(null),reactions.findByPostId(post.getId()),reads.countByPostId(post.getId()),canDeleteForAll(post,currentUserId,circles.findById(post.getCircleId()).orElseThrow()));
   }
-  private CirclePostDto dto(CirclePostEntity post,Long currentUserId,UserEntity author,String photo,List<com.myaaptha.domain.circle.model.CirclePostReactionEntity> postReactions,long readCount){
+  private CirclePostDto dto(CirclePostEntity post,Long currentUserId,UserEntity author,String photo,List<com.myaaptha.domain.circle.model.CirclePostReactionEntity> postReactions,long readCount,boolean deletable){
     if(post.getHiddenForUsers().contains(currentUserId))return new CirclePostDto(post.getId(),post.getCircleId(),post.getParentPostId(),post.getAuthorUserId(),"",null,"",null,null,null,null,post.getCreatedAt(),null,null,Map.of(),null,0,currentUserId.equals(post.getAuthorUserId()),false,true,false,false,false);
     String authorName=name(author);
     String url=post.getAttachmentKey()==null?null:"/api/network/circles/"+post.getCircleId()+"/posts/"+post.getId()+"/attachment";
     Map<String,Long> counts=new LinkedHashMap<>();String mine=null;
     for(var reaction:postReactions){counts.merge(reaction.getEmoji(),1L,Long::sum);if(currentUserId.equals(reaction.getUserId()))mine=reaction.getEmoji();}
-    return new CirclePostDto(post.getId(),post.getCircleId(),post.getParentPostId(),author.getId(),authorName,photo,post.getDeletedAt()==null?post.getMessage():"",url,post.getAttachmentName(),post.getAttachmentType(),post.getAttachmentSize(),post.getCreatedAt(),post.getEditedAt(),post.getDeletedAt(),counts,mine,readCount,currentUserId.equals(author.getId()),canDeleteForAll(post,currentUserId,circles.findById(post.getCircleId()).orElseThrow()),false,post.getStarredBy().contains(currentUserId),post.getPinnedBy().contains(currentUserId),post.isForwarded());
+    return new CirclePostDto(post.getId(),post.getCircleId(),post.getParentPostId(),author.getId(),authorName,photo,post.getDeletedAt()==null?post.getMessage():"",url,post.getAttachmentName(),post.getAttachmentType(),post.getAttachmentSize(),post.getCreatedAt(),post.getEditedAt(),post.getDeletedAt(),counts,mine,readCount,currentUserId.equals(author.getId()),deletable,false,post.getStarredBy().contains(currentUserId),post.getPinnedBy().contains(currentUserId),post.isForwarded());
   }
 
   public void validateRecipient(Long user,Long circle){assertCanPost(memberCircle(user,circle),user);}
