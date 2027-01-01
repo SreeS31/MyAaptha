@@ -1,6 +1,6 @@
 # Android beta distribution
 
-Public download page: https://35-244-31-192.sslip.io/download
+Public download page: https://myaaptha.com/download
 
 The homepage and both user/admin dashboards link to the APK and this public page. The QR code encodes the stable download page, so sharing it does not pin users to an old APK. Viewing the page and downloading the APK require no account; the installed app uses the existing MyAaptha sign-in and beta APIs.
 
