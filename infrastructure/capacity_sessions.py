@@ -69,16 +69,31 @@ def run(args, tls_env, db):
     print(f'Reports: {output}', flush=True)
     accounts = output / 'accounts.json'
     processes, logs = [], []
+    with args.jar.open('rb') as artifact:
+        digest = hashlib.sha256()
+        for block in iter(lambda: artifact.read(1024 * 1024), b''):
+            digest.update(block)
+        artifact_sha256 = digest.hexdigest()
+    # Only record numeric capacity overrides. Never dump the environment or session data.
+    overrides = {}
+    for key, value in [('SERVER_TOMCAT_THREADS_MAX', args.workers),
+                       ('SERVER_TOMCAT_THREADS_MAX_QUEUE_CAPACITY', args.queue_capacity)]:
+        if value is not None:
+            overrides[key] = str(value)
+        elif tls_env.get(key, '').isdecimal():
+            overrides[key] = tls_env[key]
     report = {'status': 'preparing', 'sessions': args.sessions, 'background_accounts': args.records,
               'active_history_per_account': args.history, 'ramp_seconds': args.ramp,
               'hold_seconds': args.hold, 'warmup_seconds': args.warmup, 'replicas': args.replicas, 'postgres_memory_mib': args.db_memory, 'heap_mib_per_replica': args.heap,
               'fixture_auth': 'synthetic signed sessions; real database revocation and refresh',
               'client_ips': 'distinct benchmark IPs through loopback trusted-proxy boundary',
               'message_writes': True, 'generator': args.generator, 'started_at': time.strftime('%Y-%m-%dT%H:%M:%S%z')}
+    report.update(artifact_sha256=artifact_sha256, tomcat_overrides=overrides)
     def save():
         (output / 'result.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
     save()
     env = tls_env.copy()
+    env.update(overrides)
     env.update(DEBUG='false', TRACE='false', TRUSTED_PROXY_REGEX='127[.]0[.]0[.]1',
         JWT_SECRET=secrets.token_hex(32), MYAAPTHA_CORS_ALLOWED_ORIGINS='https://app.myaaptha.test',
         MYAAPTHA_PUBLIC_API_BASE_URL='https://app.myaaptha.test', MYAAPTHA_WEB_ORIGIN='https://app.myaaptha.test',
@@ -258,7 +273,13 @@ if __name__ == '__main__':
     parser.add_argument('--replicas', type=int, default=2)
     parser.add_argument('--heap', type=int, default=256)
     parser.add_argument('--db-memory', type=int, default=768)
+    parser.add_argument('--workers', type=int, help='Tomcat request threads per API replica (10-256)')
+    parser.add_argument('--queue-capacity', type=int, help='Tomcat queued tasks per API replica (1-8192)')
     args = parser.parse_args()
+    if args.workers is not None and not 10 <= args.workers <= 256:
+        parser.error('Request workers must be between 10 and 256')
+    if args.queue_capacity is not None and not 1 <= args.queue_capacity <= 8192:
+        parser.error('Queue capacity must be between 1 and 8192')
     if not (2 <= args.sessions <= 5000 and 2 <= args.records <= 3000000 and 100 <= args.history <= 2000
             and 0 <= args.warmup <= 300 and 256 <= args.db_memory <= 4096 and 1 <= args.replicas <= 4 and 256 <= args.heap <= 2048 and args.ramp >= 10 and args.hold >= 30):
         parser.error('Invalid bounded local test parameters')

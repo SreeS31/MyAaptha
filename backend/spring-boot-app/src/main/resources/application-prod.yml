@@ -116,7 +116,10 @@ server:
   shutdown: graceful
   tomcat:
     threads:
-      max: 120
+      # Bound concurrent database demand and the backlog of accepted socket work.
+      # Queue capacity counts tasks per replica, not active accounts.
+      max: 64
+      max-queue-capacity: 1024
       min-spare: 10
     # Idle keep-alive sockets are separate from the bounded in-flight request budget.
     max-connections: ${MAX_CONNECTIONS:8192}

@@ -7,6 +7,28 @@ must be tested independently and together on the intended deployment. Local test
 use disposable PostgreSQL/Redis containers and two API replicas; they cannot
 certify hosting capacity.
 
+## 1 January 2027 local worker comparison (M15.5)
+
+Two API replicas shared an eight-logical-CPU, 16 GB workstation with PostgreSQL, Redis and the load generator. The database contained one million background accounts and one million background messages. Each run included 1,000 active sessions, a 30-second warm-up, a 90-second ramp and a 90-second hold. Only the 32-worker run below set an explicit queue limit during this comparison.
+
+| Workers per replica | Total requests | Errors | Hold errors / requests | Overall p95 | Generator lag p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 120 | 62,149 | 8,868 | 5,492 / 40,015 | 2,781 ms | 1,235 ms |
+| 64 | 61,318 | 21 | 1 / 38,253 | 2,312 ms | 62 ms |
+| 32 | 59,386 | 34 | 0 / 37,219 | 2,453 ms | 78 ms |
+
+All three runs missed the 1,500 ms p95 limit. The 64-worker run had the fewest errors and best p95 of these three. These are individual local measurements. Host saturation and generator lag limit comparisons. Do not infer a production user limit from them. Keep M15.5 open until a separate load generator and representative infrastructure pass the full thresholds.
+
+The new defaults limit each replica to 64 request workers and 1,024 queued Tomcat tasks. The queue limit prevents unrestricted backlog growth. Keep both request latency and rejections under observation. Database pool sizes are independent. Check total database connections across replicas before increasing concurrency.
+
+To repeat locally, package the backend and install the dependencies in `testing/capacity-requirements.txt`. With Docker, Java, OpenSSL and Python available, run from the repository root:
+
+```sh
+python infrastructure/capacity_sessions.py backend/spring-boot-app/target/myaaptha-service-0.1.0.jar --records 1000000 --sessions 1000 --ramp 90 --hold 90 --replicas 2 --heap 512 --workers 64 --queue-capacity 1024
+```
+
+The runner records the JAR hash and explicit thread overrides in `result.json`. An empty overrides map uses the packaged configuration when there are no other Spring overrides. Compare the checks in `async-summary.json` and host utilization in `resources.json`. Never publish session fixtures.
+
 ## Changes
 
 - Circle directories batch user/profile reads (500 IDs per batch), keep each
