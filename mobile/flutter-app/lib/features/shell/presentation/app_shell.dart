@@ -91,7 +91,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   void scheduleNextPoll() {
     incomingTimer?.cancel();
     if (!mounted || offline ||
-        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      return;
+    }
     // Stagger foreground devices and back off during service outages.
     final jitter = DateTime.now().microsecondsSinceEpoch % 1000;
     incomingTimer = Timer(Duration(milliseconds: (5000 << pollFailures) + jitter), checkIncomingCalls);
@@ -283,7 +285,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   DateTime? lastWorkspaceSync;
   Future<void> checkIncomingCalls() async {
     if (!mounted || offline || syncBusy ||
-        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      return;
+    }
     incomingTimer?.cancel();
     syncBusy = true;
     try {
@@ -5973,7 +5977,9 @@ class _ConversationScreenState extends State<ConversationScreen> {
   }
 
   Future<void> load() async {
-    if (loading || WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
+    if (loading || WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      return;
+    }
     loading = true;
     try {
       final value = savedKind==null ? await widget.load() : await widget.loadSaved!(savedKind!,null);
