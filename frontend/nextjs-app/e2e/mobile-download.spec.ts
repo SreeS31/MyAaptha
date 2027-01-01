@@ -13,7 +13,7 @@ test('Android download and QR page are public, shareable and accessible',async({
  await expect(qr).toBeVisible();expect(await qr.evaluate(node=>(node as HTMLImageElement).naturalWidth)).toBeGreaterThan(200);
  await page.getByRole('button',{name:'Copy download link',exact:true}).click();
  await expect(page.getByRole('status')).toHaveText('Download link copied.');expect(await page.evaluate(()=>(window as unknown as {downloadCopied:string}).downloadCopied)).toBe(androidRelease.downloadPageUrl);
- await page.getByText('Android says “App not installed”').click();
+ await page.getByText('Android says App not installed').click();
  await expect(page.getByRole('link',{name:'Use MyAaptha in your browser'})).toHaveAttribute('href','/auth');
  await page.getByText('File details & checksum',{exact:true}).click();await expect(page.getByText(androidRelease.sha256,{exact:true})).toBeVisible();
  expect((await new AxeBuilder({page}).include('.mobile-download-page').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze()).violations).toEqual([]);
