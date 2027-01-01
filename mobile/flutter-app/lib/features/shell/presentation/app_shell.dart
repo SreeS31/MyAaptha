@@ -85,6 +85,17 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   final _discoverRoot=GlobalKey();
   Map<String,dynamic> workspaceSettings = {};
   bool syncBusy = false;
+  bool offline = false;
+  int pollFailures = 0;
+
+  void scheduleNextPoll() {
+    incomingTimer?.cancel();
+    if (!mounted || offline ||
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
+    // Stagger foreground devices and back off during service outages.
+    final jitter = DateTime.now().microsecondsSinceEpoch % 1000;
+    incomingTimer = Timer(Duration(milliseconds: (5000 << pollFailures) + jitter), checkIncomingCalls);
+  }
   int index = 0;
   late final MyAapthaApi api = MyAapthaApi(widget.session);
   Timer? incomingTimer;
@@ -228,12 +239,14 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     loadWorkspaceSettings();
-    incomingTimer =
-        Timer.periodic(const Duration(seconds: 5), (_) => checkIncomingCalls());
+
     connectivitySubscription =
         Connectivity().onConnectivityChanged.listen((results) {
-      if (mounted &&
-          results.any((result) => result != ConnectivityResult.none)) {
+      if (!mounted) return;
+      offline = !results.any((result) => result != ConnectivityResult.none);
+      if (offline) {
+        incomingTimer?.cancel();
+      } else {
         setState(() => syncVersion++);
         checkIncomingCalls();
       }
@@ -256,7 +269,12 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if(state==AppLifecycleState.resumed){loadWorkspaceSettings();checkIncomingCalls();}
+    if (state == AppLifecycleState.resumed) {
+      loadWorkspaceSettings();
+      checkIncomingCalls();
+    } else {
+      incomingTimer?.cancel();
+    }
   }
   Future<void> openSettings() async {
     await Navigator.push(context,MaterialPageRoute(builder:(_)=>ApplicationSettingsScreen(api:api)));
@@ -264,7 +282,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
   DateTime? lastWorkspaceSync;
   Future<void> checkIncomingCalls() async {
-    if (!mounted || syncBusy || WidgetsBinding.instance.lifecycleState == AppLifecycleState.paused) return;
+    if (!mounted || offline || syncBusy ||
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
+    incomingTimer?.cancel();
     syncBusy = true;
     try {
     if(lastWorkspaceSync==null||DateTime.now().difference(lastWorkspaceSync!).inSeconds>=15){
@@ -311,6 +331,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     } catch(_){/* Older servers may not yet expose the shared call API. */}
     try {
       final calls = await api.incomingCalls();
+      pollFailures = 0;
       if (!mounted || calls.isEmpty) return;
       showingIncomingCall = true;
       final call = calls.first;
@@ -345,11 +366,14 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         await api.rejectCall(call.id);
       }
     } catch (_) {
-      // Polling stays silent; the next cycle retries automatically.
+      if (pollFailures < 3) pollFailures++;
     } finally {
       showingIncomingCall = false;
     }
-    } finally { syncBusy = false; }
+    } finally {
+      syncBusy = false;
+      scheduleNextPoll();
+    }
   }
 
   Future<void> maybeSuggestContactOrganizer() async {
