@@ -191,7 +191,12 @@ public class NetworkController {
   public ResponseEntity<Resource> directMessageAttachment(Principal principal,@PathVariable Long otherUserId,@PathVariable Long messageId){var attachment=directMessageService.attachment(userId(principal),otherUserId,messageId);return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION,"inline; filename=\""+attachment.name().replace("\"","")+"\"").contentType(MediaType.parseMediaType(attachment.type())).body(attachment.resource());}
 
   @PostMapping("/calls") public DirectCallDto startCall(Principal principal,@RequestBody StartDirectCallRequest request){return directCallService.start(userId(principal),request);}
-  @GetMapping("/calls/incoming") public List<DirectCallDto> incomingCalls(Principal principal){return directCallService.incoming(userId(principal));}
+  @GetMapping("/calls/incoming")
+  public List<DirectCallDto> incomingCalls(Principal principal,
+      @org.springframework.web.bind.annotation.RequestAttribute(value="myaaptha.idleCallRecipient",required=false) Long idleRecipient) {
+    Long recipient = userId(principal);
+    return recipient.equals(idleRecipient) ? List.of() : directCallService.incoming(recipient);
+  }
   @GetMapping("/calls/{callId}") public DirectCallDto call(Principal principal,@PathVariable Long callId){return directCallService.get(userId(principal),callId);}
   @PostMapping("/calls/{callId}/accept") public DirectCallDto acceptCall(Principal principal,@PathVariable Long callId,@RequestBody AnswerDirectCallRequest request){return directCallService.accept(userId(principal),callId,request.answerSdp());}
   @PostMapping("/calls/{callId}/reject") public DirectCallDto rejectCall(Principal principal,@PathVariable Long callId){return directCallService.reject(userId(principal),callId);}

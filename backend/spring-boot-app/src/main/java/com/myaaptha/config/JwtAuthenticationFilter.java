@@ -78,7 +78,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
       DecodedJWT claims = jwtTokenService.parseAndValidate(token, "access");
       String role = claims.getClaim("role").asString();
       String sid=claims.getClaim("sid").asString();
-      if(sid==null||!sessions.activeSession(sid,Long.valueOf(claims.getSubject()),role,java.time.Instant.now())){response.setStatus(401);return;}
+      if (sid == null) { response.setStatus(401); return; }
+      Long userId = Long.valueOf(claims.getSubject());
+      var now = java.time.Instant.now();
+      if ("GET".equals(request.getMethod()) && "/api/network/calls/incoming".equals(path)) {
+        var ringing = sessions.activeSessionWithCall(sid, userId, role, now,
+            now.minusSeconds(com.myaaptha.domain.message.DirectCallService.RING_SECONDS));
+        if (ringing.isEmpty()) { response.setStatus(401); return; }
+        // Request-scoped only. Never cache authorization or call data between polls.
+        if (!ringing.get()) request.setAttribute("myaaptha.idleCallRecipient", userId);
+      } else if (!sessions.activeSession(sid, userId, role, now)) {
+        response.setStatus(401);
+        return;
+      }
       UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
           claims.getSubject(),
           null,

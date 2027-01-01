@@ -28,6 +28,25 @@ class NetworkControllerTest {
   @Autowired org.springframework.jdbc.core.JdbcTemplate familyJdbc;
 
   @Test
+  void incomingPollChecksRecipientExpiryAndRevocationOnEveryRequest() throws Exception {
+    var caller = createUser("poll-caller", "+15550817101", "Test", "Caller", "Mumbai");
+    var receiver = createUser("poll-receiver", "+15550817102", "Test", "Recipient", "Mumbai");
+    long id = receiver.get("id").asLong();
+    String bearer = "Bearer " + login(receiver.get("phoneNumber").asText());
+    String path = "/api/network/calls/incoming";
+    mockMvc.perform(get(path).header(auth(), bearer)).andExpect(status().isOk())
+        .andExpect(jsonPath("$.length()").value(0));
+    for(int seconds : new int[]{180, 1}) {
+      familyJdbc.update("INSERT INTO direct_calls(caller_user_id,recipient_user_id,call_type,status,offer_sdp,created_at) VALUES (?,?,'AUDIO','RINGING','{}',?)",
+          caller.get("id").asLong(), id, java.sql.Timestamp.from(java.time.Instant.now().minusSeconds(seconds)));
+      mockMvc.perform(get(path).header(auth(), bearer)).andExpect(status().isOk())
+          .andExpect(jsonPath("$.length()").value(seconds==180 ? 0 : 1));
+    }
+    familyJdbc.update("DELETE FROM auth_tokens WHERE user_id=?", id);
+    mockMvc.perform(get(path).header(auth(), bearer)).andExpect(status().isUnauthorized());
+  }
+
+  @Test
   void shouldSearchConnectAndAddExistingUserToCircle() throws Exception {
     JsonNode owner = createUser("network-owner", "+15550110001", "Asha", "Rao", "Bengaluru");
     JsonNode friend = createUser("network-friend", "+15550110002", "Meera", "Shah", "Mumbai");
