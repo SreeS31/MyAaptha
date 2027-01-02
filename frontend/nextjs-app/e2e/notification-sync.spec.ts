@@ -3,6 +3,7 @@ import {expect,test} from '@playwright/test';
 test('read actions refresh the shared dashboard badge across tabs without sending private data',async({context,page})=>{
   let unread=3;
   let reads=0;
+  let failRead=true;
   await context.addInitScript(()=>{
     if(!localStorage.getItem('myaaptha.web-session.metadata')){
       localStorage.setItem('myaaptha.web-session.metadata',JSON.stringify({
@@ -12,7 +13,14 @@ test('read actions refresh the shared dashboard badge across tabs without sendin
   });
   await context.route('**/api/**',async route=>{
     const path=new URL(route.request().url()).pathname;
+    if(path==='/api/notifications'){
+      return route.fulfill({json:[
+        {id:1,title:'Invitation',body:'Join the family circle',type:'INVITATION',createdAt:new Date().toISOString(),readAt:unread?null:new Date().toISOString()},
+        {id:2,title:'Call',body:'Missed call',type:'CALL',createdAt:new Date().toISOString(),readAt:new Date().toISOString()}
+      ]});
+    }
     if(path==='/api/notifications/read-all'){
+      if(failRead){failRead=false;return route.fulfill({status:503,json:{}});}
       unread=0;
       return route.fulfill({status:204});
     }
@@ -35,7 +43,20 @@ test('read actions refresh the shared dashboard badge across tabs without sendin
   });
   const alerts=await context.newPage();
   await alerts.goto('/notifications');
-  await alerts.getByRole('button',{name:'Mark all read'}).click();
+  const preference=alerts.getByRole('checkbox',{name:'Invitations'});
+  await preference.check();
+  const search=alerts.getByRole('searchbox',{name:'Search recent notifications'});
+  await search.fill('FAMILY invitation');
+  await expect(alerts.locator('.notification-item')).toHaveCount(1);
+  await search.clear();
+  await alerts.getByRole('checkbox',{name:'Unread only'}).check();
+  await expect(alerts.locator('.notification-item')).toHaveCount(1);
+  const mark=alerts.getByRole('button',{name:'Mark all read'});
+  await mark.click();
+  await expect(alerts.getByText('Could not mark as read. Please try again.')).toBeVisible();
+  await mark.click();
+  await expect(alerts.getByText('No matching notifications.')).toBeVisible();
+  await expect(preference).toBeChecked();
   await expect.poll(()=>page.evaluate(()=>(window as unknown as {events:unknown[]}).events)).toEqual(['refresh']);
   await page.bringToFront();
   await expect(badge).toHaveText('0');
