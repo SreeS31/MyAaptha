@@ -1,5 +1,6 @@
 'use client';
 import {createContext,ReactNode,useContext,useEffect,useRef,useState} from 'react';
+import {startPolling} from '../lib/polling';
 import {createPortal} from 'react-dom';
 import * as api from '../lib/meeting-api';
 import {MeetingSession} from '../lib/meeting-session';
@@ -16,7 +17,24 @@ function Media({stream,muted=false,name}:{stream:MediaStream;muted?:boolean;name
 export default function MessagingCalls({children}:{children:ReactNode}){
  const [rooms,setRooms]=useState<api.CallRoom[]>([]),[room,setRoom]=useState<api.CallRoom|null>(null),[local,setLocal]=useState<MediaStream|null>(null),[remote,setRemote]=useState<Map<number,MediaStream>>(new Map()),[preparing,setPreparing]=useState(false),[error,setError]=useState(''),[muted,setMuted]=useState(false),[cameraOff,setCameraOff]=useState(false),[sharing,setSharing]=useState(false);
  const session=useRef<MeetingSession|null>(null),generation=useRef(0),screenStop=useRef<(()=>void)|null>(null),dialog=useRef<HTMLDialogElement>(null),starting=useRef(false);
- useEffect(()=>{let alive=true,busy=false;const load=async()=>{if(busy||!hasAuthSession()||document.hidden)return;busy=true;try{const values=await api.activeCalls();if(alive)setRooms(values);}catch{/* The thread displays API failures; polling resumes on the next interval. */}finally{busy=false;}};void load();const timer=setInterval(()=>void load(),5000);return()=>{alive=false;clearInterval(timer);generation.current++;screenStop.current?.();const active=session.current;active?.release();if(active)void api.leaveCall(active.room.id).catch(()=>{});};},[]);
+ useEffect(()=>{
+   let alive=true;
+   const callGeneration=generation;
+   const stop=startPolling(async()=>{
+     if(!hasAuthSession())return;
+     const values=await api.activeCalls();
+     if(alive)setRooms(values);
+   },5000);
+   return()=>{
+     alive=false;
+     stop();
+     callGeneration.current++;
+     screenStop.current?.();
+     const active=session.current;
+     active?.release();
+     if(active)void api.leaveCall(active.room.id).catch(()=>{});
+   };
+ },[]);
  useEffect(()=>{if((room||preparing)&&dialog.current&&!dialog.current.open)dialog.current.showModal();},[room,preparing]);
  function release(){const old=session.current?.room.id;if(old)setRooms(values=>values.filter(value=>value.id!==old));generation.current++;starting.current=false;screenStop.current?.();screenStop.current=null;session.current?.release();session.current=null;setRoom(null);setLocal(null);setRemote(new Map());setPreparing(false);setSharing(false);setMuted(false);setCameraOff(false);}
  async function leave(everyone=false){const current=session.current?.room;release();if(current)try{if(everyone)await api.endCall(current.id);else await api.leaveCall(current.id);}catch(e){setError((e as Error).message);}}

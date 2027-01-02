@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import {NotificationCount,useWorkspaceCount} from '../lib/notification-count';
 import WorkspaceIcon from './WorkspaceIcon';
 import PageDiscover from './PageDiscover';
 import {primaryNavigation} from '../lib/workspace-navigation';
@@ -8,7 +9,7 @@ import Image from 'next/image';
 import type { Route } from 'next';
 import { ReactNode, useEffect, useState, useRef } from 'react';
 import { usePathname } from 'next/navigation';
-import { authenticatedRequest, logout, fetchApplicationSettings, hasAuthSession, ApplicationSettings, fetchUnreadNotificationCount, fetchSessionProfile } from '../lib/api';
+import { authenticatedRequest, logout, fetchApplicationSettings, hasAuthSession, ApplicationSettings, fetchSessionProfile } from '../lib/api';
 
 const unsupportedControlCharacters = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
 import {validateUploadMetadata} from '../lib/upload-security';
@@ -99,7 +100,7 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
   useEffect(()=>{const query=matchMedia('(max-width: 760px)');const update=()=>{setIsMobile(query.matches);if(!query.matches)setMobileOpen(false);};update();query.addEventListener('change',update);return()=>query.removeEventListener('change',update);},[]);
   const [upload, setUpload] = useState<{progress:number;status:string;message:string;fileName:string}|null>(null);
   const [signingOut,setSigningOut]=useState(false);
-  const [unread,setUnread]=useState(0);
+
   const [isAdmin,setIsAdmin]=useState(false);
   const [adminInvitation,setAdminInvitation]=useState(false);
   const [ownerAccess,setOwnerAccess]=useState(false);
@@ -115,16 +116,17 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
     if(isPublic||!hasAuthSession())return;
     let active=true;
     const apply=(s:ApplicationSettings)=>{document.documentElement.dataset.density=s.compactLayout?'compact':'comfortable';document.documentElement.dataset.motion=s.reducedMotion?'reduced':'normal';};
-    const refresh=()=>{if(document.hidden)return;void fetchApplicationSettings().then(s=>{if(active)apply(s);}).catch(()=>{});void fetchUnreadNotificationCount().then(v=>{if(active)setUnread(v.count);}).catch(()=>{});};
+    const refresh=()=>{if(document.hidden||!navigator.onLine)return;void fetchApplicationSettings().then(s=>{if(active)apply(s);}).catch(()=>{});};
     const changed=(event:Event)=>apply((event as CustomEvent<ApplicationSettings>).detail);
     refresh();window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);window.addEventListener('myaaptha:settings-updated',changed);
-    const timer=window.setInterval(()=>{if(!document.hidden)void fetchUnreadNotificationCount().then(v=>{if(active)setUnread(v.count);}).catch(()=>{});},30000);
-    return()=>{active=false;clearInterval(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('myaaptha:settings-updated',changed);};
+
+    return()=>{active=false;window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('myaaptha:settings-updated',changed);};
   },[isPublic,pathname]);
   useEffect(()=>{if(!mobileOpen)return;const previousOverflow=document.body.style.overflow;document.body.style.overflow='hidden';sidebar.current?.querySelector<HTMLElement>('a,button')?.focus();const close=(event:KeyboardEvent)=>{if(event.key==='Escape'){setMobileOpen(false);menuButton.current?.focus();}if(event.key==='Tab'){const items=Array.from(sidebar.current?.querySelectorAll<HTMLElement>('a[href],button:not(:disabled)')||[]);const first=items[0],last=items[items.length-1];if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}}};window.addEventListener('keydown',close);return()=>{document.body.style.overflow=previousOverflow;window.removeEventListener('keydown',close);};},[mobileOpen]);
   useEffect(() => {setMobileOpen(false);}, [pathname]);
   useEffect(()=>{let timer:number|undefined;const listener=(event:Event)=>{const detail=(event as CustomEvent<{progress:number;status:string;message:string;fileName:string}>).detail;setUpload(detail);if(detail.status==='complete')timer=window.setTimeout(()=>setUpload(null),3500);};window.addEventListener('myaaptha:upload-progress',listener);return()=>{window.removeEventListener('myaaptha:upload-progress',listener);if(timer)window.clearTimeout(timer);};},[]);
 
+  const unread=useWorkspaceCount(!isPublic,pathname==='/dashboard'?15000:30000);
   if (isPublic) return children;
 
   const toggle = () => {
@@ -151,6 +153,6 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
       <button type="button" className="workspace-sidebar-sign-out" disabled={signingOut} onClick={()=>void signOut()}><span><WorkspaceIcon name="logout" /></span><b>{signingOut?'Signing out...':'Sign out'}</b></button>
     </aside>
     {mobileOpen && <button className="workspace-scrim" onClick={() => setMobileOpen(false)} aria-label="Close navigation" />}
-    <div id="workspace-main" tabIndex={-1} className="workspace-content">{children}</div>
+    <div id="workspace-main" tabIndex={-1} className="workspace-content"><NotificationCount.Provider value={unread}>{children}</NotificationCount.Provider></div>
   </div>;
 }

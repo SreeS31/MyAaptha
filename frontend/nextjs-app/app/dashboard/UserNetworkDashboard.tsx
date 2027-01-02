@@ -29,7 +29,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { addMemberToMyCircle, addMyRelationship, addPersonToMyNetwork, ApiError, bulkImportRelationships, createMyCircle, downloadRelationshipImportTemplate, fetchMyCircles,
   fetchMyRelationships, fetchRelationshipTypes, fetchUserProfile, NetworkCircle, NetworkPerson, NetworkRelationship, RelationshipImportResult,
   createCirclePost, editCirclePost, deleteCirclePost, deleteCirclePostForMe, reactCirclePost, fetchCircleAttachment, fetchCirclePosts, demoteCircleAdmin, promoteCircleAdmin, removeMemberFromMyCircle, removeMyRelationship, searchNetworkPeople, updateMyCircle,
-  authenticatedRequest, fetchDirectMessages, fetchDirectConversations, fetchCircleUnreadCounts, heartbeatPresence, fetchDirectPresence, setDirectTyping, fetchCirclePresence, setCircleTyping, sendDirectMessage, fetchDirectMessageAttachment, previewRelationshipBroadcast, sendRelationshipBroadcast, rankNetworkPeople, searchDirectMessages, fetchUnreadNotificationCount } from '../lib/api';
+  authenticatedRequest, fetchDirectMessages, fetchDirectConversations, fetchCircleUnreadCounts, heartbeatPresence, fetchDirectPresence, setDirectTyping, fetchCirclePresence, setCircleTyping, sendDirectMessage, fetchDirectMessageAttachment, previewRelationshipBroadcast, sendRelationshipBroadcast, rankNetworkPeople, searchDirectMessages } from '../lib/api';
+import {useNotificationCount} from '../lib/notification-count';
 import { startDirectCall, fetchIncomingCalls, fetchDirectCall, acceptDirectCall, rejectDirectCall, endDirectCall } from '../lib/api';
 import type { BroadcastAudience, BroadcastAudienceType, CirclePost, CirclePostingPermission, DirectCall, DirectMessage, PresenceStatus, VisibilityScope } from '../lib/api';
 import CountryPhoneInput from '../components/CountryPhoneInput';
@@ -269,7 +270,7 @@ export default function UserNetworkDashboard({ username, treeOnly=false }: { use
   const [directUploadProgress,setDirectUploadProgress]=useState<number|undefined>();
   const [directChatError,setDirectChatError]=useState('');
   const [directChatLoading,setDirectChatLoading]=useState(false);
-  const [unreadNotifications,setUnreadNotifications]=useState(0);
+  const unreadNotifications=useNotificationCount();
   const [unreadMessages,setUnreadMessages]=useState(0);
   const [circleUnread,setCircleUnread]=useState<Record<number,number>>({});
   const [directReply,setDirectReply]=useState<DirectMessage|null>(null);
@@ -354,7 +355,7 @@ export default function UserNetworkDashboard({ username, treeOnly=false }: { use
   };
 
   useEffect(() => { refresh().catch(() => setMessage('Could not load your network.')); }, [refresh]);
-  useEffect(()=>{let active=true;const check=async()=>{try{const [notifications,conversations,circleCounts]=await Promise.all([fetchUnreadNotificationCount(),fetchDirectConversations(),fetchCircleUnreadCounts()]);if(active){setUnreadNotifications(notifications.count);setUnreadMessages(conversations.reduce((sum,item)=>sum+item.unreadCount,0));setCircleUnread(Object.fromEntries(Object.entries(circleCounts).map(([id,count])=>[Number(id),count])));}}catch(error){throw error;}};const timer=startPolling(check,15000);return()=>{active=false;timer();};},[]);
+  useEffect(()=>{let active=true;const check=async()=>{try{const [conversations,circleCounts]=await Promise.all([fetchDirectConversations(),fetchCircleUnreadCounts()]);if(active){setUnreadMessages(conversations.reduce((sum,item)=>sum+item.unreadCount,0));setCircleUnread(Object.fromEntries(Object.entries(circleCounts).map(([id,count])=>[Number(id),count])));}}catch(error){throw error;}};const timer=startPolling(check,15000);return()=>{active=false;timer();};},[]);
   useEffect(() => {
     const sync = () => { if (document.visibilityState === 'visible') void refresh(); };
     window.addEventListener('focus',sync);
@@ -589,8 +590,8 @@ export default function UserNetworkDashboard({ username, treeOnly=false }: { use
   const siblingHousehold = (item: NetworkRelationship) => <div className="family-household" key={item.id}><div className="household-couple">{relationshipUnit(item,'sibling')}</div>{descendantTree(anchoredChildren(item.person.id))}</div>;
 
   const selfGraphId=-1;
-  const uniqueGraphPeople=useMemo(()=>[{id:selfGraphId,name:username,photo:selfPhoto,gender:selfGender,self:true,relationship:null as NetworkRelationship|null},...relationships.map(relationship=>({id:relationship.person.id,name:relationship.person.displayName,photo:relationship.person.profilePhoto||null,gender:relationship.person.gender,self:false,relationship}))],[relationships,username,selfPhoto,selfGender]);
-  const displayGraphEdges=useMemo(()=>familyTopology(uniqueGraphPeople,relationships,selfGraphId,selfUserId).edges,[uniqueGraphPeople,relationships,selfUserId]);
+  const uniqueGraphPeople=useMemo(()=>[{id:selfGraphId,name:username,photo:selfPhoto,gender:selfGender,self:true,relationship:null as NetworkRelationship|null},...relationships.map(relationship=>({id:relationship.person.id,name:relationship.person.displayName,photo:relationship.person.profilePhoto||null,gender:relationship.person.gender,self:false,relationship}))],[relationships,username,selfPhoto,selfGender,selfGraphId]);
+  const displayGraphEdges=useMemo(()=>familyTopology(uniqueGraphPeople,relationships,selfGraphId,selfUserId).edges,[uniqueGraphPeople,relationships,selfUserId,selfGraphId]);
 
   const addPersonPanel = (
     <details className="card dashboard-tool-disclosure" id="add-network-person">
