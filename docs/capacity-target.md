@@ -29,6 +29,14 @@ python infrastructure/capacity_sessions.py backend/spring-boot-app/target/myaapt
 
 The runner records the JAR hash and explicit thread overrides in `result.json`. An empty overrides map uses the packaged configuration when there are no other Spring overrides. Compare the checks in `async-summary.json` and host utilization in `resources.json`. Never publish session fixtures.
 
+### Packaged configuration acceptance
+
+The final local run used the backend from commit 8b459bc with 64 workers and a 1,024-task queue, without thread overrides. It failed overall. The error rate was 0.57% (263 of 46,231 requests), including 2 errors among 31,646 hold requests. Incoming-call checks had 55 errors among 15,647 requests. Overall p95 was 3,953 ms and hold p95 was 3,015 ms. Throughput and cycle timing also missed their thresholds. Generator lag p95 reached 1,578 ms against a 100 ms limit. Total request counts varied because each synthetic user waits for responses.
+
+The previous comparison on the same host with shared circle locks had 4,036 errors among 63,365 requests and a 2,141 ms p95. Fewer errors came with higher observed latency and fewer completed requests. Repeat with independent load generation before inferring production capacity. Do not run this workload against the live beta.
+
+Local run directory identifier is 20270101-222008. The tested local JAR SHA-256 was 2d5ffc64331a92563e172e50140137c601c2d9c50bf5129415bc169a473bc87f.
+
 ## Changes
 
 - Circle directories batch user/profile reads (500 IDs per batch), keep each
